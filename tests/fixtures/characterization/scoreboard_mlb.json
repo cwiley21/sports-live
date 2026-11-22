@@ -1,0 +1,566 @@
+{
+  "body": {
+    "games": [
+      {
+        "awayTeam": {
+          "abbreviation": "CLE",
+          "alternateColor": "e31937",
+          "color": "002b5c",
+          "displayName": "Cleveland Guardians",
+          "homeAway": "away",
+          "id": "5",
+          "linescores": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cle.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/cle.png",
+          "name": "Cleveland Guardians",
+          "record": "25-22",
+          "score": 5
+        },
+        "homeTeam": {
+          "abbreviation": "MIN",
+          "alternateColor": "e20e32",
+          "color": "031f40",
+          "displayName": "Minnesota Twins",
+          "homeAway": "home",
+          "id": "9",
+          "linescores": [
+            1,
+            1,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/min.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/min.png",
+          "name": "Minnesota Twins",
+          "record": "27-21",
+          "score": 6
+        },
+        "id": "401695613",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "Cleveland Guardians at Minnesota Twins",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "CLE @ MIN",
+        "situation": null,
+        "startTime": "2025-05-19T23:40Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/30280.png",
+              "id": "30280",
+              "line": "1-4, HR, RBI, 2 R, 2 K",
+              "name": "Carlos Santana",
+              "position": "1B",
+              "shortName": "C. Santana",
+              "teamAbbr": "CLE",
+              "teamId": "5"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/41311.png",
+              "id": "41311",
+              "line": "2-3, 3B, 2B, 2 RBI, R, K",
+              "name": "Kody Clemens",
+              "position": "2B",
+              "shortName": "K. Clemens",
+              "teamAbbr": "MIN",
+              "teamId": "9"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "CHC",
+          "alternateColor": "cc3433",
+          "color": "0e3386",
+          "displayName": "Chicago Cubs",
+          "homeAway": "away",
+          "id": "16",
+          "linescores": [
+            0,
+            0,
+            0,
+            3,
+            0,
+            4,
+            0,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/chc.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/chc.png",
+          "name": "Chicago Cubs",
+          "record": "28-20",
+          "score": 7
+        },
+        "homeTeam": {
+          "abbreviation": "MIA",
+          "alternateColor": "000000",
+          "color": "00a3e0",
+          "displayName": "Miami Marlins",
+          "homeAway": "home",
+          "id": "28",
+          "linescores": [
+            2,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            2
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/mia.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/mia.png",
+          "name": "Miami Marlins",
+          "record": "19-27",
+          "score": 8
+        },
+        "id": "401695608",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "Chicago Cubs at Miami Marlins",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "CHC @ MIA",
+        "situation": null,
+        "startTime": "2025-05-19T22:40Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/38905.png",
+              "id": "38905",
+              "line": "2-3, HR, 2B, 5 RBI, 2 R, BB, K",
+              "name": "Miguel Amaya",
+              "position": "C",
+              "shortName": "M. Amaya",
+              "teamAbbr": "CHC",
+              "teamId": "16"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/39957.png",
+              "id": "39957",
+              "line": "3-5, HR, 3B, 4 RBI, 2 R, SB, 2 K",
+              "name": "Jesus Sanchez",
+              "position": "DH",
+              "shortName": "J. Sanchez",
+              "teamAbbr": "MIA",
+              "teamId": "28"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "CIN",
+          "alternateColor": "ffffff",
+          "color": "c6011f",
+          "displayName": "Cincinnati Reds",
+          "homeAway": "away",
+          "id": "17",
+          "linescores": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            2,
+            3
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cin.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/cin.png",
+          "name": "Cincinnati Reds",
+          "record": "25-24",
+          "score": 7
+        },
+        "homeTeam": {
+          "abbreviation": "PIT",
+          "alternateColor": "fdb827",
+          "color": "000000",
+          "displayName": "Pittsburgh Pirates",
+          "homeAway": "home",
+          "id": "23",
+          "linescores": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/pit.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/pit.png",
+          "name": "Pittsburgh Pirates",
+          "record": "15-33",
+          "score": 1
+        },
+        "id": "401695609",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "Cincinnati Reds at Pittsburgh Pirates",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "CIN @ PIT",
+        "situation": null,
+        "startTime": "2025-05-19T22:40Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/36020.png",
+              "id": "36020",
+              "line": "3-5, 2B, RBI, 2 R",
+              "name": "TJ Friedl",
+              "position": "CF",
+              "shortName": "T. Friedl",
+              "teamAbbr": "CIN",
+              "teamId": "17"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/41168.png",
+              "id": "41168",
+              "line": "1-4, 2B, RBI",
+              "name": "Joey Bart",
+              "position": "C",
+              "shortName": "J. Bart",
+              "teamAbbr": "PIT",
+              "teamId": "23"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "NYM",
+          "alternateColor": "ff5910",
+          "color": "002d72",
+          "displayName": "New York Mets",
+          "homeAway": "away",
+          "id": "21",
+          "linescores": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/nym.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/nym.png",
+          "name": "New York Mets",
+          "record": "29-19",
+          "score": 1
+        },
+        "homeTeam": {
+          "abbreviation": "BOS",
+          "alternateColor": "bd3039",
+          "color": "0d2b56",
+          "displayName": "Boston Red Sox",
+          "homeAway": "home",
+          "id": "2",
+          "linescores": [
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/bos.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/bos.png",
+          "name": "Boston Red Sox",
+          "record": "24-25",
+          "score": 3
+        },
+        "id": "401695611",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "New York Mets at Boston Red Sox",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "NYM @ BOS",
+        "situation": null,
+        "startTime": "2025-05-19T22:45Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/41253.png",
+              "id": "41253",
+              "line": "2-4, 2B, R, K",
+              "name": "Francisco Alvarez",
+              "position": "C",
+              "shortName": "F. Alvarez",
+              "teamAbbr": "NYM",
+              "teamId": "21"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/41610.png",
+              "id": "41610",
+              "line": "2-4, 3B, 2B, RBI, R",
+              "name": "Jarren Duran",
+              "position": "LF",
+              "shortName": "J. Duran",
+              "teamAbbr": "BOS",
+              "teamId": "2"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "HOU",
+          "alternateColor": "eb6e1f",
+          "color": "002d62",
+          "displayName": "Houston Astros",
+          "homeAway": "away",
+          "id": "18",
+          "linescores": [
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/hou.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/hou.png",
+          "name": "Houston Astros",
+          "record": "25-22",
+          "score": 4
+        },
+        "homeTeam": {
+          "abbreviation": "TB",
+          "alternateColor": "8fbce6",
+          "color": "092c5c",
+          "displayName": "Tampa Bay Rays",
+          "homeAway": "home",
+          "id": "30",
+          "linescores": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/tb.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/tb.png",
+          "name": "Tampa Bay Rays",
+          "record": "21-26",
+          "score": 3
+        },
+        "id": "401695610",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "Houston Astros at Tampa Bay Rays",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "HOU @ TB",
+        "situation": null,
+        "startTime": "2025-05-19T23:05Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/40719.png",
+              "id": "40719",
+              "line": "2-3, HR, RBI, 2 R, BB, SB",
+              "name": "Jake Meyers",
+              "position": "CF",
+              "shortName": "J. Meyers",
+              "teamAbbr": "HOU",
+              "teamId": "18"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/35004.png",
+              "id": "35004",
+              "line": "1-2, HR, 2 RBI, R, BB",
+              "name": "Danny Jansen",
+              "position": "C",
+              "shortName": "D. Jansen",
+              "teamAbbr": "TB",
+              "teamId": "30"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "BAL",
+          "alternateColor": "000000",
+          "color": "df4601",
+          "displayName": "Baltimore Orioles",
+          "homeAway": "away",
+          "id": "1",
+          "linescores": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/bal.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/bal.png",
+          "name": "Baltimore Orioles",
+          "record": "15-31",
+          "score": 4
+        },
+        "homeTeam": {
+          "abbreviation": "MIL",
+          "alternateColor": "ffc72c",
+          "color": "13294b",
+          "displayName": "Milwaukee Brewers",
+          "homeAway": "home",
+          "id": "8",
+          "linescores": [
+            0,
+            3,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/mil.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/scoreboard/mil.png",
+          "name": "Milwaukee Brewers",
+          "record": "23-25",
+          "score": 5
+        },
+        "id": "401695612",
+        "isClubGame": true,
+        "isLive": false,
+        "name": "Baltimore Orioles at Milwaukee Brewers",
+        "odds": null,
+        "seasonType": 2,
+        "shortName": "BAL @ MIL",
+        "situation": null,
+        "startTime": "2025-05-19T23:40Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 9,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/35142.png",
+              "id": "35142",
+              "line": "3-4, HR, RBI, R",
+              "name": "Ramon Laureano",
+              "position": "LF",
+              "shortName": "R. Laureano",
+              "teamAbbr": "BAL",
+              "teamId": "1"
+            },
+            {
+              "category": null,
+              "headshot": "https://a.espncdn.com/i/headshots/mlb/players/full/39895.png",
+              "id": "39895",
+              "line": "4-4, 2 2B, 2 RBI, BB, SB",
+              "name": "William Contreras",
+              "position": "C",
+              "shortName": "W. Contreras",
+              "teamAbbr": "MIL",
+              "teamId": "8"
+            }
+          ],
+          "scope": "game"
+        }
+      }
+    ],
+    "lastUpdated": "<volatile>",
+    "season": null,
+    "week": null
+  },
+  "status": 200
+}

@@ -1,0 +1,78 @@
+{
+  "id": "fixture-team-0001-0000-000000000001",
+  "name": "Heat", "market": "Miami",
+  "own_record": {
+    "total": {
+      "games_played": 20, "minutes": 4800.0, "possessions": 1980.0,
+      "offensive_rating": 114.2, "defensive_rating": 110.5, "net_rating": 3.7,
+      "true_shooting_pct": 0.582, "effective_fg_pct": 0.541,
+      "assists_turnover_ratio": 1.85, "efficiency": 1650.0,
+      "field_goals_at_rim_made": 410.0, "field_goals_at_rim_att": 620.0, "field_goals_at_rim_pct": 0.661,
+      "field_goals_at_midrange_made": 190.0, "field_goals_at_midrange_att": 470.0, "field_goals_at_midrange_pct": 0.404,
+      "points_in_paint": 880.0, "fast_break_pts": 250.0, "second_chance_pts": 210.0,
+      "points_off_turnovers": 290.0, "bench_points": 640.0,
+      "fixture_extra_key": 7
+    },
+    "average": {
+      "games_played": 20, "minutes": 240.0, "possessions": 99.0,
+      "offensive_rating": 114.2, "defensive_rating": 110.5, "net_rating": 3.7,
+      "true_shooting_pct": 0.582, "effective_fg_pct": 0.541,
+      "points_in_paint": 44.0, "fast_break_pts": 12.5, "second_chance_pts": 10.5,
+      "points_off_turnovers": 14.5, "bench_points": 32.0
+    }
+  },
+  "opponents": {
+    "total": {
+      "games_played": 20, "offensive_rating": 110.5, "defensive_rating": 114.2,
+      "true_shooting_pct": 0.561, "effective_fg_pct": 0.522,
+      "points_in_paint": 840.0, "fast_break_pts": 230.0, "points_off_turnovers": 270.0,
+      "field_goals_at_rim_made": 400.0, "field_goals_at_rim_att": 640.0, "field_goals_at_rim_pct": 0.625
+    },
+    "average": {
+      "games_played": 20, "points_in_paint": 42.0, "fast_break_pts": 11.5, "points_off_turnovers": 13.5
+    }
+  },
+  "players": [
+    {
+      "id": "fixture-plyr-0001-0000-000000000001", "full_name": "Fixture Player One", "reference": "9000001",
+      "total": {
+        "games_played": 20, "minutes": 650.0, "offensive_rating": 118.0, "defensive_rating": 109.0, "net_rating": 9.0,
+        "true_shooting_pct": 0.601, "effective_fg_pct": 0.56, "usage_pct": 28.1, "assists_turnover_ratio": 2.4,
+        "efficiency": 410.0, "field_goals_at_rim_made": 90.0, "field_goals_at_rim_att": 130.0, "field_goals_at_rim_pct": 0.692,
+        "field_goals_at_midrange_made": 40.0, "field_goals_at_midrange_att": 95.0, "field_goals_at_midrange_pct": 0.421,
+        "points_in_paint": 200.0, "fast_break_pts": 0, "second_chance_pts": 30.0, "points_off_turnovers": 50.0, "bench_points": 0.0
+      },
+      "average": {"games_played": 20, "minutes": 32.5, "efficiency": 20.5, "second_chance_pts": 1.5, "points_off_turnovers": 2.5, "usage_pct": 28.1, "points_in_paint": 10.0, "fast_break_pts": 0}
+    },
+    {
+      "id": "fixture-plyr-0002-0000-000000000002", "full_name": "Fixture Player Two", "reference": "9000002",
+      "total": {
+        "games_played": 19, "minutes": 560.0, "offensive_rating": 112.0, "defensive_rating": 111.0, "net_rating": 1.0,
+        "true_shooting_pct": 0.575, "effective_fg_pct": 0.535, "usage_pct": 22.4, "assists_turnover_ratio": 1.9,
+        "efficiency": 320.0, "field_goals_at_rim_made": 60.0, "field_goals_at_rim_att": 100.0, "field_goals_at_rim_pct": 0.6,
+        "points_in_paint": 120.0, "fast_break_pts": 40.0, "second_chance_pts": 20.0, "points_off_turnovers": 35.0, "bench_points": 150.0
+      },
+      "average": {"games_played": 19, "minutes": 29.5, "usage_pct": 22.4, "points_in_paint": 6.3, "fast_break_pts": 2.1}
+    },
+    {
+      "id": "fixture-plyr-0003-0000-000000000003", "full_name": "Fixture Player Three", "reference": "9000003",
+      "total": {
+        "games_played": 18, "minutes": 420.0, "offensive_rating": 109.0, "defensive_rating": 112.0, "net_rating": -3.0,
+        "true_shooting_pct": 0.55, "effective_fg_pct": 0.51, "assists_turnover_ratio": 1.2,
+        "efficiency": 210.0, "points_in_paint": 80.0, "fast_break_pts": 22.0, "second_chance_pts": 18.0,
+        "points_off_turnovers": 20.0, "bench_points": 210.0
+      },
+      "average": {"games_played": 18, "minutes": 23.3, "points_in_paint": 4.4, "fast_break_pts": 1.2}
+    },
+    {
+      "id": "fixture-plyr-0004-0000-000000000004", "full_name": "Fixture Player Four", "reference": "9000004",
+      "total": {
+        "games_played": 15, "minutes": 150.0, "offensive_rating": 100.0, "defensive_rating": 115.0, "net_rating": -15.0,
+        "true_shooting_pct": 0.48, "effective_fg_pct": 0.45, "usage_pct": 10, "assists_turnover_ratio": 0.8,
+        "efficiency": 40.0, "field_goals_at_rim_made": 0.0, "field_goals_at_rim_att": 0, "field_goals_at_rim_pct": null,
+        "points_in_paint": 10.0, "fast_break_pts": 4.0, "second_chance_pts": 6.0, "points_off_turnovers": 2.0, "bench_points": 40.0
+      },
+      "average": {"games_played": 15, "minutes": 10.0, "usage_pct": 10, "points_in_paint": 0.7, "fast_break_pts": 0.3}
+    }
+  ]
+}

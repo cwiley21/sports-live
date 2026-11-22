@@ -1,0 +1,34 @@
+{
+  "league": {"id": "fixture-league-0001-0000-000000000001", "name": "NBA", "alias": "NBA"},
+  "conferences": [
+    {
+      "id": "fixture-conf-0001-0000-000000000001", "name": "EASTERN CONFERENCE", "alias": "EASTERN",
+      "divisions": [
+        {
+          "id": "fixture-div-0001-0000-000000000001", "name": "Southeast", "alias": "SOUTHEAST",
+          "teams": [
+            {"id": "fixture-team-0001-0000-000000000001", "name": "Heat", "market": "Miami", "alias": "MIA", "reference": "1610612748", "sr_id": "sr:team:fixture1"}
+          ]
+        },
+        {
+          "id": "fixture-div-0002-0000-000000000002", "name": "Atlantic", "alias": "ATLANTIC",
+          "teams": [
+            {"id": "fixture-team-0002-0000-000000000002", "name": "Celtics", "market": "Boston", "alias": "BOS", "reference": "1610612738", "sr_id": "sr:team:fixture2"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fixture-conf-0002-0000-000000000002", "name": "WESTERN CONFERENCE", "alias": "WESTERN",
+      "divisions": [
+        {
+          "id": "fixture-div-0003-0000-000000000003", "name": "Pacific", "alias": "PACIFIC",
+          "teams": [
+            {"id": "fixture-team-0003-0000-000000000003", "name": "Lakers", "market": "Los Angeles", "alias": "LAL", "reference": "1610612747", "sr_id": "sr:team:fixture3"},
+            {"id": "fixture-team-0004-0000-000000000004", "name": "Warriors", "market": "Golden State", "alias": "GSW", "reference": "1610612744"}
+          ]
+        }
+      ]
+    }
+  ]
+}

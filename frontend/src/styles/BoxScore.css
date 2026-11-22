@@ -1,0 +1,74 @@
+.boxscore-content { display: flex; flex-direction: column; gap: 24px; }
+.boxscore-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.boxscore-team-name {
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+.boxscore-group { margin-bottom: 16px; min-width: 0; }
+.boxscore-group-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.boxscore-scroll {
+  overflow-x: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.boxscore-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.boxscore-table th,
+.boxscore-table td {
+  padding: 8px 10px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.boxscore-table th {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.boxscore-table tbody tr:last-child td { border-bottom: none; }
+.boxscore-table .boxscore-player-col {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--bg-surface);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.boxscore-table th.boxscore-player-col { background: var(--bg-elevated); }
+.boxscore-pos { margin-left: 6px; color: var(--text-muted); font-size: 10px; font-weight: 400; }
+.boxscore-totals td { font-weight: 700; background: var(--bg-elevated); }
+.boxscore-switch { display: flex; gap: var(--space-xs); }
+.boxscore-switch-btn {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.boxscore-switch-btn.active {
+  color: var(--accent-green);
+  background: var(--accent-green-muted);
+  border-color: var(--border-accent);
+}
+.boxscore-table td { font-variant-numeric: tabular-nums; }

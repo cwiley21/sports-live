@@ -1,0 +1,20 @@
+{
+  "_doc": "Provider fixture_a (ESPN-shaped ids). Carries case g duplicate game record and case m metric row; players mirror the ESPN seed.",
+  "provider": "fixture_a",
+  "players": [
+    {"provider_key": "P1", "name": "Alex Fixture", "team_key": "101", "team_abbr": "AAA", "position": "QB", "birth_date": "1995-03-04", "crosswalk": {"espn": "P1"}, "as_of_date": "2025-09-01"},
+    {"provider_key": "N1", "name": "Hoop Fixture", "team_key": "201", "team_abbr": "CCC", "position": "PG", "birth_date": "2000-01-15", "crosswalk": {}, "as_of_date": "2025-11-01"}
+  ],
+  "teams": [
+    {"provider_key": "101", "name": "Team Alpha", "team_abbr": "AAA", "crosswalk": {"espn": "101"}, "as_of_date": "2025-09-01"}
+  ],
+  "games": [
+    {"provider_key": "A-G1", "sport": "nfl", "season": 2025, "game_date": "2025-09-07T17:00:00", "home_team_abbr": "AAA", "away_team_abbr": "BBB", "crosswalk": {"espn": "G1"}, "as_of_date": "2025-09-08"}
+  ],
+  "finals": [
+    {"game_key": "A-G1", "home_score": 27, "away_score": 20, "as_of_date": "2025-09-08"}
+  ],
+  "metrics": [
+    {"player_key": "P1", "season": 2025, "metric": "epa_per_play", "value": 0.10, "n": 400, "source_as_of": "2025-12-01T00:00:00", "fetched_at": "2025-12-02T00:00:00"}
+  ]
+}

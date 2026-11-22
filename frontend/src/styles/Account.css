@@ -1,0 +1,153 @@
+.account-menu {
+  position: relative;
+}
+
+.account-signin,
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.account-signin:hover,
+.account-trigger:hover {
+  background: var(--bg-card-hover);
+}
+
+.account-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-popover {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: 0;
+  z-index: 300;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.account-popover-name {
+  padding: var(--space-xs);
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.account-popover button,
+.bottom-tabbar button {
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.account-popover button {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.account-admin-link {
+  display: block;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-admin-link:hover {
+  background: var(--bg-card-hover);
+}
+
+.account-popover button:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+}
+
+.account-popover button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.account-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.account-edit input {
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}
+
+.account-edit-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.account-error {
+  color: var(--accent-red);
+  font-size: var(--fs-xs);
+}
+
+.bottom-tabbar-error {
+  position: absolute;
+  left: var(--space-sm);
+  right: var(--space-sm);
+  bottom: calc(100% + var(--space-xs));
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--accent-red);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--accent-red);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .bottom-tabbar button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}

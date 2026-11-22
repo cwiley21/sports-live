@@ -1,0 +1,576 @@
+import { api } from './client';
+
+export type SeasonType = 'REG' | 'POST' | 'BOTH';
+export type WindowId = 'season' | 'l5' | 'l10';
+export type PinScope = 'player' | 'team';
+
+export interface QueryParams {
+  season?: number | null;
+  seasonType?: SeasonType;
+  window?: WindowId;
+}
+
+export interface WindowOption {
+  id: WindowId;
+  text: string;
+  accessible: string;
+  selected: boolean;
+}
+
+export interface Attribution {
+  nflverse: boolean;
+  ngs: boolean;
+  ftn: boolean;
+  source_as_of: string | null;
+}
+
+export interface TeamInfo {
+  id: string;
+  abbr: string;
+  name: string;
+  color: string | null;
+  alternate_color: string | null;
+  logo: string | null;
+  logo_dark: string | null;
+}
+
+/** Matches src/api/nfl_schemas.py (catalog DIRECTIONS). */
+export type MetricDirection = 'higher_better' | 'lower_better' | 'descriptive';
+
+export interface MetricRow {
+  key: string;
+  label: string;
+  group: string;
+  value: number | null;
+  unit: string | null;
+  format: string;
+  n: number | null;
+  n_unit: string | null;
+  direction: MetricDirection;
+  periods: string[];
+  peer_avg: number | null;
+  league_avg: number | null;
+  percentile: number | null;
+  cohort_size: number | null;
+  cohort_floor: number | null;
+  cohort_unit: string | null;
+  rank: number | null;
+  rank_of: number | null;
+  definition: string | null;
+  cohort_text: string | null;
+  source_text: string | null;
+  coverage_text: string | null;
+  status: string | null;
+  below_floor: boolean;
+  peer_avg_pct: number | null;
+  league_avg_pct: number | null;
+  source_as_of: string | null;
+}
+
+export interface MetricGroup {
+  id: 'efficiency' | 'passing' | 'receiving' | 'ngs' | string;
+  title: string;
+  rows: MetricRow[];
+}
+
+export interface FormPoint {
+  date: string | null;
+  opp_abbr: string | null;
+  value: number | null;
+  n: number | null;
+  in_window: boolean;
+}
+
+export interface FormSeries {
+  key: string;
+  points: FormPoint[];
+  league_band: { p25: number; p75: number; mean: number } | null;
+}
+
+export interface PlayerInfo {
+  name: string;
+  position: string | null;
+  position_group: string | null;
+  team: string | null;
+}
+
+export interface PlayerAdvanced {
+  espn_id: string;
+  player: PlayerInfo | null;
+  seasons: number[];
+  season: number | null;
+  season_type: SeasonType;
+  window: WindowId;
+  windows: WindowOption[];
+  games_completed: number;
+  groups: MetricGroup[];
+  tile_keys: string[];
+  pinned_keys: string[];
+  form: FormSeries | null;
+  takeaways: { t1: string | null; t3: string | null };
+  volume_takeaway?: string | null;
+  /** True when season-only metrics are left out of this view (a flag, not display text). */
+  season_only_note: boolean;
+  has_usable_group: boolean;
+  attribution: Attribution;
+}
+
+export interface LeagueDistribution {
+  mean: number;
+  sd: number;
+  min: number;
+  max: number;
+}
+
+export interface TeamRow {
+  key: string;
+  label: string;
+  group: string;
+  side: 'offense' | 'defense' | 'charting' | string;
+  value: number | null;
+  unit: string | null;
+  format: string;
+  n: number | null;
+  n_unit: string | null;
+  direction: MetricDirection;
+  periods: string[];
+  league_avg: number | null;
+  delta: number | null;
+  better: boolean | null;
+  z: number | null;
+  rank: number | null;
+  rank_of: number | null;
+  cohort_size: number | null;
+  cohort_unit: string | null;
+  league_distribution: LeagueDistribution | null;
+  definition: string | null;
+  cohort_text: string | null;
+  source_text: string | null;
+  coverage_text: string | null;
+  status: string | null;
+  source_as_of: string | null;
+}
+
+export interface LeagueTeamEntry {
+  id: string;
+  abbr: string;
+  team: TeamInfo;
+  off_value: number | null;
+  def_value: number | null;
+  off_rank: number | null;
+  def_rank: number | null;
+  n: number | null;
+  source_as_of: string | null;
+}
+
+export interface RosterRow {
+  espn_id: string;
+  name: string;
+  position: string | null;
+  headshot: string | null;
+  headline_metric: string | null;
+  value: number | null;
+  peer_avg: number | null;
+  n: number | null;
+  unit: string | null;
+  format: string;
+  n_unit: string | null;
+}
+
+export interface RosterGroup {
+  key: 'QB' | 'RB' | 'REC' | string;
+  label: string;
+  rows: RosterRow[];
+}
+
+export type TendencyGroup = 'pace' | 'calling' | 'passing' | 'outcomes';
+export type TendencySide = 'offense' | 'defense';
+export type RankOrder = 'best_first' | 'highest_first';
+
+export type TendencyRow = Omit<TeamRow, 'side' | 'group'> & {
+  side: TendencySide;
+  group: TendencyGroup;
+  source: 'pbp' | 'ftn';
+  rank_order: RankOrder;
+};
+
+export interface TendencyCoverage {
+  first_season: number;
+  last_season: number;
+  keys: string[];
+}
+
+export interface TendenciesBlock {
+  rows: TendencyRow[];
+  stands_out: string[];
+  coverage: TendencyCoverage | null;
+  season_only_note: boolean;
+  takeaways: {
+    t7: string | null;
+    t8: {
+      offense: Record<string, string | null>;
+      defense: Record<string, string | null>;
+    };
+  };
+}
+
+export interface TeamPage {
+  team: TeamInfo;
+  season: number | null;
+  seasons: number[];
+  season_type: SeasonType;
+  window: WindowId;
+  windows: WindowOption[];
+  games_completed: number;
+  tile_keys: string[];
+  pinned_keys: string[];
+  rows: { offense: TeamRow[]; defense: TeamRow[]; charting: TeamRow[] };
+  teams: LeagueTeamEntry[];
+  roster: RosterGroup[];
+  takeaways: { t4: string | null; t5: string | null };
+  tendencies?: TendenciesBlock | null;
+  /** True when season-only metrics are left out of this view (a flag, not display text). */
+  season_only_note: boolean;
+  has_usable_data: boolean;
+  attribution: Attribution;
+}
+
+export interface OutlookTile {
+  key: string;
+  /** Which team the tile belongs to. */
+  side: 'away' | 'home';
+  /** Which unit of that team: its offense or its defense. */
+  team_side: 'offense' | 'defense';
+  abbr: string;
+  team: TeamInfo;
+  label: string;
+  value: number | null;
+  unit: string | null;
+  format: string;
+  delta: number | null;
+  better: boolean | null;
+  rank: number | null;
+  rank_of: number | null;
+  n: number | null;
+  n_unit: string | null;
+  source_as_of: string | null;
+}
+
+export interface OutlookTapeRow {
+  key: string;
+  defense_key: string;
+  label: string;
+  format: string;
+  unit: string | null;
+  away_value: number | null;
+  home_value: number | null;
+  away_z: number | null;
+  home_z: number | null;
+  [extra: string]: unknown;
+}
+
+export interface OutlookVerdict {
+  text: string;
+  verdict: string;
+  side: string | null;
+  gap: number | null;
+}
+
+export interface OutlookTapeGroup {
+  key: string;
+  label: string;
+  offense_abbr: string;
+  defense_abbr: string;
+  offense_side: string;
+  rows: OutlookTapeRow[];
+  verdict: OutlookVerdict | null;
+}
+
+/** One unit-versus-unit pairing (R-06). z-scores are oriented so higher is better for that unit. */
+export interface OutlookUnitMatchup {
+  key: string;
+  label: string;
+  source: 'adjusted' | 'situational';
+  topic: string;
+  unit: string | null;
+  offense_side: 'away' | 'home';
+  defense_side: 'away' | 'home';
+  offense_abbr: string;
+  defense_abbr: string;
+  off_value: number | null;
+  def_value: number | null;
+  off_z: number | null;
+  def_z: number | null;
+  gap: number | null;
+  verdict: OutlookVerdict | null;
+  /** Set when a strength meets a weakness (at least 0.5 SD each way). */
+  flag: 'offense_over_defense' | 'defense_over_offense' | null;
+  row: OutlookTapeRow;
+}
+
+export interface OutlookAdjustedUnit {
+  unit: string;
+  label: string;
+  off_adjusted: number | null;
+  off_raw: number | null;
+  off_rank: number | null;
+  off_n: number | null;
+  def_adjusted: number | null;
+  def_raw: number | null;
+  def_rank: number | null;
+  def_n: number | null;
+}
+
+export interface OutlookAdjustedTeam {
+  side: 'away' | 'home';
+  abbr: string;
+  units: OutlookAdjustedUnit[];
+}
+
+export interface OutlookAdjusted {
+  rank_of: number;
+  n_games: number | null;
+  cutoff: string | null;
+  away: OutlookAdjustedTeam;
+  home: OutlookAdjustedTeam;
+}
+
+export interface OutlookProjection {
+  model_key: string;
+  /** Projected home margin (home minus away), in points. */
+  margin_home: number;
+  margin_lo: number;
+  margin_hi: number;
+  /** Model home win probability (0 to 1) and its 80 percent range. */
+  p_home: number;
+  p_lo: number;
+  p_hi: number;
+  fit_cutoff: string | null;
+  n_train_games: number | null;
+  /** Projected total and each side's points (plan 15.1-15); absent on older servers. */
+  total_pts?: number | null;
+  home_pts?: number | null;
+  away_pts?: number | null;
+  total_lo?: number | null;
+  total_hi?: number | null;
+}
+
+export interface OutlookMarket {
+  /** Market total line, present only when the server has one. */
+  total_line?: number | null;
+  /** Vig-removed home win probability (0 to 1); null or absent when only a total line is known. */
+  p_home_no_vig?: number | null;
+  ml_home: number | null;
+  ml_away: number | null;
+  source: string | null;
+  fetched_at: string | null;
+  /** Model minus market, in percentage points. */
+  edge_pp: number | null;
+}
+
+export interface OutlookDriver {
+  key: string;
+  points: number;
+  team_points: number;
+  team_abbr: string;
+  opp_abbr: string;
+  text: string | null;
+}
+
+export interface OutlookTrack {
+  n: number | null;
+  first_season: number | null;
+  last_season: number | null;
+  skill_vs_market: number | null;
+  ci_lo: number | null;
+  ci_hi: number | null;
+  beats_market: boolean | null;
+  run_id: number | null;
+  finished_at: string | null;
+}
+
+export interface Outlook {
+  game_id: string;
+  season: number;
+  season_type: 'REG';
+  window: WindowId;
+  windows: WindowOption[];
+  games_completed: number;
+  away: TeamInfo;
+  home: TeamInfo;
+  tiles: OutlookTile[];
+  tape: OutlookTapeGroup[];
+  verdict: OutlookVerdict | string | null;
+  t6: string | null;
+  pinned_keys: string[];
+  attribution: Attribution;
+  /** Phase 15 additions: all optional so an older payload still type-checks. */
+  takeaway?: string | null;
+  unit_matchups?: OutlookUnitMatchup[] | null;
+  adjusted?: OutlookAdjusted | null;
+  projection?: OutlookProjection | null;
+  market?: OutlookMarket | null;
+  drivers?: OutlookDriver[] | null;
+  track?: OutlookTrack | null;
+  track_text?: string | null;
+}
+
+export interface OutlookResponse {
+  outlook: Outlook | null;
+}
+
+/** Live track record of one published model (plan 15-10 public route). Always carries the sample size `n`. */
+export interface GameModelTrack {
+  n: number;
+  accuracy: number | null;
+  accuracy_ci: (number | null)[];
+  brier_skill: number | null;
+  ci_lo: number | null;
+  ci_hi: number | null;
+  skill_ci_includes_zero: boolean | null;
+  text: string;
+}
+
+export interface GameModelGrade {
+  home_won: number;
+  brier: number;
+}
+
+/** Stored backtest evidence behind a provisional record (plan 15.1-01). */
+export interface GameModelBacktest {
+  first_season: number | null;
+  last_season: number | null;
+  n_predictions: number | null;
+  accuracy: number | null;
+  accuracy_ci: (number | null)[];
+  brier: number | null;
+  skill_vs_market: number | null;
+  skill_ci: (number | null)[];
+  n_common: number | null;
+  market_compared: boolean;
+}
+
+/** Which record the card shows: the live track record or the provisional backtest record. */
+export interface GameModelRecord {
+  mode: 'live' | 'provisional';
+  label: string | null;
+  threshold: number;
+  n_graded: number;
+  backtest: GameModelBacktest | null;
+}
+
+/**
+ * One published model for one game. In the `pending` state every per-game field (`p_home`, `pred_margin`,
+ * `market_prob`, `edge_pp`, `created_at`, `grade`) is null; `label`, `track` and the identity fields are filled.
+ */
+export interface GameModel {
+  model_key: string;
+  display_name: string;
+  variant: 'performance' | 'blended' | string;
+  version: number;
+  uses_weather: boolean;
+  label: string;
+  p_home: number | null;
+  pred_margin: number | null;
+  market_prob: number | null;
+  edge_pp: number | null;
+  created_at: string | null;
+  grade: GameModelGrade | null;
+  track: GameModelTrack;
+  record: GameModelRecord;
+}
+
+export interface GameModelsResponse {
+  state: 'no_model_yet' | 'pending' | 'ok';
+  models: GameModel[];
+}
+
+/** NFL schedule for the Analytics week selector (src/api/nfl_schedule.py). */
+export interface ScheduleWeek {
+  week: number;
+  season_type: string;
+  /** "Week 7", or "Wild Card" / "Divisional" / "Conference" / "Super Bowl" for the postseason. */
+  label: string;
+  n_games: number;
+}
+
+export interface ScheduleSeason {
+  season: number;
+  weeks: ScheduleWeek[];
+}
+
+export interface ScheduleWeeks {
+  current: { season: number; week: number } | null;
+  seasons: ScheduleSeason[];
+}
+
+export interface ScheduleGame {
+  game_id: string;
+  /** Null when the game is not linked to ESPN yet: it cannot open the predictions panel. */
+  espn_id: string | null;
+  home: string | null;
+  away: string | null;
+  kickoff_utc: string | null;
+  gameday: string | null;
+  /** "time" when kickoff_utc is known, "date" when only the game day is. */
+  kickoff_precision: 'time' | 'date' | null;
+  home_score: number | null;
+  away_score: number | null;
+  status: 'final' | 'scheduled';
+}
+
+export interface WeekGames {
+  season: number;
+  week: number;
+  season_type: string | null;
+  label: string | null;
+  games: ScheduleGame[];
+}
+
+export interface GameLookup {
+  game_id: string;
+  season: number;
+  week: number;
+}
+
+/** Maps camelCase seasonType to the backend season_type query param (REG|POST|BOTH). */
+const toParams = (p: QueryParams = {}) => ({
+  season: p.season ?? undefined,
+  season_type: p.seasonType,
+  window: p.window,
+});
+
+const BASE = '/analytics/nfl';
+
+export const nflAnalyticsAPI = {
+  /** All 32 NFL teams (static display info) for team search. */
+  teams: () => api.get<TeamInfo[]>(`${BASE}/teams`).then((r) => r.data),
+  playerAdvanced: (espnId: string, p: QueryParams = {}) =>
+    api
+      .get<PlayerAdvanced>(`${BASE}/players/${encodeURIComponent(espnId)}/advanced`, { params: toParams(p) })
+      .then((r) => r.data),
+  team: (teamId: string, p: QueryParams = {}) =>
+    api
+      .get<TeamPage>(`${BASE}/teams/${encodeURIComponent(teamId)}`, { params: toParams(p) })
+      .then((r) => r.data),
+  outlook: (gameId: string, window?: WindowId) =>
+    api
+      .get<OutlookResponse>(`${BASE}/games/${encodeURIComponent(gameId)}/outlook`, { params: { window } })
+      .then((r) => r.data),
+  /** Public: published model predictions for one game (ESPN game id). Always 200; see `state`. */
+  models: (gameId: string) =>
+    api.get<GameModelsResponse>(`${BASE}/games/${encodeURIComponent(gameId)}/models`).then((r) => r.data),
+  scheduleWeeks: () => api.get<ScheduleWeeks>(`${BASE}/weeks`).then((r) => r.data),
+  weekGames: (season: number, week: number) =>
+    api.get<WeekGames>(`${BASE}/games`, { params: { season, week } }).then((r) => r.data),
+  lookupGame: (espnId: string) =>
+    api.get<GameLookup>(`${BASE}/games/lookup`, { params: { espn_id: espnId } }).then((r) => r.data),
+  getPins: (scope: PinScope) =>
+    api
+      .get<{ metric_keys: string[] }>(`${BASE}/pins`, { params: { sport: 'nfl', scope } })
+      .then((r) => r.data.metric_keys),
+  putPins: (scope: PinScope, keys: string[]) =>
+    api
+      .put<{ metric_keys: string[] }>(`${BASE}/pins`, { sport: 'nfl', scope, metric_keys: keys })
+      .then((r) => r.data.metric_keys),
+};

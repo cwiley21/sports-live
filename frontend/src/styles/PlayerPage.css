@@ -1,0 +1,85 @@
+.player-page { max-width: 1000px; margin: 0 auto; padding: var(--space-md, 16px); }
+.player-skeleton { height: 180px; border-radius: var(--radius-lg); background: var(--bg-surface); animation: player-pulse 1.2s ease-in-out infinite; }
+@keyframes player-pulse { 50% { opacity: 0.5; } }
+.player-empty { padding: var(--space-lg); text-align: center; }
+.muted { color: var(--text-secondary); font-size: 12px; }
+
+.player-header {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--player-accent, var(--accent-blue));
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+.player-header-main { display: flex; gap: 16px; align-items: center; }
+.player-headshot { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: var(--bg-elevated); flex-shrink: 0; }
+.player-headshot-fallback { display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--text-secondary); }
+.player-name { margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; color: var(--text-primary); }
+.player-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 14px; }
+.player-dot::before { content: '\00b7'; margin-right: 8px; }
+.player-injury-detail { margin-top: 6px; }
+.player-status { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.player-status-red { color: var(--accent-red); background: var(--accent-red-tint, rgba(255,82,82,0.12)); border: 1px solid var(--accent-red-border, var(--accent-red)); }
+.player-status-amber { color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+.player-status-yellow { color: var(--accent-gold); border: 1px solid var(--accent-gold); }
+
+.player-strip { display: flex; gap: 4px; margin-top: var(--space-lg); overflow-x: auto; padding-bottom: 4px; }
+.player-strip-cell { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 8px 10px; background: var(--bg-surface); border-radius: var(--radius-sm); }
+.player-strip-value { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text-primary); }
+.player-strip-label { font-size: 10px; letter-spacing: 0.05em; color: var(--text-secondary); white-space: nowrap; }
+.player-strip-note { margin-top: 8px; }
+
+.player-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.player-select { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 13px; }
+.player-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.player-chip { border: 1px solid var(--border-subtle); background: transparent; color: var(--text-secondary); border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
+.player-chip.active { color: var(--accent-green); background: var(--accent-green-muted); border-color: var(--border-accent); }
+.player-fallback-note { margin-bottom: 8px; }
+
+.player-table td, .player-table th { white-space: nowrap; text-align: right; }
+.player-table td:first-child, .player-table th:first-child { text-align: left; }
+.player-table td.player-opp, .player-table th:nth-child(2), .player-table td.player-result, .player-table th:nth-child(3) { text-align: left; }
+.player-opp-inner { display: inline-flex; align-items: center; gap: 6px; }
+.player-ha { color: var(--text-muted); font-size: 11px; }
+.player-row-link { cursor: pointer; }
+.player-row-link:hover td { background: var(--bg-card-hover); }
+.player-row-link:hover td.boxscore-player-col { background: var(--bg-card-hover); }
+.player-wl { font-weight: 700; }
+.player-wl-W { color: var(--accent-green); }
+.player-wl-L { color: var(--accent-red); }
+.player-dnp { text-align: center !important; color: var(--text-muted); font-style: italic; }
+.player-tag { margin-left: 6px; padding: 1px 6px; font-size: 9px; font-weight: 600; text-transform: uppercase; border-radius: 4px; color: var(--text-secondary); background: var(--bg-elevated); }
+
+@media (max-width: 600px) {
+  .player-header-main { flex-direction: column; align-items: flex-start; }
+  .player-headshot { width: 72px; height: 72px; }
+  .player-name { font-size: 20px; }
+}
+
+.player-section-title { margin: 20px 0 8px; font-size: 1rem; }
+.player-splits .player-toolbar { margin-bottom: 8px; }
+
+/* ---- Overview tab ---- */
+.skeleton-tabs { height: 36px; margin: var(--space-md, 16px) 0; }
+.overview-skeleton { display: flex; flex-direction: column; gap: var(--space-md, 16px); }
+.player-overview { display: flex; flex-direction: column; gap: var(--space-lg, 24px); }
+.overview-section { min-width: 0; }
+.overview-bio { display: grid; grid-template-columns: 1fr; gap: 8px 16px; margin: 0; }
+.overview-bio-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md, 8px); padding: 8px 12px; }
+.overview-bio-item dt { color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.overview-bio-item dd { margin: 2px 0 0; color: var(--text-primary); font-size: 14px; }
+.overview-injury { background: var(--bg-card); border: 1px solid var(--border-light); border-left: 3px solid var(--accent-amber); border-radius: var(--radius-md, 8px); padding: 10px 14px; font-size: 13px; }
+.overview-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.trend-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 10px 12px; min-width: 0; }
+.trend-card-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.overview-high-link { color: inherit; text-decoration: none; white-space: nowrap; }
+.overview-high-link:hover strong { color: var(--accent-green); }
+@media (min-width: 600px) {
+  .overview-bio { grid-template-columns: repeat(2, 1fr); }
+  .overview-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 900px) {
+  .overview-bio { grid-template-columns: repeat(3, 1fr); }
+  .overview-grid { grid-template-columns: repeat(3, 1fr); }
+}

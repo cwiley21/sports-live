@@ -1,0 +1,10 @@
+{
+  "name": "Sports Live",
+  "short_name": "Sports Live",
+  "description": "Live NFL, NBA and MLB scores, odds, player stats and a pick tracker.",
+  "start_url": "/scores",
+  "display": "standalone",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

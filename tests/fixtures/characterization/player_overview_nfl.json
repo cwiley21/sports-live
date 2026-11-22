@@ -1,0 +1,580 @@
+{
+  "body": {
+    "available_opponents": [],
+    "bio": {
+      "age": 31,
+      "birth_date": "1995-03-04",
+      "birth_place": null,
+      "college": null,
+      "draft": null,
+      "height_display": null,
+      "height_in": null,
+      "weight_lb": null,
+      "years_pro": null
+    },
+    "comparison": [
+      {
+        "career_avg": 22.0,
+        "key": "pass_cmp",
+        "season_avg": 22.0
+      },
+      {
+        "career_avg": 31.0,
+        "key": "pass_att",
+        "season_avg": 31.0
+      },
+      {
+        "career_avg": 285.0,
+        "key": "pass_yds",
+        "season_avg": 285.0
+      },
+      {
+        "career_avg": 2.0,
+        "key": "pass_td",
+        "season_avg": 2.0
+      },
+      {
+        "career_avg": 1.0,
+        "key": "pass_int",
+        "season_avg": 1.0
+      },
+      {
+        "career_avg": 11.0,
+        "key": "rush_yds",
+        "season_avg": 11.0
+      }
+    ],
+    "default_season": 2025,
+    "espn_id": "P1",
+    "highs": {
+      "career": {
+        "pass_att": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 31
+        },
+        "pass_cmp": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 22
+        },
+        "pass_int": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 1
+        },
+        "pass_td": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 2
+        },
+        "pass_yds": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 285
+        },
+        "rush_yds": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 11
+        }
+      },
+      "season": {
+        "pass_att": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 31
+        },
+        "pass_cmp": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 22
+        },
+        "pass_int": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 1
+        },
+        "pass_td": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 2
+        },
+        "pass_yds": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 285
+        },
+        "rush_yds": {
+          "date": "2025-09-07T17:00:00",
+          "game_id": "G1",
+          "opp_abbr": "BBB",
+          "season": 2025,
+          "value": 11
+        }
+      }
+    },
+    "injury": null,
+    "keys": [
+      "pass_cmp",
+      "pass_att",
+      "pass_yds",
+      "pass_td",
+      "pass_int",
+      "rush_yds"
+    ],
+    "last_5": [
+      {
+        "date": "2025-09-07T17:00:00",
+        "did_not_play": false,
+        "game_espn_id": "G1",
+        "home_away": "home",
+        "opponent_abbr": "BBB",
+        "opponent_score": 20,
+        "opponent_team_id": "102",
+        "pass_att": 31,
+        "pass_cmp": 22,
+        "pass_int": 1,
+        "pass_rating": null,
+        "pass_sack_yds": null,
+        "pass_sacks": null,
+        "pass_td": 2,
+        "pass_yds": 285,
+        "result": "W",
+        "rush_att": 3,
+        "rush_long": null,
+        "rush_td": null,
+        "rush_yds": 11,
+        "season": 2025,
+        "season_type": 2,
+        "starter": null,
+        "team_score": 27,
+        "week": 1
+      }
+    ],
+    "season_label": "2025",
+    "splits": {
+      "away": {
+        "averages": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": null,
+          "pass_cmp": null,
+          "pass_int": null,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": null,
+          "pass_yds": null,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": null,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": null
+        },
+        "derived": {
+          "comp_pct": null,
+          "yds_per_att": null,
+          "yds_per_carry": null,
+          "yds_per_rec": null
+        },
+        "games": 0,
+        "label": "Away",
+        "totals": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": null,
+          "pass_cmp": null,
+          "pass_int": null,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": null,
+          "pass_yds": null,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": null,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": null
+        }
+      },
+      "home": {
+        "averages": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31.0,
+          "pass_cmp": 22.0,
+          "pass_int": 1.0,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2.0,
+          "pass_yds": 285.0,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3.0,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11.0
+        },
+        "derived": {
+          "comp_pct": 0.71,
+          "yds_per_att": 9.2,
+          "yds_per_carry": 3.7,
+          "yds_per_rec": null
+        },
+        "games": 1,
+        "label": "Home",
+        "totals": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31,
+          "pass_cmp": 22,
+          "pass_int": 1,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2,
+          "pass_yds": 285,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11
+        }
+      },
+      "last_10": {
+        "averages": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31.0,
+          "pass_cmp": 22.0,
+          "pass_int": 1.0,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2.0,
+          "pass_yds": 285.0,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3.0,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11.0
+        },
+        "derived": {
+          "comp_pct": 0.71,
+          "yds_per_att": 9.2,
+          "yds_per_carry": 3.7,
+          "yds_per_rec": null
+        },
+        "games": 1,
+        "label": "Last 10",
+        "totals": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31,
+          "pass_cmp": 22,
+          "pass_int": 1,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2,
+          "pass_yds": 285,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11
+        }
+      },
+      "last_5": {
+        "averages": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31.0,
+          "pass_cmp": 22.0,
+          "pass_int": 1.0,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2.0,
+          "pass_yds": 285.0,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3.0,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11.0
+        },
+        "derived": {
+          "comp_pct": 0.71,
+          "yds_per_att": 9.2,
+          "yds_per_carry": 3.7,
+          "yds_per_rec": null
+        },
+        "games": 1,
+        "label": "Last 5",
+        "totals": {
+          "def_ff": null,
+          "def_int": null,
+          "def_int_td": null,
+          "def_int_yds": null,
+          "def_pd": null,
+          "def_qb_hits": null,
+          "def_sacks": null,
+          "def_solo": null,
+          "def_tfl": null,
+          "def_tot": null,
+          "fum_lost": null,
+          "kick_fga": null,
+          "kick_fgm": null,
+          "kick_pts": null,
+          "kick_xpa": null,
+          "kick_xpm": null,
+          "pass_att": 31,
+          "pass_cmp": 22,
+          "pass_int": 1,
+          "pass_rating": null,
+          "pass_sack_yds": null,
+          "pass_sacks": null,
+          "pass_td": 2,
+          "pass_yds": 285,
+          "rec": null,
+          "rec_long": null,
+          "rec_td": null,
+          "rec_tgts": null,
+          "rec_yds": null,
+          "rush_att": 3,
+          "rush_long": null,
+          "rush_td": null,
+          "rush_yds": 11
+        }
+      }
+    },
+    "sport": "nfl",
+    "trends": {
+      "season": 2025,
+      "stats": [
+        {
+          "key": "pass_cmp",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 22
+            }
+          ],
+          "season_avg": 22.0
+        },
+        {
+          "key": "pass_att",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 31
+            }
+          ],
+          "season_avg": 31.0
+        },
+        {
+          "key": "pass_yds",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 285
+            }
+          ],
+          "season_avg": 285.0
+        },
+        {
+          "key": "pass_td",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 2
+            }
+          ],
+          "season_avg": 2.0
+        },
+        {
+          "key": "pass_int",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 1
+            }
+          ],
+          "season_avg": 1.0
+        },
+        {
+          "key": "rush_yds",
+          "points": [
+            {
+              "date": "2025-09-07T17:00:00",
+              "game_id": "G1",
+              "opp_abbr": "BBB",
+              "value": 11
+            }
+          ],
+          "season_avg": 11.0
+        }
+      ]
+    }
+  },
+  "status": 200
+}

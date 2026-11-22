@@ -1,0 +1,111 @@
+/* NBA analytics (Phase 14). All classes are axn- prefixed and build on the ax-* primitives in
+   Analytics.css, which is not edited. Existing tokens only (App.css); font weights 400 and 700 only.
+   Later plans append their component classes to this file. */
+
+/* Source line under a group, shot, lineup or form title (Label role). */
+.axn-section-source {
+  margin: 0; font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 700;
+  line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary);
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Shot court (plan 14-16). Inline SVG in feet (viewBox -25 -5.25 50 47); strokes that must stay
+   hairlines use non-scaling-stroke, marker sizes stay in feet. */
+.axn-court {
+  width: 100%; max-width: 480px; min-height: 260px; aspect-ratio: 50 / 47;
+  background: var(--bg-elevated); border-radius: var(--radius-md);
+}
+.axn-court__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.axn-court__line {
+  fill: none; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke;
+}
+.axn-court__line--dash { stroke-dasharray: 4 4; }
+
+/* Zone fills: team accent above league, muted below. Opacity is set inline from the gap. */
+.axn-court__zone {
+  stroke: none; transition: fill-opacity 200ms var(--ease-out);
+  animation: axn-zone-in 240ms var(--ease-out) both;
+}
+.axn-court__zone.is-above { fill: var(--ax-accent, var(--accent-blue)); }
+.axn-court__zone.is-below { fill: var(--text-muted); }
+.axn-court__zone.is-highlighted {
+  stroke: var(--ax-accent, var(--accent-blue)); stroke-width: 2; vector-effect: non-scaling-stroke;
+}
+@keyframes axn-zone-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Labels: zone name is the Label role, the value Body 700. The halo keeps text legible over fills. */
+.axn-court__text {
+  pointer-events: none; fill: var(--text-primary); stroke: var(--bg-elevated);
+  paint-order: stroke; stroke-linejoin: round; font-variant-numeric: tabular-nums;
+  font-family: var(--font-display); font-weight: 700;
+}
+.axn-court__text--name, .axn-court__text--delta { text-transform: uppercase; letter-spacing: 0.04em; }
+.axn-court__text--delta { fill: var(--text-secondary); }
+.axn-court__text--value { font-family: var(--font-body); }
+.axn-court__leader {
+  stroke: var(--text-secondary); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none;
+}
+.axn-court__leader-dot { fill: var(--text-secondary); pointer-events: none; }
+
+/* Makes and misses (sizes in feet: radius 0.6; the make ring is 0.15, the miss stroke 0.1). */
+.axn-court__make { fill: var(--ax-accent, var(--accent-blue)); stroke: var(--bg-card); stroke-width: 0.15; }
+.axn-court__miss { fill: none; stroke: var(--text-muted); stroke-width: 0.1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .axn-court__zone { animation: none; transition: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Shot profile (zone table above the court, view toggle, status note). */
+.axn-zones__table tbody tr:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.axn-zones__table tbody tr:not(.is-highlighted) th { background: var(--bg-surface); }
+.axn-zones__controls {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md);
+}
+.axn-zones__chart { margin-top: var(--space-md); }
+.axn-toggle-note {
+  margin: 0; font-size: var(--fs-sm); font-weight: 400; line-height: 1.5; color: var(--text-secondary);
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Lineups table. The lineup cell holds up to five player links on one truncated line. */
+.axn-lineups__lineup { text-align: left; background: var(--bg-surface); }
+.axn-lineups__names {
+  display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 400;
+}
+.axn-lineups__names a {
+  display: inline-flex; align-items: center; min-height: 36px; color: var(--text-primary);
+  text-decoration: underline; text-decoration-color: var(--border-light); text-underline-offset: 3px;
+}
+.axn-lineups__names a:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.axn-lineups__ref { color: var(--text-secondary); }
+
+/* Under 768px: 44px targets, a sticky first column and the swipe hint (shown by .ax-swipe). */
+@media (max-width: 767px) {
+  .axn-zones__table tbody th:first-child, .axn-lineups__lineup { position: sticky; left: 0; z-index: 1; }
+  .axn-zones__table tbody tr, .axn-lineups__table tbody tr { height: 44px; }
+  .axn-lineups__names a { min-height: 44px; }
+  .axn-lineups__names { max-width: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axn-root *, .axn-root *::before, .axn-root *::after {
+    animation: none !important; transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Team quadrant and roster (plan 14-18). The chart, corner captions, readout and details block reuse
+   the ax-quad primitives; these classes add the table links and the roster row sizing. */
+.axn-quad__link {
+  display: inline-flex; align-items: center; min-height: 36px; color: var(--text-primary);
+  text-decoration: underline; text-decoration-color: var(--border-light); text-underline-offset: 3px;
+}
+.axn-quad .ax-table tbody tr.is-highlighted .axn-quad__link { text-decoration-color: var(--ax-accent, var(--accent-blue)); }
+.axn-roster .axn-section-source { margin-top: var(--space-sm); }
+.axn-roster__row { min-height: 36px; }
+@media (max-width: 767px) {
+  .axn-quad__link { min-height: 44px; }
+  .axn-roster__row { min-height: 44px; }
+}

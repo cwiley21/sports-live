@@ -1,0 +1,24 @@
+# Localhost only: do not expose database credentials/data to the LAN.
+# Named storage stays inside Docker's VM, away from OneDrive sync.
+# PostgreSQL 18 needs /var/lib/postgresql instead; change image AND mount together.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nfl_live
+      POSTGRES_USER: nfl_live
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    command: ["postgres", "-c", "timezone=UTC", "-c", "max_connections=100"]
+    ports:
+      - "127.0.0.1:${NFL_LIVE_PG_PORT:-5432}:5432"
+    volumes:
+      - nfl_live_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nfl_live -d nfl_live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  nfl_live_pg:

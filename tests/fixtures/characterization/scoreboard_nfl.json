@@ -1,0 +1,381 @@
+{
+  "body": {
+    "games": [
+      {
+        "awayTeam": {
+          "abbreviation": "BUF",
+          "alternateColor": "d50a0a",
+          "color": "00338d",
+          "displayName": "Buffalo Bills",
+          "homeAway": "away",
+          "id": "2",
+          "linescores": null,
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/buf.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/buf.png",
+          "name": "Buffalo Bills",
+          "record": "3-1",
+          "score": 0
+        },
+        "homeTeam": {
+          "abbreviation": "LAR",
+          "alternateColor": "ffd100",
+          "color": "003594",
+          "displayName": "Los Angeles Rams",
+          "homeAway": "home",
+          "id": "14",
+          "linescores": null,
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/lar.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/lar.png",
+          "name": "Los Angeles Rams",
+          "record": "2-2",
+          "score": 0
+        },
+        "id": "401872994",
+        "isClubGame": null,
+        "isLive": false,
+        "name": "Buffalo Bills at Los Angeles Rams",
+        "odds": {
+          "details": "LAR -3.5",
+          "overUnder": 54.5,
+          "provider": "DraftKings",
+          "spread": -3.5
+        },
+        "seasonType": null,
+        "shortName": "BUF @ LAR",
+        "situation": null,
+        "startTime": "2026-10-13T00:15Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Scheduled",
+          "detail": "Mon, October 12th at 8:15 PM EDT",
+          "period": 0,
+          "state": "pre"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": "PASS",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/12483.png",
+              "id": "12483",
+              "line": "1189 YDS, 6 TD, 6 INT",
+              "name": "Matthew Stafford",
+              "position": "QB",
+              "shortName": "M. Stafford",
+              "teamAbbr": "LAR",
+              "teamId": "14"
+            },
+            {
+              "category": "RUSH",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4379399.png",
+              "id": "4379399",
+              "line": "70 CAR, 421 YDS, 3 TD",
+              "name": "James Cook III",
+              "position": "RB",
+              "shortName": "J. Cook III",
+              "teamAbbr": "BUF",
+              "teamId": "2"
+            },
+            {
+              "category": "REC",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/16800.png",
+              "id": "16800",
+              "line": "22 REC, 390 YDS, 2 TD",
+              "name": "Davante Adams",
+              "position": "WR",
+              "shortName": "D. Adams",
+              "teamAbbr": "LAR",
+              "teamId": "14"
+            }
+          ],
+          "scope": "season"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "TB",
+          "alternateColor": "3e3a35",
+          "color": "bd1c36",
+          "displayName": "Tampa Bay Buccaneers",
+          "homeAway": "away",
+          "id": "27",
+          "linescores": [
+            0,
+            7,
+            17,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/tb.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/tb.png",
+          "name": "Tampa Bay Buccaneers",
+          "record": "1-4",
+          "score": 24
+        },
+        "homeTeam": {
+          "abbreviation": "DAL",
+          "alternateColor": "b0b7bc",
+          "color": "002a5c",
+          "displayName": "Dallas Cowboys",
+          "homeAway": "home",
+          "id": "6",
+          "linescores": [
+            7,
+            3,
+            0,
+            6
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/dal.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/dal.png",
+          "name": "Dallas Cowboys",
+          "record": "2-3",
+          "score": 16
+        },
+        "id": "401872980",
+        "isClubGame": null,
+        "isLive": false,
+        "name": "Tampa Bay Buccaneers at Dallas Cowboys",
+        "odds": null,
+        "seasonType": null,
+        "shortName": "TB @ DAL",
+        "situation": null,
+        "startTime": "2026-10-09T00:15Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 4,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": "PASS",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/2577417.png",
+              "id": "2577417",
+              "line": "24/42, 316 YDS, 1 TD, 2 INT",
+              "name": "Dak Prescott",
+              "position": "QB",
+              "shortName": "D. Prescott",
+              "teamAbbr": "DAL",
+              "teamId": "6"
+            },
+            {
+              "category": "RUSH",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4596448.png",
+              "id": "4596448",
+              "line": "21 CAR, 165 YDS, 1 TD",
+              "name": "Bucky Irving",
+              "position": "RB",
+              "shortName": "B. Irving",
+              "teamAbbr": "TB",
+              "teamId": "27"
+            },
+            {
+              "category": "REC",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4426354.png",
+              "id": "4426354",
+              "line": "9 REC, 130 YDS, 1 TD",
+              "name": "George Pickens",
+              "position": "WR",
+              "shortName": "G. Pickens",
+              "teamAbbr": "DAL",
+              "teamId": "6"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "PHI",
+          "alternateColor": "000000",
+          "color": "06424d",
+          "displayName": "Philadelphia Eagles",
+          "homeAway": "away",
+          "id": "21",
+          "linescores": [
+            0,
+            14,
+            0,
+            3
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/phi.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/phi.png",
+          "name": "Philadelphia Eagles",
+          "record": "2-3",
+          "score": 17
+        },
+        "homeTeam": {
+          "abbreviation": "JAX",
+          "alternateColor": "d7a22a",
+          "color": "007487",
+          "displayName": "Jacksonville Jaguars",
+          "homeAway": "home",
+          "id": "30",
+          "linescores": [
+            7,
+            0,
+            3,
+            9
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/jax.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/jax.png",
+          "name": "Jacksonville Jaguars",
+          "record": "4-1",
+          "score": 19
+        },
+        "id": "401872981",
+        "isClubGame": null,
+        "isLive": false,
+        "name": "Philadelphia Eagles at Jacksonville Jaguars",
+        "odds": null,
+        "seasonType": null,
+        "shortName": "PHI VS JAX",
+        "situation": null,
+        "startTime": "2026-10-11T13:30Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 4,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": "PASS",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4360310.png",
+              "id": "4360310",
+              "line": "24/39, 331 YDS, 2 TD, 1 INT",
+              "name": "Trevor Lawrence",
+              "position": "QB",
+              "shortName": "T. Lawrence",
+              "teamAbbr": "JAX",
+              "teamId": "30"
+            },
+            {
+              "category": "RUSH",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4882093.png",
+              "id": "4882093",
+              "line": "22 CAR, 72 YDS",
+              "name": "Bhayshul Tuten",
+              "position": "RB",
+              "shortName": "B. Tuten",
+              "teamAbbr": "JAX",
+              "teamId": "30"
+            },
+            {
+              "category": "REC",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4432620.png",
+              "id": "4432620",
+              "line": "6 REC, 124 YDS, 2 TD",
+              "name": "Parker Washington",
+              "position": "WR",
+              "shortName": "P. Washington",
+              "teamAbbr": "JAX",
+              "teamId": "30"
+            }
+          ],
+          "scope": "game"
+        }
+      },
+      {
+        "awayTeam": {
+          "abbreviation": "CHI",
+          "alternateColor": "e64100",
+          "color": "0b1c3a",
+          "displayName": "Chicago Bears",
+          "homeAway": "away",
+          "id": "3",
+          "linescores": [
+            0,
+            7,
+            0,
+            0
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/chi.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/chi.png",
+          "name": "Chicago Bears",
+          "record": "3-2",
+          "score": 7
+        },
+        "homeTeam": {
+          "abbreviation": "GB",
+          "alternateColor": "ffb612",
+          "color": "204e32",
+          "displayName": "Green Bay Packers",
+          "homeAway": "home",
+          "id": "9",
+          "linescores": [
+            7,
+            7,
+            9,
+            8
+          ],
+          "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/gb.png",
+          "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/gb.png",
+          "name": "Green Bay Packers",
+          "record": "3-2",
+          "score": 31
+        },
+        "id": "401872990",
+        "isClubGame": null,
+        "isLive": false,
+        "name": "Chicago Bears at Green Bay Packers",
+        "odds": null,
+        "seasonType": null,
+        "shortName": "CHI @ GB",
+        "situation": null,
+        "startTime": "2026-10-11T17:00Z",
+        "status": {
+          "clock": "0:00",
+          "description": "Final",
+          "detail": "Final",
+          "period": 4,
+          "state": "post"
+        },
+        "topPerformers": {
+          "players": [
+            {
+              "category": "PASS",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4036378.png",
+              "id": "4036378",
+              "line": "25/31, 367 YDS, 2 TD",
+              "name": "Jordan Love",
+              "position": "QB",
+              "shortName": "J. Love",
+              "teamAbbr": "GB",
+              "teamId": "9"
+            },
+            {
+              "category": "RUSH",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4259545.png",
+              "id": "4259545",
+              "line": "9 CAR, 43 YDS, 1 TD",
+              "name": "D'Andre Swift",
+              "position": "RB",
+              "shortName": "D. Swift",
+              "teamAbbr": "CHI",
+              "teamId": "3"
+            },
+            {
+              "category": "REC",
+              "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4248528.png",
+              "id": "4248528",
+              "line": "6 REC, 143 YDS, 2 TD",
+              "name": "Christian Watson",
+              "position": "WR",
+              "shortName": "C. Watson",
+              "teamAbbr": "GB",
+              "teamId": "9"
+            }
+          ],
+          "scope": "game"
+        }
+      }
+    ],
+    "lastUpdated": "<volatile>",
+    "season": 2026,
+    "week": 5
+  },
+  "status": 200
+}

@@ -1,0 +1,60 @@
+// Builds the app twice (demo flag on, flag off) and asserts the intended differences.
+// Assertions (chosen by inspecting both outputs; minification dead-code-eliminates PUBLIC_DEMO branches):
+//  - demo build contains "available in the demo video" (DemoUnavailable); normal build does not
+//  - normal build contains the "Make a pick on the Picks page" CTA; demo build does not
+//  - both builds' index.html contain "Sports Live"
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const viteBin = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
+const dirs = { on: join(root, 'dist-check-demo-on'), off: join(root, 'dist-check-demo-off') };
+
+function build(outDir, demo) {
+  const env = { ...process.env, VITE_API_URL: process.env.VITE_API_URL || 'https://api.example.invalid' };
+  delete env.VITE_PUBLIC_DEMO;
+  if (demo) env.VITE_PUBLIC_DEMO = 'true';
+  const r = spawnSync(process.execPath, [viteBin, 'build', '--outDir', outDir, '--emptyOutDir'], {
+    cwd: root, env, stdio: 'pipe', encoding: 'utf8',
+  });
+  if (r.status !== 0) throw new Error(`vite build failed (demo=${demo}):\n${r.stdout}\n${r.stderr}`);
+}
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+}
+const bundle = (dir) =>
+  walk(dir).filter((f) => /\.(js|html)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+
+let failed = false;
+function assert(label, ok) {
+  console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
+  if (!ok) failed = true;
+}
+
+try {
+  build(dirs.on, true);
+  build(dirs.off, false);
+  const on = bundle(dirs.on);
+  const off = bundle(dirs.off);
+  assert('demo build contains "available in the demo video"', on.includes('available in the demo video'));
+  assert('normal build lacks "available in the demo video"', !off.includes('available in the demo video'));
+  assert('normal build contains the "Make a pick" CTA', off.includes('Make a pick on the Picks page'));
+  assert('demo build lacks the "Make a pick" CTA', !on.includes('Make a pick on the Picks page'));
+  assert('demo index.html says Sports Live', readFileSync(join(dirs.on, 'index.html'), 'utf8').includes('Sports Live'));
+  assert('normal index.html says Sports Live', readFileSync(join(dirs.off, 'index.html'), 'utf8').includes('Sports Live'));
+} catch (e) {
+  console.error(e.message);
+  failed = true;
+} finally {
+  for (const d of Object.values(dirs)) rmSync(d, { recursive: true, force: true });
+}
+if (failed) {
+  console.error('check:demo failed');
+  process.exit(1);
+}

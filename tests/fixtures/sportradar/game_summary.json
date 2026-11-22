@@ -1,0 +1,20 @@
+{
+  "id": "fixture-game-0001-0000-000000000001", "reference": "0022600100", "status": "closed",
+  "scheduled": "2026-11-12T00:00:00Z",
+  "periods": [{"number": 1, "type": "quarter"}, {"number": 2, "type": "quarter"}, {"number": 3, "type": "quarter"}, {"number": 4, "type": "quarter"}],
+  "home": {
+    "id": "fixture-team-0001-0000-000000000001", "alias": "MIA", "reference": "1610612748", "points": 108,
+    "statistics": {"offensive_rating": 112.0, "defensive_rating": 106.0, "points_in_paint": 46.0, "fast_break_pts": 14.0},
+    "players": [
+      {"id": "fixture-plyr-0001-0000-000000000001", "full_name": "Fixture Player One", "reference": "9000001",
+       "statistics": {"offensive_rating": 120.0, "defensive_rating": 104.0, "efficiency_game_score": 18.4, "rebounds_pct": 0.09, "steals_pct": 0.02, "turnovers_pct": 0.11, "points_in_paint": 8.0, "fast_break_pts": 0}},
+      {"id": "fixture-plyr-0002-0000-000000000002", "full_name": "Fixture Player Two", "reference": "9000002",
+       "statistics": {"offensive_rating": 108.0, "defensive_rating": 107.0, "efficiency_game_score": 9.1, "rebounds_pct": 0.05, "steals_pct": null, "turnovers_pct": 0.15, "points_in_paint": 4.0, "fast_break_pts": 2.0}}
+    ]
+  },
+  "away": {
+    "id": "fixture-team-0003-0000-000000000003", "alias": "LAL", "reference": "1610612747", "points": 101,
+    "statistics": {"offensive_rating": 106.0, "defensive_rating": 112.0, "points_in_paint": 40.0, "fast_break_pts": 9.0},
+    "players": []
+  }
+}

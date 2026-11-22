@@ -1,0 +1,15 @@
+{
+  "resource": "leaguedashteamstats",
+  "parameters": {"Season": "2025-26", "SeasonType": "Regular Season", "MeasureType": "Advanced", "PerMode": "Totals", "LeagueID": "00"},
+  "resultSets": [
+    {
+      "name": "LeagueDashTeamStats",
+      "headers": ["TEAM_ID", "TEAM_NAME", "GP", "W", "L", "MIN", "OFF_RATING", "DEF_RATING", "NET_RATING", "PACE", "EFG_PCT", "TS_PCT", "TM_TOV_PCT", "POSS", "OPP_EFG_PCT", "OPP_TOV_PCT"],
+      "rowSet": [
+        [1610612737, "Atlanta Hawks", 60, 30, 30, 2880.0, 114.2, 115.0, -0.8, 100.1, 0.541, 0.581, 0.139, 5990, 0.549, 0.128],
+        [1610612738, "Boston Celtics", 60, 42, 18, 2880.0, 120.5, 111.3, 9.2, 98.4, 0.571, 0.612, 0.121, 5905, 0.521, 0.136],
+        [1610612747, "Los Angeles Lakers", 60, 35, 25, 2880.0, 116.8, 114.6, 2.2, 99.2, 0.552, 0.594, 0.131, 5950, 0.54, 0.133]
+      ]
+    }
+  ]
+}

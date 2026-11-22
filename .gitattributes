@@ -1,0 +1,4 @@
+# Files that run inside Linux containers or CI keep LF endings on every checkout (core.autocrlf=true on Windows).
+*.sh text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf

@@ -1,0 +1,29 @@
+{
+  "id": "fixture-team-0001-0000-000000000001",
+  "name": "Heat", "market": "Miami", "alias": "MIA", "reference": "1610612748",
+  "players": [
+    {
+      "id": "fixture-plyr-0001-0000-000000000001", "sr_id": "sr:player:fx1", "reference": "9000001",
+      "full_name": "Fixture Player One", "first_name": "Fixture", "last_name": "One",
+      "jersey_number": "1", "position": "G", "primary_position": "PG", "status": "ACT",
+      "birth_date": "1999-02-28", "updated": "2026-10-01T12:00:00Z"
+    },
+    {
+      "id": "fixture-plyr-0002-0000-000000000002", "sr_id": "sr:player:fx2", "reference": "9000002",
+      "full_name": "Fixture Player Two", "first_name": "Fixture", "last_name": "Two",
+      "jersey_number": "2", "position": "G", "primary_position": "SG", "status": "ACT",
+      "birthdate": "1997-07-04", "updated": "2026-10-01T12:00:00+00:00"
+    },
+    {
+      "id": "fixture-plyr-0003-0000-000000000003", "reference": "9000003",
+      "full_name": "Fixture Player Three", "first_name": "Fixture", "last_name": "Three",
+      "jersey_number": "3", "position": "F", "primary_position": "SF", "status": "ACT",
+      "birth_date": "2001-11-15"
+    },
+    {
+      "id": "fixture-plyr-0004-0000-000000000004", "reference": "9000004",
+      "full_name": "Fixture Player Four", "first_name": "Fixture", "last_name": "Four",
+      "jersey_number": "4", "position": "C", "primary_position": "C", "status": "ACT"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+.sgp-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sgp-leg { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 0.85rem; color: var(--text-primary); }
+.sgp-leg__name { font-weight: 600; }
+.sgp-leg__stat { color: var(--text-secondary); font-size: 0.8rem; }
+.sgp-leg__result { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sgp-leg--hit .sgp-leg__result { color: var(--accent-green); }
+.sgp-leg--miss .sgp-leg__result { color: var(--accent-red); }
+.sgp-leg--void .sgp-leg__result { color: var(--text-secondary); }
+.sgp-leg--pending .sgp-leg__result { color: var(--accent-amber); }
+
+.sgp-badge { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 0.85rem; font-weight: 600; }
+.sgp-badge__status { font-size: 0.8rem; }
+.sgp-badge--win { color: var(--accent-green); }
+.sgp-badge--loss { color: var(--accent-red); }
+.sgp-badge--refund { color: var(--text-secondary); }
+.sgp-badge__note { font-weight: 400; color: var(--text-secondary); font-size: 0.75rem; }
+
+.sgp-tiers { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 0.85rem; color: var(--text-primary); }
+.sgp-tier { font-variant-numeric: tabular-nums; }
+.sgp-tier + .sgp-tier::before { content: '\00b7'; margin-right: 10px; color: var(--text-muted); }
+.sgp-tier--low { color: var(--accent-red); opacity: 0.8; }

@@ -1,0 +1,257 @@
+{
+  "body": {
+    "awayTeam": {
+      "abbreviation": "OKC",
+      "alternateColor": "ef3b24",
+      "color": "007ac1",
+      "displayName": "Oklahoma City Thunder",
+      "homeAway": "away",
+      "id": "25",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/okc.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/nba/500-dark/okc.png",
+      "name": "Oklahoma City Thunder",
+      "record": "0-2",
+      "score": 0
+    },
+    "currentDrive": null,
+    "drives": [],
+    "homeTeam": {
+      "abbreviation": "ATL",
+      "alternateColor": "fdb927",
+      "color": "c8102e",
+      "displayName": "Atlanta Hawks",
+      "homeAway": "home",
+      "id": "1",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/nba/500-dark/atl.png",
+      "name": "Atlanta Hawks",
+      "record": "2-1",
+      "score": 0
+    },
+    "id": "401898402",
+    "injuries": {
+      "away": [
+        {
+          "name": "Thomas Sorber",
+          "position": "C",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Nikola Topic",
+          "position": "G",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Chet Holmgren",
+          "position": "C",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Jaylin Williams",
+          "position": "F",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Kenrich Williams",
+          "position": "G",
+          "status": "Day-To-Day",
+          "type": "DD"
+        }
+      ],
+      "home": [
+        {
+          "name": "Henri Veesaar",
+          "position": "C",
+          "status": "Out",
+          "type": "O"
+        },
+        {
+          "name": "Keshon Gilbert",
+          "position": "G",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Dorian Finney-Smith",
+          "position": "F",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Nickeil Alexander-Walker",
+          "position": "G",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "Mouhamed Gueye",
+          "position": "F",
+          "status": "Day-To-Day",
+          "type": "DD"
+        }
+      ]
+    },
+    "lastFive": {
+      "away": [
+        {
+          "atVs": "vs",
+          "opponent": "SA",
+          "result": "W",
+          "score": "127-114"
+        },
+        {
+          "atVs": "@",
+          "opponent": "SA",
+          "result": "L",
+          "score": "118-91"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "SA",
+          "result": "L",
+          "score": "111-103"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "NO",
+          "result": "L",
+          "score": "116-110"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "MIL",
+          "result": "L",
+          "score": "128-126"
+        }
+      ],
+      "home": [
+        {
+          "atVs": "@",
+          "opponent": "NY",
+          "result": "L",
+          "score": "126-97"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "NY",
+          "result": "L",
+          "score": "140-89"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "MEM",
+          "result": "L",
+          "score": "132-123"
+        },
+        {
+          "atVs": "@",
+          "opponent": "SA",
+          "result": "W",
+          "score": "123-116"
+        },
+        {
+          "atVs": "@",
+          "opponent": "IND",
+          "result": "W",
+          "score": "119-117"
+        }
+      ]
+    },
+    "lastPlay": null,
+    "lastUpdated": "<volatile>",
+    "leaders": [],
+    "leadersLabel": "Last game",
+    "name": "Oklahoma City Thunder at Atlanta Hawks",
+    "odds": {
+      "details": "ATL -5.5",
+      "overUnder": 223.5,
+      "provider": "DraftKings",
+      "spread": -5.5
+    },
+    "scoringPlays": [],
+    "seasonSeries": {
+      "events": [
+        {
+          "away": {
+            "abbreviation": "ATL",
+            "score": 0,
+            "winner": false
+          },
+          "date": "2026-11-19T01:00:00Z",
+          "home": {
+            "abbreviation": "OKC",
+            "score": 0,
+            "winner": false
+          },
+          "id": "401910014",
+          "status": "11/18 - 8:00 PM EST"
+        },
+        {
+          "away": {
+            "abbreviation": "OKC",
+            "score": 0,
+            "winner": false
+          },
+          "date": "2026-12-21T00:00:00Z",
+          "home": {
+            "abbreviation": "ATL",
+            "score": 0,
+            "winner": false
+          },
+          "id": "401910154",
+          "status": "12/20 - 7:00 PM EST"
+        }
+      ],
+      "summary": "Series starts 11/18"
+    },
+    "seasonType": null,
+    "shortName": null,
+    "situation": null,
+    "startTime": "2026-10-12T23:00Z",
+    "status": {
+      "clock": "0:00",
+      "description": "Scheduled",
+      "detail": "Mon, October 12th at 7:00 PM EDT",
+      "period": 0,
+      "state": "pre"
+    },
+    "teamStats": {
+      "away": [
+        {
+          "label": "Streak",
+          "value": "L2"
+        },
+        {
+          "label": "Points Against",
+          "value": "122.0"
+        },
+        {
+          "label": "Last Ten Games",
+          "value": "0-2"
+        }
+      ],
+      "home": [
+        {
+          "label": "Streak",
+          "value": "W2"
+        },
+        {
+          "label": "Points Against",
+          "value": "121.7"
+        },
+        {
+          "label": "Last Ten Games",
+          "value": "2-1"
+        }
+      ]
+    },
+    "venue": "State Farm Arena"
+  },
+  "status": 200
+}

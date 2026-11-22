@@ -1,0 +1,19 @@
+{
+  "_doc": "Internal ESPN-keyed side. P1 full profile; P2/P3 duplicate profile (two candidates); P4 null birth_date; NBA player N1 full + unique; N2 same name as P1 but different sport; games G1 nfl 27-20, G2 nba 110-104.",
+  "players": [
+    {"espn_id": "P1", "sport": "nfl", "name": "Alex Fixture", "position_abbr": "QB", "birth_date": "1995-03-04", "current_team_abbr": "AAA", "current_team_id": "101"},
+    {"espn_id": "P2", "sport": "nfl", "name": "Dupe Fixture", "position_abbr": "WR", "birth_date": "1998-06-09", "current_team_abbr": "BBB", "current_team_id": "102"},
+    {"espn_id": "P3", "sport": "nfl", "name": "Dupe Fixture", "position_abbr": "WR", "birth_date": "1998-06-09", "current_team_abbr": "BBB", "current_team_id": "102"},
+    {"espn_id": "P4", "sport": "nfl", "name": "Nobirth Fixture", "position_abbr": "RB", "birth_date": null, "current_team_abbr": "AAA", "current_team_id": "101"},
+    {"espn_id": "N1", "sport": "nba", "name": "Hoop Fixture", "position_abbr": "PG", "birth_date": "2000-01-15", "current_team_abbr": "CCC", "current_team_id": "201"},
+    {"espn_id": "N2", "sport": "nba", "name": "Alex Fixture", "position_abbr": "QB", "birth_date": "1995-03-04", "current_team_abbr": "AAA", "current_team_id": "101"}
+  ],
+  "games": [
+    {"espn_id": "G1", "sport": "nfl", "season": 2025, "game_date": "2025-09-07T17:00:00", "home_team_id": "101", "home_team_abbr": "AAA", "away_team_id": "102", "away_team_abbr": "BBB", "home_score": 27, "away_score": 20, "state": "post", "completed": true},
+    {"espn_id": "G2", "sport": "nba", "season": 2025, "game_date": "2025-11-01T00:00:00", "home_team_id": "201", "home_team_abbr": "CCC", "away_team_id": "202", "away_team_abbr": "DDD", "home_score": 110, "away_score": 104, "state": "post", "completed": true}
+  ],
+  "player_game_stats_team": [
+    {"espn_id": "P1", "game_espn_id": "G1", "team_abbr": "AAA"},
+    {"espn_id": "N1", "game_espn_id": "G2", "team_abbr": "CCC"}
+  ]
+}

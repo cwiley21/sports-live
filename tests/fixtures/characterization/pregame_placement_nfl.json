@@ -1,0 +1,32 @@
+{
+  "body": {
+    "confidence": 0.6,
+    "created_at": "<volatile>",
+    "game_id": "401872994",
+    "game_name": "Buffalo Bills at Los Angeles Rams",
+    "game_start_time": "2099-01-01 00:00:00",
+    "id": "<volatile>",
+    "is_correct": null,
+    "is_locked": false,
+    "odds_as_of": null,
+    "odds_provider": null,
+    "odds_source": null,
+    "parlay_american": null,
+    "parlay_busted": null,
+    "parlay_decimal": null,
+    "parlay_legs": null,
+    "parlay_status": null,
+    "payout_multiplier": 0.5714,
+    "pick": "LAR",
+    "placed_live": null,
+    "play_type": null,
+    "points_awarded": 0,
+    "prediction_type": "moneyline",
+    "sgp_legs": null,
+    "sgp_result": null,
+    "sgp_tiers": null,
+    "sport": null,
+    "wager_amount": 10.0
+  },
+  "status": 200
+}

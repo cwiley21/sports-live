@@ -1,0 +1,218 @@
+{
+  "body": {
+    "awayTeam": {
+      "abbreviation": "ATH",
+      "alternateColor": "efb21e",
+      "color": "003831",
+      "displayName": "Athletics",
+      "homeAway": "away",
+      "id": "11",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/ath.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/ath.png",
+      "name": "Athletics",
+      "record": "61-90",
+      "score": 0
+    },
+    "currentDrive": null,
+    "drives": [],
+    "homeTeam": {
+      "abbreviation": "TB",
+      "alternateColor": "8fbce6",
+      "color": "092c5c",
+      "displayName": "Tampa Bay Rays",
+      "homeAway": "home",
+      "id": "30",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/mlb/500/tb.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/mlb/500-dark/tb.png",
+      "name": "Tampa Bay Rays",
+      "record": "91-59",
+      "score": 0
+    },
+    "id": "401816943",
+    "injuries": {
+      "away": [
+        {
+          "name": "Seth Johnson",
+          "position": "RP",
+          "status": "Out",
+          "type": "O"
+        },
+        {
+          "name": "Max Muncy",
+          "position": "3B",
+          "status": "10-Day-IL",
+          "type": "IL10"
+        },
+        {
+          "name": "Alika Williams",
+          "position": "SS",
+          "status": "Day-To-Day",
+          "type": "DD"
+        },
+        {
+          "name": "J.T. Ginn",
+          "position": "SP",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        },
+        {
+          "name": "Brent Rooker",
+          "position": "DH",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        }
+      ],
+      "home": [
+        {
+          "name": "Shane McClanahan",
+          "position": "SP",
+          "status": "Out",
+          "type": "O"
+        },
+        {
+          "name": "Gavin Lux",
+          "position": "LF",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        },
+        {
+          "name": "Jacob Melton",
+          "position": "LF",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        },
+        {
+          "name": "Edwin Uceta",
+          "position": "RP",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        },
+        {
+          "name": "Jonathan Heasley",
+          "position": "RP",
+          "status": "60-Day-IL",
+          "type": "IL60"
+        }
+      ]
+    },
+    "lastFive": {
+      "away": [],
+      "home": []
+    },
+    "lastPlay": null,
+    "lastUpdated": "<volatile>",
+    "leaders": [],
+    "leadersLabel": "Season",
+    "name": "Athletics at Tampa Bay Rays",
+    "odds": {
+      "details": "TB -233",
+      "overUnder": 8.0,
+      "provider": "DraftKings",
+      "spread": -1.5
+    },
+    "scoringPlays": [],
+    "seasonSeries": {
+      "events": [
+        {
+          "away": {
+            "abbreviation": "ATH",
+            "score": 1,
+            "winner": false
+          },
+          "date": "2026-09-15T22:40:00Z",
+          "home": {
+            "abbreviation": "TB",
+            "score": 2,
+            "winner": true
+          },
+          "id": "401816943",
+          "status": "Final"
+        },
+        {
+          "away": {
+            "abbreviation": "ATH",
+            "score": 3,
+            "winner": false
+          },
+          "date": "2026-09-16T22:40:00Z",
+          "home": {
+            "abbreviation": "TB",
+            "score": 4,
+            "winner": true
+          },
+          "id": "401816958",
+          "status": "Final"
+        },
+        {
+          "away": {
+            "abbreviation": "ATH",
+            "score": 1,
+            "winner": false
+          },
+          "date": "2026-09-17T17:10:00Z",
+          "home": {
+            "abbreviation": "TB",
+            "score": 10,
+            "winner": true
+          },
+          "id": "401816973",
+          "status": "Final"
+        }
+      ],
+      "summary": "TB wins series 3-0"
+    },
+    "seasonType": 2,
+    "shortName": null,
+    "situation": null,
+    "startTime": "2026-09-15T22:40Z",
+    "status": {
+      "clock": "0:00",
+      "description": "Scheduled",
+      "detail": "Tue, September 15th at 6:40 PM EDT",
+      "period": 0,
+      "state": "pre"
+    },
+    "teamStats": {
+      "away": [
+        {
+          "label": "batting",
+          "value": null
+        },
+        {
+          "label": "pitching",
+          "value": null
+        },
+        {
+          "label": "fielding",
+          "value": null
+        },
+        {
+          "label": "records",
+          "value": null
+        }
+      ],
+      "home": [
+        {
+          "label": "batting",
+          "value": null
+        },
+        {
+          "label": "pitching",
+          "value": null
+        },
+        {
+          "label": "fielding",
+          "value": null
+        },
+        {
+          "label": "records",
+          "value": null
+        }
+      ]
+    },
+    "venue": "Tropicana Field"
+  },
+  "status": 200
+}

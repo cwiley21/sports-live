@@ -1,0 +1,56 @@
+{
+  "body": {
+    "current_team_abbr": "AAA",
+    "current_team_id": "101",
+    "default_season": 2025,
+    "espn_id": "P1",
+    "experience_years": null,
+    "fallback": false,
+    "first_name": null,
+    "headshot_url": null,
+    "incomplete_seasons": [
+      2025
+    ],
+    "jersey": null,
+    "last_name": null,
+    "name": "Alex Fixture",
+    "position_abbr": "QB",
+    "position_name": null,
+    "season_label": "2025",
+    "seasons_available": [
+      {
+        "label": "2025",
+        "season": 2025
+      }
+    ],
+    "sport": "nfl",
+    "stat_strip": {
+      "averages": {
+        "pass_att": 31.0,
+        "pass_cmp": 22.0,
+        "pass_int": 1.0,
+        "pass_td": 2.0,
+        "pass_yds": 285.0,
+        "rush_yds": 11.0
+      },
+      "derived": {
+        "comp_pct": 0.71,
+        "yds_per_att": 9.2,
+        "yds_per_carry": 3.7,
+        "yds_per_rec": null
+      },
+      "games": 1,
+      "season": 2025,
+      "totals": {
+        "pass_att": 31,
+        "pass_cmp": 22,
+        "pass_int": 1,
+        "pass_td": 2,
+        "pass_yds": 285,
+        "rush_yds": 11
+      }
+    },
+    "status": null
+  },
+  "status": 200
+}

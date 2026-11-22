@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-12",
+  "games": [
+    {
+      "id": "fixture-game-0001-0000-000000000001", "reference": "0022600100", "status": "closed", "coverage": "full",
+      "scheduled": "2026-11-12T00:00:00Z",
+      "home": {"id": "fixture-team-0001-0000-000000000001", "alias": "MIA", "reference": "1610612748", "track_on_court": true},
+      "away": {"id": "fixture-team-0003-0000-000000000003", "alias": "LAL", "reference": "1610612747", "track_on_court": true}
+    },
+    {
+      "id": "fixture-game-0002-0000-000000000002", "reference": "0022600101", "status": "inprogress", "coverage": "full",
+      "scheduled": "2026-11-12T01:30:00+00:00",
+      "home": {"id": "fixture-team-0002-0000-000000000002", "alias": "BOS", "reference": "1610612738", "track_on_court": true},
+      "away": {"id": "fixture-team-0004-0000-000000000004", "alias": "GSW", "reference": "1610612744", "track_on_court": false}
+    },
+    {
+      "id": "fixture-game-0003-0000-000000000003", "reference": "0022600102", "status": "postponed", "coverage": "basic",
+      "scheduled": "2026-11-12T03:00:00Z",
+      "home": {"id": "fixture-team-0003-0000-000000000003", "alias": "LAL", "reference": "1610612747", "track_on_court": false},
+      "away": {"id": "fixture-team-0001-0000-000000000001", "alias": "MIA", "reference": "1610612748", "track_on_court": false}
+    }
+  ]
+}

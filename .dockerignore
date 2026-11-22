@@ -1,0 +1,17 @@
+.git
+.github
+frontend
+tests
+docs
+.planning
+node_modules
+.venv
+exports
+*.db
+*.dump
+.env
+.env.*
+__pycache__
+**/__pycache__
+reports
+research_notes

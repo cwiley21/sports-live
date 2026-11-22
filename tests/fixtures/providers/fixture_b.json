@@ -1,0 +1,34 @@
+{
+  "_doc": "Provider fixture_b with own ids. Cases a,b,c,d,e,f,g,h,i,j,k,l,m (see per-record 'case' fields).",
+  "provider": "fixture_b",
+  "players": [
+    {"case": "a", "provider_key": "B-100", "name": "Alex Fixture", "team_abbr": "AAA", "position": "QB", "birth_date": "1995-03-04", "crosswalk": {"espn": "P1"}, "as_of_date": "2025-09-01"},
+    {"case": "b", "provider_key": "B-200", "name": "Hoop Fixture", "team_abbr": "CCC", "position": "PG", "birth_date": "2000-01-15", "crosswalk": {}, "as_of_date": "2025-09-01"},
+    {"case": "c", "provider_key": "B-300", "name": "Dupe Fixture", "team_abbr": "BBB", "position": "WR", "birth_date": "1998-06-09", "crosswalk": {}, "as_of_date": "2025-09-01"},
+    {"case": "d", "provider_key": "B-400", "name": "Nobody Fixture", "team_abbr": "ZZZ", "position": "TE", "birth_date": "1990-01-01", "crosswalk": {}, "as_of_date": "2025-09-01"},
+    {"case": "e", "provider_key": "B-500", "name": "Manual Fixture", "team_abbr": "AAA", "position": "WR", "birth_date": "1996-02-02", "crosswalk": {}, "as_of_date": "2025-09-01"},
+    {"case": "i", "provider_key": "B-900", "name": "Nobirth Fixture", "team_abbr": "AAA", "position": "RB", "birth_date": null, "crosswalk": {}, "as_of_date": "2025-09-01"},
+    {"case": "j", "provider_key": "B-1000", "name": "Alex Fixture", "team_abbr": "AAA", "position": "QB", "birth_date": "1995-03-04", "crosswalk": {"espn": "P1"}, "as_of_date": "2025-09-02"}
+  ],
+  "reimport": [
+    {"case": "f", "provider_key": "B-500", "name": "Manual Fixture", "team_abbr": "AAA", "position": "WR", "birth_date": "1996-02-02", "crosswalk": {"espn": "P2"}, "as_of_date": "2025-10-01"}
+  ],
+  "teams": [
+    {"case": "k", "provider_key": "BT-1", "name": "Team Alpha", "team_abbr": "AAA", "crosswalk": {"espn": "101"}, "as_of_date": "2025-09-01"},
+    {"case": "k", "provider_key": "BT-2", "name": "Team Unknown", "team_abbr": "UUU", "crosswalk": {}, "as_of_date": "2025-09-01"}
+  ],
+  "games": [
+    {"case": "g", "provider_key": "B-G1", "sport": "nfl", "season": 2025, "game_date": "2025-09-07T17:00:00", "home_team_abbr": "AAA", "away_team_abbr": "BBB", "crosswalk": {"espn": "G1"}, "as_of_date": "2025-09-08"},
+    {"case": "h", "provider_key": "B-G9", "sport": "nfl", "season": 2025, "game_date": "2025-09-14T17:00:00", "home_team_abbr": "ZZZ", "away_team_abbr": "YYY", "crosswalk": {}, "as_of_date": "2025-09-14"}
+  ],
+  "finals": [
+    {"case": "l", "game_key": "B-G1", "espn_game": "G1", "home_score": 27, "away_score": 20, "as_of_date": "2025-09-08"},
+    {"case": "l", "game_key": "B-G2", "espn_game": "G2", "home_score": 110, "away_score": 101, "as_of_date": "2025-11-02"}
+  ],
+  "corrections": [
+    {"case": "l", "game_key": "B-G2", "espn_game": "G2", "home_score": 110, "away_score": 104, "as_of_date": "2025-11-03"}
+  ],
+  "metrics": [
+    {"case": "m", "player_key": "B-100", "season": 2025, "metric": "epa_per_play", "value": 0.12, "n": 398, "source_as_of": "2025-12-03T00:00:00", "fetched_at": "2025-12-04T00:00:00"}
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "body": {
+    "awayTeam": {
+      "abbreviation": "BUF",
+      "alternateColor": "d50a0a",
+      "color": "00338d",
+      "displayName": "Buffalo Bills",
+      "homeAway": "away",
+      "id": "2",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/buf.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/buf.png",
+      "name": "Buffalo Bills",
+      "record": "3-1",
+      "score": 0
+    },
+    "currentDrive": null,
+    "drives": [],
+    "homeTeam": {
+      "abbreviation": "LAR",
+      "alternateColor": "ffd100",
+      "color": "003594",
+      "displayName": "Los Angeles Rams",
+      "homeAway": "home",
+      "id": "14",
+      "linescores": null,
+      "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/lar.png",
+      "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/lar.png",
+      "name": "Los Angeles Rams",
+      "record": "2-2",
+      "score": 0
+    },
+    "id": "401872994",
+    "injuries": {
+      "away": [
+        {
+          "name": "Ed Oliver",
+          "position": "DT",
+          "status": "Out",
+          "type": "O"
+        },
+        {
+          "name": "Joshua Palmer",
+          "position": "WR",
+          "status": "Out",
+          "type": "O"
+        },
+        {
+          "name": "Landon Jackson",
+          "position": "DE",
+          "status": "Questionable",
+          "type": "Q"
+        },
+        {
+          "name": "Dee Alford",
+          "position": "CB",
+          "status": "Questionable",
+          "type": "Q"
+        },
+        {
+          "name": "DJ Moore",
+          "position": "WR",
+          "status": "Questionable",
+          "type": "Q"
+        }
+      ],
+      "home": [
+        {
+          "name": "Quentin Lake",
+          "position": "S",
+          "status": "Questionable",
+          "type": "Q"
+        },
+        {
+          "name": "Myles Garrett",
+          "position": "DE",
+          "status": "Injured Reserve",
+          "type": "IR"
+        },
+        {
+          "name": "Terrance Ferguson",
+          "position": "TE",
+          "status": "Injured Reserve",
+          "type": "IR"
+        },
+        {
+          "name": "Ronnie Rivers",
+          "position": "RB",
+          "status": "Injured Reserve",
+          "type": "IR"
+        },
+        {
+          "name": "Keir Thomas II",
+          "position": "LB",
+          "status": "Injured Reserve",
+          "type": "IR"
+        }
+      ]
+    },
+    "lastFive": {
+      "away": [
+        {
+          "atVs": "vs",
+          "opponent": "PIT",
+          "result": "W",
+          "score": "28-27"
+        },
+        {
+          "atVs": "@",
+          "opponent": "HOU",
+          "result": "W",
+          "score": "36-31"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "DET",
+          "result": "W",
+          "score": "41-31"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "LAC",
+          "result": "W",
+          "score": "24-16"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "NE",
+          "result": "L",
+          "score": "29-26"
+        }
+      ],
+      "home": [
+        {
+          "atVs": "@",
+          "opponent": "LAC",
+          "result": "W",
+          "score": "20-18"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "SF",
+          "result": "L",
+          "score": "27-7"
+        },
+        {
+          "atVs": "vs",
+          "opponent": "NYG",
+          "result": "W",
+          "score": "28-6"
+        },
+        {
+          "atVs": "@",
+          "opponent": "DEN",
+          "result": "L",
+          "score": "30-26"
+        },
+        {
+          "atVs": "@",
+          "opponent": "PHI",
+          "result": "W",
+          "score": "24-20"
+        }
+      ]
+    },
+    "lastPlay": null,
+    "lastUpdated": "<volatile>",
+    "leaders": [
+      {
+        "athlete_id": "12483",
+        "category": "Passing Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/12483.png",
+        "jersey": "9",
+        "player": "Matthew Stafford",
+        "position": "QB",
+        "stat": "99/162, 1,189 YDS, 6 TD, 6 INT",
+        "team": "LAR"
+      },
+      {
+        "athlete_id": "4430737",
+        "category": "Rushing Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4430737.png",
+        "jersey": "23",
+        "player": "Kyren Williams",
+        "position": "RB",
+        "stat": "54 CAR, 294 YDS, 3 TD",
+        "team": "LAR"
+      },
+      {
+        "athlete_id": "16800",
+        "category": "Receiving Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/16800.png",
+        "jersey": "17",
+        "player": "Davante Adams",
+        "position": "WR",
+        "stat": "22 REC, 390 YDS, 2 TD",
+        "team": "LAR"
+      },
+      {
+        "athlete_id": "4875196",
+        "category": "Sacks",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4875196.png",
+        "jersey": "0",
+        "player": "Byron Young",
+        "position": "LB",
+        "stat": "3.5",
+        "team": "LAR"
+      },
+      {
+        "athlete_id": "4249128",
+        "category": "Tackles",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4249128.png",
+        "jersey": "37",
+        "player": "Quentin Lake",
+        "position": "S",
+        "stat": "31",
+        "team": "LAR"
+      },
+      {
+        "athlete_id": "3918298",
+        "category": "Passing Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/3918298.png",
+        "jersey": "17",
+        "player": "Josh Allen",
+        "position": "QB",
+        "stat": "79/119, 1,039 YDS, 6 TD, 3 INT",
+        "team": "BUF"
+      },
+      {
+        "athlete_id": "4379399",
+        "category": "Rushing Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4379399.png",
+        "jersey": "4",
+        "player": "James Cook III",
+        "position": "RB",
+        "stat": "70 CAR, 421 YDS, 3 TD",
+        "team": "BUF"
+      },
+      {
+        "athlete_id": "4385690",
+        "category": "Receiving Yards",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4385690.png",
+        "jersey": "86",
+        "player": "Dalton Kincaid",
+        "position": "TE",
+        "stat": "15 REC, 270 YDS, 1 TD",
+        "team": "BUF"
+      },
+      {
+        "athlete_id": "4362506",
+        "category": "Sacks",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4362506.png",
+        "jersey": "15",
+        "player": "Greg Rousseau",
+        "position": "LB",
+        "stat": "6",
+        "team": "BUF"
+      },
+      {
+        "athlete_id": "4568624",
+        "category": "Tackles",
+        "headshot": "https://a.espncdn.com/i/headshots/nfl/players/full/4568624.png",
+        "jersey": "42",
+        "player": "Dorian Williams",
+        "position": "LB",
+        "stat": "32",
+        "team": "BUF"
+      }
+    ],
+    "leadersLabel": "Season",
+    "name": "Buffalo Bills at Los Angeles Rams",
+    "odds": {
+      "details": "LAR -3.5",
+      "overUnder": 54.5,
+      "provider": "DraftKings",
+      "spread": -3.5
+    },
+    "scoringPlays": [],
+    "seasonSeries": null,
+    "seasonType": null,
+    "shortName": "BUF @ LAR",
+    "situation": null,
+    "startTime": "2099-01-01T00:00Z",
+    "status": {
+      "clock": "0:00",
+      "description": "Scheduled",
+      "detail": "Mon, October 12th at 8:15 PM EDT",
+      "period": 0,
+      "state": "pre"
+    },
+    "teamStats": {
+      "away": [
+        {
+          "label": "Points Per Game",
+          "value": "31.8"
+        },
+        {
+          "label": "Total Yards",
+          "value": "398.8"
+        },
+        {
+          "label": "Yards Passing",
+          "value": "259.8"
+        },
+        {
+          "label": "Yards Rushing",
+          "value": "139.0"
+        },
+        {
+          "label": "Points Allowed Per Game",
+          "value": "26.8"
+        },
+        {
+          "label": "Yards Allowed",
+          "value": "390.0"
+        },
+        {
+          "label": "Pass Yards Allowed",
+          "value": "274.0"
+        },
+        {
+          "label": "Rush Yards Allowed",
+          "value": "116.0"
+        }
+      ],
+      "home": [
+        {
+          "label": "Points Per Game",
+          "value": "21.3"
+        },
+        {
+          "label": "Total Yards",
+          "value": "427.3"
+        },
+        {
+          "label": "Yards Passing",
+          "value": "300.5"
+        },
+        {
+          "label": "Yards Rushing",
+          "value": "126.8"
+        },
+        {
+          "label": "Points Allowed Per Game",
+          "value": "20.8"
+        },
+        {
+          "label": "Yards Allowed",
+          "value": "255.8"
+        },
+        {
+          "label": "Pass Yards Allowed",
+          "value": "153.8"
+        },
+        {
+          "label": "Rush Yards Allowed",
+          "value": "102.0"
+        }
+      ]
+    },
+    "venue": "SoFi Stadium"
+  },
+  "status": 200
+}

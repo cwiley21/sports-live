@@ -1,0 +1,29 @@
+{
+  "id": "fixture-game-0001-0000-000000000001",
+  "periods": [
+    {
+      "number": 1,
+      "events": [
+        {
+          "id": "fixture-evnt-0001-0000-000000000001", "event_type": "twopointmade", "clock": "11:30",
+          "location": {"coord_x": 12.5, "coord_y": 5.0, "action_area": "paint"},
+          "statistics": [{"type": "fieldgoal", "shot_type": "layup", "shot_type_desc": "driving layup", "shot_distance": 2.0, "three_point_shot": false, "made": true, "points": 2}]
+        },
+        {
+          "id": "fixture-evnt-0002-0000-000000000002", "event_type": "threepointmiss", "clock": "10:58",
+          "location": {"coord_x": 40.0, "coord_y": 22.0, "action_area": "left_wing"},
+          "statistics": [{"type": "fieldgoal", "shot_type": "jump shot", "shot_type_desc": "pullup jump shot", "shot_distance": 24.5, "three_point_shot": true, "made": false, "points": 0}]
+        },
+        {
+          "id": "fixture-evnt-0003-0000-000000000003", "event_type": "timeout", "clock": "10:20",
+          "location": {"coord_x": 0.0, "coord_y": 0.0}
+        },
+        {
+          "id": "fixture-evnt-0004-0000-000000000004", "event_type": "twopointmiss", "clock": "9:41",
+          "location": {"coord_x": 25.0, "coord_y": 14.0, "action_area": "midrange"},
+          "statistics": [{"type": "fieldgoal", "shot_type": "jump shot", "shot_type_desc": "step back jump shot", "shot_distance": 16.0, "three_point_shot": false, "made": false, "points": 0}]
+        }
+      ]
+    }
+  ]
+}

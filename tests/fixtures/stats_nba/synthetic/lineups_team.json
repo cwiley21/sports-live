@@ -1,0 +1,14 @@
+{
+  "resource": "leaguedashlineups",
+  "parameters": {"Season": "2025-26", "SeasonType": "Regular Season", "MeasureType": "Advanced", "PerMode": "Totals", "GroupQuantity": 5, "TeamID": 1610612737},
+  "resultSets": [
+    {
+      "name": "Lineups",
+      "headers": ["GROUP_SET", "GROUP_ID", "GROUP_NAME", "TEAM_ID", "TEAM_ABBREVIATION", "GP", "MIN", "OFF_RATING", "DEF_RATING", "NET_RATING"],
+      "rowSet": [
+        ["Five-Man", "-1000001-1000004-1000005-1000006-1000007-", "S. Guard - A. Wing - B. Wing - C. Forward - D. Big", 1610612737, "ATL", 48, 412.5, 118.2, 108.9, 9.3],
+        ["Five-Man", "-1000001-1000004-1000005-1000008-1000009-", "S. Guard - A. Wing - B. Wing - E. Forward - F. Big", 1610612737, "ATL", 31, 96.0, 109.0, 112.4, -3.4]
+      ]
+    }
+  ]
+}

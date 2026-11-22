@@ -1,0 +1,15 @@
+{
+  "resource": "leaguedashplayerstats",
+  "parameters": {"Season": "2025-26", "SeasonType": "Regular Season", "MeasureType": "Advanced", "PerMode": "Totals", "LeagueID": "00"},
+  "resultSets": [
+    {
+      "name": "LeagueDashPlayerStats",
+      "headers": ["PLAYER_ID", "PLAYER_NAME", "TEAM_ID", "TEAM_ABBREVIATION", "GP", "MIN", "TS_PCT", "EFG_PCT", "USG_PCT", "AST_PCT", "TM_TOV_PCT"],
+      "rowSet": [
+        [1000001, "Synthetic Guard", 1610612737, "ATL", 55, 1760.5, 0.601, 0.561, 0.281, 0.352, 14.1],
+        [1000002, "Synthetic Wing", 1610612738, "BOS", 58, 1904.0, 0.589, 0.548, 0.241, 0.181, 10.2],
+        [1000003, "Synthetic Big", 1610612747, "LAL", 40, 1100.25, 0.642, 0.611, 0.198, 0.092, 8.7]
+      ]
+    }
+  ]
+}

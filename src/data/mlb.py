@@ -1,0 +1,475 @@
+import httpx
+from src.providers.espn import transport as espn_transport
+from src.core.upstream import coalesce
+from src.data.scoreboards import fetch_scoreboard
+import logging
+from typing import Optional
+from datetime import datetime, timezone
+from src.config import settings
+from src.data.data import GameSummary
+from src.data.espn_parse import (
+    parse_team,
+    parse_top_performers,
+    parse_odds,
+    parse_situation,
+    parse_injuries,
+    parse_last_five,
+    parse_season_series,
+    parse_team_stats,
+    parse_boxscore_categories,
+    parse_venue,
+)
+from src.data.schemas_espn import validate_scoreboard, validate_summary, ESPNDataError
+from src.core.resilience import (
+    retry_with_backoff,
+    espn_circuit_breaker,
+    espn_live_policy,
+    espn_background_policy,
+    FreshOrStaleCache,
+)
+
+logger = logging.getLogger("nfl_live.data.mlb")
+
+# The 30 MLB club team ids (tests/fixtures/mlb/README.md). All-Star (AL/NL = 32/31) and any
+# exhibition against a non-club team fall outside this set and are not pickable/settleable.
+MLB_CLUB_TEAM_IDS = frozenset(str(i) for i in range(1, 31))
+
+
+def _is_club_game(*teams: Optional[dict]) -> bool:
+    ids = [str((t or {}).get("id")) for t in teams]
+    return len(ids) == 2 and all(i in MLB_CLUB_TEAM_IDS for i in ids)
+
+
+def _was_suspended(competition: dict, status_type: dict) -> bool:
+    """ESPN's `wasSuspended` flag (scoreboard competition) or a 'suspend' status-text fallback."""
+    flag = competition.get("wasSuspended")
+    if flag is not None:
+        return bool(flag)
+    for key in ("name", "detail", "description", "shortDetail"):
+        if "suspend" in str(status_type.get(key) or "").lower():
+            return True
+    return False
+
+
+def _inning(status: dict, *teams: Optional[dict]) -> int:
+    """Current/final inning: status.period when present, else the longest team linescore."""
+    period = status.get("period")
+    if period:
+        return period
+    return max([len((t or {}).get("linescores") or []) for t in teams] + [0])
+
+SCOREBOARD = settings.espn_mlb_scoreboard_url
+SUMMARY = settings.espn_mlb_summary_url
+NEWS = settings.espn_mlb_news_url
+TEAM_ROSTER = settings.espn_mlb_team_roster_url
+TEAM_SCHEDULE = settings.espn_mlb_team_schedule_url
+PLAYER_GAMELOG = settings.espn_mlb_player_gamelog_url
+
+_scoreboard_cache = FreshOrStaleCache(ttl_seconds=settings.espn_live_status_cache_ttl_seconds)
+_live_summary_cache = FreshOrStaleCache(ttl_seconds=settings.espn_live_status_cache_ttl_seconds)
+_pregame_summary_cache = FreshOrStaleCache(ttl_seconds=settings.espn_pregame_status_cache_ttl_seconds)
+
+
+@coalesce
+async def get_scoreboard(*, background: bool = False) -> dict:
+    """Fetch all current/scheduled MLB games with scores.
+
+    Degrades gracefully: if ESPN is unreachable or returns a malformed payload after retries,
+    serves the last-known-good scoreboard flagged `is_stale: True` instead of raising. Pass
+    `background=True` for non-user-blocking callers to use a more patient retry policy.
+    """
+    cached = _scoreboard_cache.get_fresh("scoreboard")
+    if cached is not None:
+        return cached
+
+    policy = espn_background_policy() if background else espn_live_policy()
+
+    async def _do_fetch() -> dict:
+        return await fetch_scoreboard(SCOREBOARD, policy.timeout)
+
+    try:
+        data = await retry_with_backoff(_do_fetch, policy, breaker=espn_circuit_breaker, source="espn")
+        validate_scoreboard(data)  # validation gate only - `data` itself is used below unchanged
+    except Exception as exc:
+        logger.error("ESPN scoreboard fetch failed, falling back to stale cache: %s", exc)
+        stale = _scoreboard_cache.get_stale("scoreboard")
+        if stale is not None:
+            return stale
+        raise
+
+    games = []
+    for event in data.get("events", []):
+        competition = event.get("competitions", [{}])[0]
+        competitors = competition.get("competitors", [])
+
+        home_team = away_team = None
+        for comp in competitors:
+            team_data = parse_team(comp)
+            if comp.get("homeAway") == "home":
+                home_team = team_data
+            else:
+                away_team = team_data
+
+        status = event.get("status", {})
+        status_type = status.get("type", {})
+
+        game = {
+            "id": event.get("id"),
+            "name": event.get("name"),
+            "shortName": event.get("shortName"),
+            "homeTeam": home_team,
+            "awayTeam": away_team,
+            "status": {
+                "state": status_type.get("state"),
+                "detail": status_type.get("detail"),
+                "description": status_type.get("description"),
+                "period": status.get("period") or 0,
+                "clock": status.get("displayClock") or "0:00",
+            },
+            "isLive": status_type.get("state") == "in",
+            "seasonType": (event.get("season") or {}).get("type"),
+            "startTime": event.get("date"),
+            "isClubGame": _is_club_game(home_team, away_team),
+            "wasSuspended": _was_suspended(competition, status_type),
+            "odds": parse_odds((competition.get("odds") or [None])[0]),
+            "topPerformers": parse_top_performers(competition),
+            "situation": None,
+        }
+        games.append(game)
+
+    result = {
+        "games": games,
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+        "week": None,  # MLB has no weeks
+        "season": (data.get("season") or {}).get("year"),
+        "is_stale": False,
+    }
+    _scoreboard_cache.store("scoreboard", result)
+    return result
+
+
+@coalesce
+async def _fetch_summary_raw(
+    game_id: str,
+    *,
+    background: bool = False,
+    require_fresh: bool = False,
+) -> dict:
+    """Fetch + validate the ESPN summary payload for a game.
+
+    Caches by live/pregame TTL once the game's status is known. `require_fresh=True` (for
+    future lock/resolution-grade reads) skips any cached value and raises on failure instead of
+    falling back to stale data - correctness there matters more than uptime.
+    """
+    if not require_fresh:
+        cached = _live_summary_cache.get_fresh(game_id) or _pregame_summary_cache.get_fresh(game_id)
+        if cached is not None:
+            return cached
+
+    policy = espn_background_policy() if background else espn_live_policy()
+
+    async def _do_fetch() -> dict:
+        return await espn_transport.get_json(SUMMARY, params={"event": game_id}, timeout=policy.timeout)
+
+    try:
+        data = await retry_with_backoff(_do_fetch, policy, breaker=espn_circuit_breaker, source="espn")
+        validate_summary(data)  # validation gate only
+    except Exception as exc:
+        if require_fresh:
+            logger.error("Fresh-or-fail summary fetch failed for game %s: %s", game_id, exc)
+            raise
+        logger.error("ESPN summary fetch failed for game %s (%s), falling back to stale cache", game_id, exc)
+        stale = _live_summary_cache.get_stale(game_id) or _pregame_summary_cache.get_stale(game_id)
+        if stale is not None:
+            return stale
+        raise
+
+    data["is_stale"] = False
+    status_state = (
+        data.get("header", {}).get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state")
+    )
+    if status_state == "in":
+        _live_summary_cache.store(game_id, data)
+    else:
+        _pregame_summary_cache.store(game_id, data)
+    return data
+
+
+def _parse_leaders(data: dict) -> list[dict]:
+    leaders = []
+    for team_group in data.get("leaders", []):
+        team_abbr = team_group.get("team", {}).get("abbreviation")
+        for category in team_group.get("leaders", []):
+            category_name = category.get("displayName") or category.get("name")
+            for leader in category.get("leaders", []):
+                athlete = leader.get("athlete", {})
+                main_stat = leader.get("mainStat", {}) if isinstance(leader.get("mainStat"), dict) else {}
+                stat_value = leader.get("displayValue") or leader.get("summary")
+                if not stat_value and main_stat:
+                    stat_value = f"{main_stat.get('value', '')} {main_stat.get('label', '')}".strip()
+                leaders.append({
+                    "athlete_id": athlete.get("id") or athlete.get("athleteId"),
+                    "category": category_name,
+                    "player": athlete.get("displayName"),
+                    "team": team_abbr,
+                    "stat": stat_value,
+                    "headshot": athlete.get("headshot", {}).get("href") if athlete.get("headshot") else None,
+                    "position": athlete.get("position", {}).get("abbreviation") if athlete.get("position") else None,
+                    "jersey": athlete.get("jersey"),
+                })
+    return leaders
+
+
+@coalesce
+async def get_game_summary(game_id: str, *, background: bool = False, require_fresh: bool = False) -> GameSummary:
+    """Fetch detailed MLB game info including play-by-play and stat leaders.
+
+    `require_fresh=True` never falls back to stale cache - for future kickoff-lock/resolution use.
+    """
+    data = await _fetch_summary_raw(game_id, background=background, require_fresh=require_fresh)
+
+    # Parse game info
+    game_info = data.get("header", {}).get("competitions", [{}])[0]
+    competitors = game_info.get("competitors", [])
+
+    home_team = away_team = None
+    for comp in competitors:
+        team_data = parse_team(comp)
+        if comp.get("homeAway") == "home":
+            home_team = team_data
+        else:
+            away_team = team_data
+
+    status = game_info.get("status", {})
+    status_type = status.get("type", {})
+
+    # MLB does not have drives/situation in the same format as NFL
+    current_situation = None
+    drives = []
+    current_drive_info = None
+
+    # Parse stat leaders
+    leaders = _parse_leaders(data)
+
+    # No per-game schedule fetches for MLB v1: pre-game leaders are season leaders or empty.
+    leaders_label = "Game"
+    if status_type.get("state") == "pre":
+        leaders_label = "Season"
+
+    # Build scoring plays from play-by-play
+    plays_container = data.get("plays")
+    if isinstance(plays_container, dict):
+        all_plays = plays_container.get("plays", [])
+    else:
+        all_plays = plays_container or []
+
+    # MLB recaps use the linescore + decisions; only surface scoringPlays if ESPN provides them.
+    scoring_plays: list[dict] = [
+        {
+            "text": p.get("text"),
+            "period": (p.get("period") or {}).get("number"),
+            "awayScore": p.get("awayScore"),
+            "homeScore": p.get("homeScore"),
+        }
+        for p in (data.get("scoringPlays") or [])
+        if isinstance(p, dict)
+    ]
+    last_play = (all_plays[-1] or {}).get("text") if all_plays else None
+
+    return {
+        "id": game_id,
+        # ESPN summary headers usually omit name/shortName; derive from the teams.
+        "name": data.get("header", {}).get("name")
+        or (f"{away_team['name']} at {home_team['name']}" if home_team and away_team else None),
+        "startTime": game_info.get("date"),
+        "seasonType": (data.get("header", {}).get("season") or {}).get("type"),
+        "statusName": status_type.get("name"),
+        "wasSuspended": _was_suspended(game_info, status_type),
+        "isClubGame": _is_club_game(home_team, away_team),
+        "homeTeam": home_team,
+        "awayTeam": away_team,
+        "status": {
+            "state": status_type.get("state"),
+            "detail": status_type.get("detail"),
+            "description": status_type.get("description"),
+            "period": _inning(status, home_team, away_team),
+            "clock": status.get("displayClock") or "0:00",
+        },
+        "situation": current_situation,
+        "currentDrive": current_drive_info,
+        "drives": drives,
+        "leaders": leaders,
+        "scoringPlays": scoring_plays,
+        "leadersLabel": leaders_label,
+        "odds": parse_odds((data.get("pickcenter") or [None])[0]),
+        "lastPlay": last_play,
+        "injuries": parse_injuries(data),
+        "lastFive": parse_last_five(data),
+        "seasonSeries": parse_season_series(data),
+        "teamStats": parse_team_stats(data),
+        "venue": parse_venue(data),
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+        "is_stale": data.get("is_stale", False),
+    }
+
+
+def _normalize_gamelog(data: dict, limit: int = 5) -> dict:
+    labels = data.get("labels")
+    if not labels:
+        labels = data.get("statistics", [{}])[0].get("labels") if data.get("statistics") else []
+    events = data.get("events") or data.get("gamelog", {}).get("events") or []
+
+    def parse_date(value: Optional[str]) -> Optional[str]:
+        if not value:
+            return None
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
+        except ValueError:
+            return value
+
+    games = []
+    for event in events:
+        opponent = event.get("opponent", {})
+        opponent_name = opponent.get("displayName") or opponent.get("abbreviation")
+        stats = event.get("stats") or event.get("statLines") or event.get("statistics") or []
+        if isinstance(stats, dict):
+            stats = list(stats.values())
+        games.append({
+            "gameId": event.get("id") or event.get("eventId"),
+            "date": parse_date(event.get("date") or event.get("gameDate") or event.get("startDate")),
+            "opponent": opponent_name,
+            "stats": stats,
+        })
+
+    games = games[:limit]
+    return {
+        "playerId": data.get("athlete", {}).get("id") or data.get("athleteId"),
+        "player": data.get("athlete", {}).get("displayName"),
+        "labels": labels or [],
+        "games": games,
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+async def get_player_gamelog(player_id: str, limit: int = 5) -> dict:
+    """Fetch last games for a player."""
+    url = PLAYER_GAMELOG.format(player_id=player_id)
+    data = await espn_transport.get_json(url)
+    return _normalize_gamelog(data, limit=limit)
+
+
+async def get_team_roster(team_id: str) -> list[dict]:
+    """Fetch full roster for a team."""
+    url = TEAM_ROSTER.format(team_id=team_id)
+    data = await espn_transport.get_json(url)
+
+    players = []
+    for entry in data.get("athletes", []):
+        # Grouped ({position, items: [...]}) per the README; flat athlete lists also tolerated.
+        items = entry.get("items") if isinstance(entry, dict) and "items" in entry else [entry]
+        for athlete in items:
+            if not isinstance(athlete, dict):
+                continue
+            players.append({
+                "id": athlete.get("id"),
+                "name": athlete.get("displayName"),
+                "position": (athlete.get("position") or {}).get("abbreviation"),
+                "headshot": athlete.get("headshot", {}).get("href") if athlete.get("headshot") else None,
+            })
+
+    return players
+
+
+async def get_plays(game_id: str, limit: int = 50, offset: int = 0) -> dict:
+    """Fetch play-by-play for a specific MLB game with pagination."""
+    data = await _fetch_summary_raw(game_id)
+
+    plays = []
+    plays_container = data.get("plays")
+    if isinstance(plays_container, dict):
+        all_plays = plays_container.get("plays", [])
+    else:
+        all_plays = plays_container or []
+
+    for play in all_plays:
+        plays.append({
+            "id": play.get("id"),
+            "text": play.get("text"),
+            # MLB plays carry no clock; the inning label ("1st Inning") stands in.
+            "clock": (play.get("clock") or {}).get("displayValue")
+            or (play.get("period") or {}).get("displayValue"),
+            "period": (play.get("period") or {}).get("number"),
+            "team": (play.get("team") or {}).get("abbreviation"),
+            "scoringPlay": play.get("scoringPlay", False),
+            "awayScore": play.get("awayScore"),
+            "homeScore": play.get("homeScore"),
+        })
+
+    total = len(plays)
+    paginated_plays = plays[offset:offset + limit]
+
+    return {
+        "gameId": game_id,
+        "plays": paginated_plays,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+async def get_news(team_filter: Optional[str] = None) -> dict:
+    """Fetch MLB news, optionally filtered by team name."""
+    data = await espn_transport.get_json(NEWS)
+
+    articles = []
+    for article in data.get("articles", []):
+        news_item = {
+            "headline": article.get("headline"),
+            "description": article.get("description"),
+            "published": article.get("published"),
+            "link": article.get("links", {}).get("web", {}).get("href"),
+            "image": article.get("images", [{}])[0].get("url") if article.get("images") else None,
+        }
+
+        if team_filter:
+            headline_lower = (news_item["headline"] or "").lower()
+            desc_lower = (news_item["description"] or "").lower()
+            if team_filter.lower() not in headline_lower and team_filter.lower() not in desc_lower:
+                continue
+
+        articles.append(news_item)
+
+    return {
+        "articles": articles,
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+async def get_boxscore(game_id: str) -> dict:
+    """Fetch MLB box score (batting + pitching categories per team)."""
+    data = await _fetch_summary_raw(game_id)
+    return _build_boxscore(game_id, data)
+
+
+def _build_boxscore(game_id: str, data: dict) -> dict:
+    teams = parse_boxscore_categories(data)
+    header = data.get("header", {}).get("competitions", [{}])[0]
+    sides = {
+        c.get("team", {}).get("abbreviation"): c.get("homeAway")
+        for c in header.get("competitors", [])
+    }
+    empty = {"team": None, "categories": [], "teamStats": []}
+    home_team = away_team = None
+    for t in teams:
+        if sides.get(t["team"]) == "home":
+            home_team = t
+        elif sides.get(t["team"]) == "away":
+            away_team = t
+    return {
+        "gameId": game_id,
+        "teams": teams,
+        "homeTeam": home_team or dict(empty),
+        "awayTeam": away_team or dict(empty),
+        "lastUpdated": datetime.now(timezone.utc).isoformat(),
+    }

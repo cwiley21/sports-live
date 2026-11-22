@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sports Live">
+  <rect width="64" height="64" rx="14" fill="#0a0e1a"/>
+  <rect x="9" y="17" width="46" height="30" rx="6" fill="none" stroke="#1e2640" stroke-width="3"/>
+  <path d="M15 40 L24 31 L31 36 L42 24 L49 28" fill="none" stroke="#00e676" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49" cy="17" r="7" fill="#ff5252" stroke="#0a0e1a" stroke-width="3"/>
+</svg>

@@ -1,0 +1,767 @@
+/* ============================================
+   PAGES — Midnight Arena
+   ============================================ */
+
+.page {
+  min-height: 100vh;
+}
+
+/* ============================================
+   PAGE HEADER
+   ============================================ */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-lg);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.page-header h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ============================================
+   DASHBOARD SECTIONS
+   ============================================ */
+
+.dashboard-section {
+  max-width: 1280px;
+  margin: 0 auto var(--space-xl);
+  padding: 0 var(--space-lg);
+}
+
+.dashboard-section h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: var(--space-md);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+/* ============================================
+   NEWS PANELS
+   ============================================ */
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-lg);
+}
+
+.news-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.news-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.news-badge {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.news-subtitle {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.news-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 0;
+  margin: 0;
+}
+
+.news-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  text-decoration: none;
+  background: transparent;
+  transition: all 0.2s var(--ease-out);
+}
+
+.news-link:hover {
+  border-color: var(--border-light);
+  background: var(--bg-surface);
+}
+
+.news-headline {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.news-description {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ============================================
+   SPORT SELECTOR / SUBTABS
+   ============================================ */
+
+.sport-selector {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-full);
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+}
+
+.subtab-selector {
+  display: flex;
+  gap: 4px;
+  padding: 0 var(--space-lg) var(--space-md);
+  max-width: 1280px;
+  margin: 0 auto;
+  background: var(--bg-surface);
+  border-radius: var(--radius-full);
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  width: fit-content;
+  margin-left: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.sport-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 16px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.sport-btn:hover {
+  color: var(--text-primary);
+}
+
+.sport-btn.active {
+  background: var(--accent-green);
+  color: var(--bg-deep);
+}
+
+/* ============================================
+   GAME CARD WRAPPER (with pin/select buttons)
+   ============================================ */
+
+.game-card-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.pin-btn {
+  width: 100%;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.2s var(--ease-out);
+}
+
+.pin-btn:hover {
+  background: var(--accent-green-muted);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+/* ============================================
+   GAME DETAIL
+   ============================================ */
+
+.game-detail {
+  padding: var(--space-lg);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.back-btn {
+  padding: 8px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-lg);
+  transition: all 0.2s var(--ease-out);
+}
+
+.back-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+.game-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-lg);
+  gap: var(--space-lg);
+}
+
+.game-detail-header .team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex: 1;
+}
+
+.game-detail-header .team.home {
+  flex-direction: row-reverse;
+}
+
+.game-detail-header .team img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px var(--shadow-ink-md));
+}
+
+.game-detail-header .team-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.game-detail-header .score {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--text-bright);
+  margin-top: var(--space-sm);
+  letter-spacing: -0.02em;
+}
+
+.game-info {
+  text-align: center;
+}
+
+.game-info .status {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.game-info .clock {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-top: var(--space-sm);
+}
+
+/* ============================================
+   TABS
+   ============================================ */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: var(--space-lg);
+  background: var(--bg-surface);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.tab {
+  padding: 10px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition: all 0.2s var(--ease-out);
+  letter-spacing: 0.02em;
+}
+
+.tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.tab.active {
+  color: var(--accent-green);
+  background: var(--accent-green-muted);
+}
+
+.tab-content {
+  background: var(--bg-card);
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ============================================
+   SECTIONS
+   ============================================ */
+
+.section {
+  margin-bottom: var(--space-lg);
+}
+
+.section h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 var(--space-md) 0;
+  color: var(--text-bright);
+}
+
+/* ============================================
+   SCORING PLAYS
+   ============================================ */
+
+.scoring-plays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.scoring-play {
+  display: flex;
+  align-items: center;
+  padding: var(--space-md);
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  gap: var(--space-md);
+  font-size: 14px;
+  border: 1px solid var(--border-subtle);
+}
+
+.scoring-play .team {
+  font-family: var(--font-display);
+  font-weight: 700;
+  min-width: 50px;
+  color: var(--accent-blue);
+  flex: unset;
+}
+
+.scoring-play .description {
+  flex: 1;
+  color: var(--text-secondary);
+}
+
+.scoring-play .score {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--text-bright);
+  min-width: auto;
+}
+
+/* ============================================
+   STAT LEADERS
+   ============================================ */
+
+.stat-leaders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-md);
+}
+
+.leader {
+  padding: var(--space-md);
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.leader:hover {
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+}
+
+.leader .pin-btn {
+  margin-top: var(--space-sm);
+}
+
+.leader .category {
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.leader .player {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.leader .stat {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent-green);
+}
+
+/* ============================================
+   PLAYER LOG
+   ============================================ */
+
+.player-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.player-log-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: var(--space-sm);
+  padding: 10px var(--space-md);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  border: 1px solid var(--border-subtle);
+}
+
+.player-log-cell {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.player-log-header .player-log-row {
+  background: var(--bg-elevated);
+}
+
+.player-log-header .player-log-cell {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ============================================
+   PROPS GRID (Game Detail view)
+   ============================================ */
+
+.props-team {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.props-team h3 {
+  margin: 0 0 var(--space-md);
+  font-size: 15px;
+}
+
+.props-players {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.props-player {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  padding: 10px var(--space-md);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: all 0.2s var(--ease-out);
+}
+
+.props-player:hover {
+  border-color: var(--border-light);
+  background: var(--bg-elevated);
+}
+
+.props-player.active {
+  border-color: var(--accent-green);
+  background: var(--accent-green-muted);
+}
+
+.props-player-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-bright);
+  font-size: 14px;
+}
+
+.props-player-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ============================================
+   PARLAY LIST
+   ============================================ */
+
+.parlay-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-md);
+}
+
+/* ============================================
+   DRIVES / PLAY-BY-PLAY
+   ============================================ */
+
+.plays-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.drive {
+  padding: var(--space-md);
+  background: var(--bg-surface);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--accent-blue);
+  border-top: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drive-header {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  font-size: 14px;
+}
+
+.drive-header .team {
+  font-family: var(--font-display);
+  font-weight: 700;
+  min-width: 50px;
+  color: var(--accent-blue);
+  flex: unset;
+}
+
+.drive-header .description {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.drive-header .stats {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 768px) {
+  .game-detail-header {
+    flex-direction: column;
+    padding: var(--space-lg);
+  }
+
+  .game-detail-header .team img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .game-detail-header .score {
+    font-size: 28px;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
+
+  .stat-leaders {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header {
+    padding: var(--space-md);
+    flex-direction: column;
+    gap: var(--space-sm);
+    align-items: flex-start;
+  }
+
+  .page-header h1 {
+    font-size: 22px;
+  }
+}
+
+/* Scores page: content + news side column */
+.scores-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .scores-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .scores-news {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+  }
+}
+
+.scores-news {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.scores-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl, 32px);
+}
+
+/* Moved from the retired prediction form stylesheet (LoginPage / AuthCallbackPage) */
+/* Submit */
+.submit-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent-green);
+  color: var(--bg-deep);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.submit-btn:hover:not(:disabled) {
+  background: var(--accent-green-dim);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-glow-green);
+}
+
+.submit-btn:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+
+/* ============================================
+   PICKS / AUTH PAGE BASE (legacy Picks styles)
+   ============================================ */
+.predictions-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  padding-bottom: calc(var(--space-xl, 24px) * 4);
+}
+
+.predictions-page h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--text-bright);
+  margin-bottom: var(--space-xl);
+}
+
+/* Page header already provides its own padding; drop the h1 margin and doubled padding so the title sits tight to the content below */
+.predictions-page .page-header { padding: 0 0 var(--space-md); }
+.predictions-page .page-header h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

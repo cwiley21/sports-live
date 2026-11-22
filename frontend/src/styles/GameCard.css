@@ -1,0 +1,315 @@
+/* ============================================
+   GAME CARD - logos, records, line, live situation
+   ============================================ */
+
+.gc {
+  --accent-away: var(--accent-blue);
+  --accent-home: var(--accent-blue);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: var(--space-md);
+  align-items: center;
+  min-height: 108px;
+  transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+}
+
+/* 3px team-colour edge: away on top half, home on bottom half (decorative only) */
+.gc::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--accent-away) 50%, var(--accent-home) 50%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.gc:hover,
+.gc:focus-visible {
+  border-color: var(--border-light);
+  background: var(--bg-card-hover);
+  outline: none;
+}
+
+.gc:focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 2px;
+}
+
+.gc.live {
+  border-color: var(--accent-red-border);
+}
+
+.gc.redzone {
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--accent-red-bg) 100%);
+}
+
+.gc.compact {
+  padding: var(--space-sm) var(--space-md);
+  min-height: 88px;
+  grid-template-columns: minmax(0, 1fr) 96px;
+}
+
+.gc-teams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.gc-team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.gc-team.winner .gc-score,
+.gc-team.winner .gc-team-name {
+  color: var(--text-bright);
+}
+
+.gc-team-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.gc-team-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.gc-record {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.gc-possession {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  display: inline-block;
+}
+
+.gc-score {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2ch;
+  text-align: right;
+  letter-spacing: -0.02em;
+  transition: color 0.4s var(--ease-out);
+}
+
+.gc-score.flash {
+  color: var(--accent-green);
+}
+
+.team-logo {
+  flex: 0 0 auto;
+  object-fit: contain;
+  display: inline-block;
+}
+
+.team-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Status column */
+.gc-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.gc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent-red);
+}
+
+.gc-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-red);
+  animation: pulse 1.5s infinite;
+}
+
+.gc-clock,
+.gc-kickoff,
+.gc-final {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gc-situation {
+  color: var(--text-secondary);
+}
+
+.gc-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.gc-provider {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .gc {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .gc-score {
+    font-size: 22px;
+  }
+}
+
+.gc-pill { padding: 2px 8px; border-radius: var(--radius-full); background: var(--bg-elevated); font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary); }
+
+/* ============================================
+   WIDE CARD (Scores page) - teams | status | top performers
+   ============================================ */
+.gc.wide {
+  grid-template-columns: minmax(200px, 280px) 120px minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+
+.gc-performers {
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding-left: var(--space-lg);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.gc-performers-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gc-performers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-sm) var(--space-md);
+}
+
+.gc-performer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.gc-headshot {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-elevated);
+}
+
+.gc-performer-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gc-performer-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gc-performer-meta {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gc-performer-line {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 720px) {
+  .gc.wide {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: var(--space-md);
+  }
+
+  .gc.wide .gc-performers {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: var(--space-sm);
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+}
