@@ -539,3 +539,44 @@ def test_reserve_budget_resolver_and_fail_closed():
 def test_registry_never_commits():
     from pathlib import Path
     assert "commit()" not in Path(registry.__file__).read_text(encoding="utf-8")
+
+
+class SlowApplyHandler(UnitsHandler):
+    """One unit whose apply blocks for a while, like a season rebuild over a networked DB."""
+    job_type = "slow_apply_job"
+
+    async def fetch(self, ctx):
+        if ctx.cursor.get("i", 0) >= 1:
+            return None
+        return FetchedUnit(payload=0, next_cursor={"i": 1}, done=False)
+
+    def apply(self, ctx, db, unit):
+        import time
+        time.sleep(0.5)
+        super().apply(ctx, db, unit)
+
+
+def test_slow_apply_does_not_block_event_loop(tmp_path):
+    """The scheduler lease keep-alive runs on the loop; a long apply must not starve it."""
+    engine, factory, clock, job_id, token = _setup(tmp_path, SlowApplyHandler())
+
+    async def main():
+        ticks = 0
+
+        async def ticker():
+            nonlocal ticks
+            while True:
+                await asyncio.sleep(0.05)
+                ticks += 1
+
+        t = asyncio.ensure_future(ticker())
+        try:
+            return await runner.run_job(factory, job_id, token, now_fn=clock), ticks
+        finally:
+            t.cancel()
+
+    result, ticks = asyncio.run(main())
+    assert result == "succeeded"
+    assert _rows(factory) == [(0, 1), (0, 2)]
+    assert ticks >= 5  # the loop kept turning during the 0.5 s apply
+    engine.dispose()

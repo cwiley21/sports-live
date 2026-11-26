@@ -6,6 +6,7 @@ in one short transaction guarded by the claim token (lease fencing).
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -346,7 +347,7 @@ async def run_job(session_factory, job_id: int, owner: str, *, budget_resolver=N
                          lambda db: health.record_success(db, provider or "", job_type, now))
             return "succeeded" if ok else "lease_lost"
 
-        try:
+        def write_unit(unit=unit) -> bool:
             with session_factory() as db:
                 now = now_fn()
                 values = {"cursor_json": json.dumps(unit.next_cursor), "lease_expires_at": now + lease}
@@ -354,11 +355,19 @@ async def run_job(session_factory, job_id: int, owner: str, *, budget_resolver=N
                     values.update(status="succeeded", finished_at=now, last_error=None, **_CLEAR_LEASE)
                 if not _transition(db, job_id, owner, now, **values):
                     db.rollback()
-                    return "lease_lost"
+                    return False
                 handler.apply(ctx, db, unit)
                 if unit.done:
                     health.record_success(db, provider or "", job_type, now)
                 db.commit()
+                return True
+
+        try:
+            # apply is synchronous DB work (a unit can be a whole season's rebuild). Run it in a
+            # worker thread so the event loop, and with it the scheduler lease keep-alive, keeps
+            # running; over a networked database a long apply on the loop let the lease lapse.
+            if not await asyncio.to_thread(write_unit):
+                return "lease_lost"
         except LeaseLost:
             return "lease_lost"
         except BudgetRefused as exc:
