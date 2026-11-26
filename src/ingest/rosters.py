@@ -157,15 +157,22 @@ async def refresh_stale_bios(db: Session, client, sport: str, team_id: str,
         .limit(cap)
         .all()
     )
+    # Snapshot plain values and end the read transaction before the network await: the engine
+    # sets idle_in_transaction_session_timeout, which kills a session held open across fetches.
+    rows = [(p.id, p.sport, p.espn_id) for p in players]
+    db.rollback()
     ok = 0
     # gather under the client's shared rate limiter; DB writes are applied on this one session
     fetched = await asyncio.gather(
-        *(client.get_athlete(p.sport, p.espn_id) for p in players), return_exceptions=True
+        *(client.get_athlete(psport, eid) for _, psport, eid in rows), return_exceptions=True
     )
     now = datetime.utcnow()
-    for p, payload in zip(players, fetched):
+    for (pid, psport, eid), payload in zip(rows, fetched):
         if isinstance(payload, BaseException):
-            logger.warning("bio fetch failed for %s %s: %s", p.sport, p.espn_id, payload)
+            logger.warning("bio fetch failed for %s %s: %s", psport, eid, payload)
+            continue
+        p = db.get(Player, pid)
+        if p is None:
             continue
         for k, v in parse_athlete_bio(payload).items():
             if v is not None:

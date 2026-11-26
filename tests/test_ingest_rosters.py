@@ -228,3 +228,26 @@ def test_roster_fills_null_birth_date_without_overwriting(factory):
     got = {p.espn_id: p.birth_date for p in s.query(Player).all()}
     assert got[keep_id] == date(1900, 1, 1)
     assert got[blank_id] == fixture_dob
+
+
+def test_stale_bios_hold_no_transaction_across_fetch(factory):
+    """The engine kills sessions idle in a transaction; the bio fetch must not hold one open."""
+    c = FakeClient({"1": sub(NBA, 0, 3)})
+    run(refresh_all_rosters(factory, c, "nba", bios=False))
+    seen = []
+
+    async def get_athlete(sport, espn_id):
+        seen.append(db.in_transaction())
+        await asyncio.sleep(0)
+        return {"athlete": {"dateOfBirth": "1999-02-28T08:00Z", "weight": 200}}
+
+    c.get_athlete = get_athlete
+    db = factory()
+    try:
+        n = run(rosters.refresh_stale_bios(db, c, "nba", "1"))
+    finally:
+        db.close()
+    assert n == 3 and seen and not any(seen)
+    with factory() as s:
+        rows = s.query(Player).filter(Player.sport == "nba").all()
+        assert all(p.bio_fetched_at is not None and p.weight_lb == 200 for p in rows)
