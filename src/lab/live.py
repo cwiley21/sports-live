@@ -62,12 +62,15 @@ ODDS_FRESH_MINUTES = 90          # a price fetched at or after kickoff - 90 minu
 CUTOFF_MINUTES = 20              # hard cutoff: write with whatever exists
 STARTED_LOOKBACK = timedelta(hours=6)   # games that kicked off this recently are reported as skipped_started
 MIN_TRAIN_ROWS = 100             # same default as the backtest
+MAX_MISSING_RATING_SHARE = 0.10  # more training rows than this without stored ratings = imputed history (P2)
+COLD_START_MAX_ROWS = 120        # the first weeks of history can lack ratings (a fit needs ~5000 plays): exempt
 MIN_N_FOR_INTERVAL = 5           # below this a skill interval would be degenerate, so none is returned
 GATE_SMALL_SAMPLE = 50           # the track-record text calls anything below this a small sample
 
 _COUNT_KEYS = ("due", "written", "written_at_cutoff", "deferred_waiting_odds", "skipped_no_fit",
                "skipped_no_open_line", "skipped_started", "skipped_no_train", "skipped_spec_mismatch",
-               "skipped_unsupported_target")
+               "skipped_unsupported_target", "skipped_imputed_ratings")
+_IMPUTED_RATINGS = object()  # sentinel: the training history lacks stored ratings, so the pipeline must not run
 
 _GAMES_SQL = text(
     "SELECT game_id, season, week, kickoff_utc, home_team, away_team, espn FROM nflverse_games "
@@ -246,7 +249,9 @@ def write_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MINUTE
 
     Counts are per (version, game) pair: due, written, written_at_cutoff, deferred_waiting_odds,
     skipped_no_fit, skipped_no_open_line, skipped_started, plus skipped_no_train (too little history to fit a
-    pipeline) and skipped_spec_mismatch (the registry recipe no longer matches the frozen version).
+    pipeline), skipped_spec_mismatch (the registry recipe no longer matches the frozen version) and
+    skipped_imputed_ratings (more than MAX_MISSING_RATING_SHARE of the training rows have no stored rating
+    features, so a fit would train on imputed history; nothing is written for that game).
     """
     if not 0 < lead_minutes <= LEAD_MINUTES:
         raise ValueError(f"lead_minutes must be in (0, {LEAD_MINUTES}]: as_of is kickoff - {LEAD_MINUTES} minutes")
@@ -415,6 +420,9 @@ def write_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MINUTE
                 pipeline_cache[cache_key] = _fit_pipeline_for_week(
                     model, feats, train, key, cutoffs.get(key), week_targets[cache_key], min_train_rows)
             result = pipeline_cache[cache_key]
+            if result is _IMPUTED_RATINGS:
+                counts["skipped_imputed_ratings"] += 1
+                continue
             if result is None or g.game_id not in result[0]:
                 counts["skipped_no_train"] += 1
                 continue
@@ -490,6 +498,16 @@ def _fit_pipeline_for_week(model: ModelDef, feats: pd.DataFrame, train: pd.DataF
         return None
     ids = rows["game_id"].tolist() + test_ids
     X = feats.reindex(ids)[list(model.feature_keys)].astype(float).reset_index(drop=True)
+    rating_cols = [k for k in model.feature_keys if k in nfl.RATING_KEYS]
+    if rating_cols:  # computed from the in-memory frame, before the pipeline imputes anything
+        gone = X.iloc[:len(rows)][rating_cols].isna().any(axis=1).to_numpy()
+        lead = int(np.argmin(gone)) if not gone.all() else 0   # leading rows before the first fit existed
+        exempt = lead if lead <= COLD_START_MAX_ROWS else 0    # a longer gap is a missing backfill, not cold start
+        missing = float(gone[exempt:].mean())
+        if missing > MAX_MISSING_RATING_SHARE:
+            logger.warning("live writer: week %s-%s skipped, %.0f%% of training rows lack stored ratings "
+                           "(limit %.0f%%)", key[0], key[1], 100 * missing, 100 * MAX_MISSING_RATING_SHARE)
+            return _IMPUTED_RATINGS
     y = np.concatenate([rows["y"].to_numpy(), np.zeros(len(test_ids), dtype=int)])
     n_train = len(rows)
     p, fit_json = predict.fit_predict_pipeline(model, X, y, np.arange(n_train),

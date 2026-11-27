@@ -29,7 +29,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m src.admin", description="Role administration.")
     p.add_argument("--db-url", default=None, help="PostgreSQL URL; default: DATABASE_URL from settings")
     p.add_argument("--allow-onedrive", action="store_true")
+    p.add_argument("--allow-local-test-db", action="store_true",
+                   help="lab commands: allow a local host only for an nfl_live_test_* database (tests)")
     sub = p.add_subparsers(dest="command", required=True)
+    from src.admin.lab_cli import register_lab_commands
+    register_lab_commands(sub)
     for name in ("grant-role", "revoke-role"):
         sp = sub.add_parser(name, help=f"{name.split('-')[0]} a role")
         sp.add_argument("user", help="exact email or username")
@@ -115,6 +119,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     db = sessionmaker(bind=engine, expire_on_commit=False)()
     try:
+        from src.admin.lab_cli import LAB_COMMANDS, run_lab_command
+        if args.command in LAB_COMMANDS:
+            return run_lab_command(args, db, url)
         if args.command == "list-admins":
             rows = db.execute(text(
                 "SELECT u.id, u.username, u.email FROM user_roles ur JOIN users u ON u.id = ur.user_id "

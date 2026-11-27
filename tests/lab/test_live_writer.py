@@ -474,3 +474,35 @@ def test_the_nfl_writer_skips_nba_versions_and_counts_nothing_for_them(world):
     assert baseline["due"] == 0
     assert live_rows(world, nba) == []
     assert {r["game_id"] for r in live_rows(world)} == {G1, G2}
+
+
+# ----------------------------------------------------------------------- imputed ratings guard (17-02)
+
+def test_refuses_imputed_ratings(world):
+    """Training history without stored weekly fits is refused; with the fits present the same scenario writes."""
+    make_version(world, LOGIT)
+    fresh_odds(world, E1, E2)
+    # keep only the current week's fit, so every training game's rating features are missing
+    world.execute(text("DELETE FROM rating_fits WHERE NOT (season = 2024 AND week = 3)"))
+    world.commit()
+    counts = run(world, at(55))
+    assert counts["skipped_imputed_ratings"] == 2, counts
+    assert counts["written"] == 0 and live_rows(world) == []
+
+
+def test_ratings_present_writes_the_same_scenario(world):
+    make_version(world, LOGIT)
+    fresh_odds(world, E1, E2)
+    counts = run(world, at(55))
+    assert counts["written"] == 2 and counts["skipped_imputed_ratings"] == 0, counts
+
+
+def test_version_two_with_matching_spec_hash_writes_and_mismatched_is_skipped(world):
+    ok = make_version(world, MATCHUP, 2)
+    fresh_odds(world, E1, E2)
+    counts = run(world, at(55))
+    assert counts["written"] == 2 and counts["skipped_spec_mismatch"] == 0, counts
+    assert {r["game_id"] for r in live_rows(world, ok)} == {G1, G2}
+    bad = make_version(world, LOGIT, 2, spec_hash="1" * 64)
+    counts = run(world, at(54))
+    assert counts["skipped_spec_mismatch"] == 1 and live_rows(world, bad) == []
