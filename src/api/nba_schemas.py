@@ -171,6 +171,52 @@ class QuadrantTeam(BaseModel):
     source_as_of: Optional[str] = None
 
 
+class NbaLeagueTeam(QuadrantTeam):
+    games: Optional[int] = None
+    early_sample: bool = False
+    net: Optional[float] = None
+    net_rank: Optional[int] = None
+
+
+class LeaderRow(BaseModel):
+    rank: int
+    player_id: int
+    espn_id: Optional[str] = None
+    name: str
+    team_abbr: Optional[str] = None
+    value: float
+    games: int
+
+
+class LeaderCategory(BaseModel):
+    key: Literal["ppg", "ts_pct", "apg", "rpg"]
+    label: str
+    format: str
+    rank_of: int
+    rows: list[LeaderRow]
+
+
+class LeadersBlock(BaseModel):
+    floor_minutes: int
+    floor_text: str
+    categories: list[LeaderCategory]
+
+
+class NbaLeagueResponse(BaseModel):
+    sport: Literal["nba"]
+    season: Optional[int] = None
+    season_label: Optional[str] = None
+    season_type: str
+    window: str
+    windows: list[WindowOption]
+    rank_of: int
+    teams: list[NbaLeagueTeam]
+    source: Source
+    source_as_of: Optional[str] = None
+    attribution: Attribution
+    leaders: Optional[LeadersBlock] = None
+
+
 class RosterRow(BaseModel):
     espn_id: str
     name: str

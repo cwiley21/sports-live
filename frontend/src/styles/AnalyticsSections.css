@@ -1,0 +1,16 @@
+/* Analytics section tabs and League panel layout. Scoped under .ax-hub. */
+.ax-hub .hub-tabs-wrap { margin: 0 0 16px; }
+.ax-hub .hub-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px; }
+.ax-hub .hub-tab { font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; border: 1px solid transparent; }
+.ax-hub .hub-tab[aria-selected='true'] {
+  border-color: var(--hub-accent-text);
+  color: var(--hub-accent-text);
+}
+.ax-hub .hub-tab:focus-visible,
+.ax-hub .ax-toggle__btn:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .ax-hub .hub-tab { min-height: 44px; min-width: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; }
+}

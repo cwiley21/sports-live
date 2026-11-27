@@ -6,7 +6,7 @@ export type AxFormat = 'epa' | 'rate' | 'cpoe' | 'yd' | 'decimal' | 'sec' | 'yd_
 const isNum = (v: number | null | undefined): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
-const signed = (v: number, digits: number): string => {
+const signedAscii = (v: number, digits: number): string => {
   const fixed = Math.abs(v).toFixed(digits);
   // A value that rounds to zero is a true zero: no sign.
   if (Number(fixed) === 0) return (0).toFixed(digits);
@@ -20,17 +20,17 @@ export function formatValue(value: number | null | undefined, format: AxFormat):
   if (!isNum(value)) return '';
   switch (format) {
     case 'epa':
-      return signed(value, 2);
+      return signedAscii(value, 2);
     case 'rate':
       return `${toPercent(value).toFixed(1)}%`;
     case 'cpoe':
-      return `${signed(value, 1)} pts`;
+      return `${signedAscii(value, 1)} pts`;
     case 'yd':
       return `${value.toFixed(1)} yd`;
     case 'sec':
       return `${value.toFixed(2)} s`;
     case 'yd_att':
-      return `${signed(value, 1)} yd/att`;
+      return `${signedAscii(value, 1)} yd/att`;
     case 'per_game':
     case 'decimal1':
       return value.toFixed(1);
@@ -39,13 +39,13 @@ export function formatValue(value: number | null | undefined, format: AxFormat):
     case 'share':
       return `${toPercent(value).toFixed(1)}%`;
     case 'pts':
-      return `${signed(value, 1)} pts`;
+      return `${signedAscii(value, 1)} pts`;
     // NBA (Phase 14): additive cases.
     case 'rating':
     case 'pace':
       return value.toFixed(1);
     case 'net':
-      return `${signed(value, 1)} pts`;
+      return `${signedAscii(value, 1)} pts`;
     case 'decimal':
     default:
       return value.toFixed(2);
@@ -57,31 +57,31 @@ export function formatDelta(delta: number | null | undefined, format: AxFormat):
   if (!isNum(delta)) return '';
   switch (format) {
     case 'rate':
-      return `${signed(toPercent(delta), 1)}%`;
+      return `${signedAscii(toPercent(delta), 1)}%`;
     case 'cpoe':
-      return `${signed(delta, 1)} pts`;
+      return `${signedAscii(delta, 1)} pts`;
     case 'yd':
     case 'yd_att':
-      return `${signed(delta, 1)} yd`;
+      return `${signedAscii(delta, 1)} yd`;
     case 'sec':
-      return `${signed(delta, 2)} s`;
+      return `${signedAscii(delta, 2)} s`;
     case 'per_game':
     case 'decimal1':
-      return signed(delta, 1);
+      return signedAscii(delta, 1);
     case 'sec1':
-      return `${signed(delta, 1)} s`;
+      return `${signedAscii(delta, 1)} s`;
     case 'share':
-      return `${signed(toPercent(delta), 1)} pts`;
+      return `${signedAscii(toPercent(delta), 1)} pts`;
     case 'pts':
-      return `${signed(delta, 1)} pts`;
+      return `${signedAscii(delta, 1)} pts`;
     // NBA (Phase 14): additive cases.
     case 'rating':
     case 'net':
-      return `${signed(delta, 1)} pts`;
+      return `${signedAscii(delta, 1)} pts`;
     case 'pace':
-      return signed(delta, 1);
+      return signedAscii(delta, 1);
     default:
-      return signed(delta, 2);
+      return signedAscii(delta, 2);
   }
 }
 
@@ -137,4 +137,28 @@ export function rankLine(
   if (!isNum(rank)) return '';
   const base = rankOrder === 'highest_first' ? `${ordinal(rank)} highest` : ordinal(rank);
   return isNum(of) ? `${base} of ${of}` : base;
+}
+
+/** Explicit plus for positives, real minus (U+2212) for negatives; a rounded zero has no sign. */
+export function signed(v: number, digits: number): string {
+  if (!isNum(v)) return '';
+  const fixed = Math.abs(v).toFixed(digits);
+  if (Number(fixed) === 0) return (0).toFixed(digits);
+  return `${v < 0 ? '−' : '+'}${fixed}`;
+}
+
+/** "3rd of 32", or '' without a rank. */
+export function rankOfText(rank: number | null | undefined, total: number | null | undefined): string {
+  if (!isNum(rank)) return '';
+  return isNum(total) ? `${ordinal(rank)} of ${total}` : ordinal(rank);
+}
+
+/** "+0.12 · 3rd of 32"; the value alone when the rank is null. */
+export function valueWithRank(
+  valueText: string,
+  rank: number | null | undefined,
+  total: number | null | undefined,
+): string {
+  const r = rankOfText(rank, total);
+  return r ? `${valueText} · ${r}` : valueText;
 }

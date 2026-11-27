@@ -47,8 +47,9 @@ from src.nba_analytics.read_common import (
     window_labels,
 )
 from src.nba_analytics.read_player import NBA_STATS_TEXT, _check_season, _derived_text, _distribution, _iso
+from src.nba_analytics.read_leaders import build_leaders
 from src.nba_analytics.read_roster import build_roster
-from src.nba_analytics.teams import TEAM_INFO, is_current_team
+from src.nba_analytics.teams import TEAM_INFO, current_team_ids, is_current_team
 
 LEAGUE_SIZE = 30  # the denominator of every rank ("8th of 30")
 
@@ -211,6 +212,113 @@ def _teams_list(off_vals: dict, def_vals: dict, source: str, as_of) -> list[dict
     return sorted(out, key=lambda t: t["abbr"])
 
 
+def league_teams(db: Session, season: int, st: str, window: str, now: datetime, *,
+                 pooled: Optional[list[dict]] = None, derived: Optional[dict] = None,
+                 nb: Optional[dict] = None, derived_as_of=None) -> dict:
+    """The 30-team offense/defense list for one season, season type and window.
+
+    Shared by the team page quadrant and the league page. Offense and defense come from ONE source
+    (the RATING_TRIO decision): stats.nba.com when all 30 teams are fresh, else derived for every
+    team. Returns {"teams", "source", "as_of", "pooled", "derived", "nb"}; a caller that already
+    ran the pooled / derived / nba_stats reads passes them in so nothing runs twice.
+    """
+    if pooled is None:
+        pooled = pooled_team_stats(db, season, season_type_ints(st), last_n=last_n_for(window))
+    if derived is None:
+        derived = _derived_values(pooled)
+    if nb is None:
+        nb = _nba_stats_values(db, season, st, window, now)
+    if derived_as_of is None:
+        derived_as_of = max((r["last_game"] for r in pooled if r["last_game"] is not None), default=None)
+    if "team_off_rating" in nb:
+        source = "nba_stats"
+        off_vals = {t: (v[0], v[1]) for t, v in nb["team_off_rating"].items()}
+        def_vals = {t: (v[0], v[1]) for t, v in nb["team_def_rating"].items()}
+        stamps = [v[2] for v in nb["team_off_rating"].values() if v[2]]
+        as_of = max(stamps) if stamps else derived_as_of
+    else:
+        source = "derived"
+        off_vals, def_vals, as_of = derived["team_off_rating"], derived["team_def_rating"], derived_as_of
+    teams = guard_rows(_teams_list(off_vals, def_vals, source, as_of))
+    return {"teams": teams, "source": source, "as_of": as_of, "pooled": pooled, "derived": derived, "nb": nb}
+
+
+def default_league_season(db: Session, st: str) -> Optional[int]:
+    """Latest season where some team has enough games for meaningful numbers, else the latest with any game."""
+    types = list(season_type_ints(st))
+    base = (NbaTeamGame.season >= settings.nba_first_season, NbaTeamGame.season_type.in_(types))
+    full = db.execute(
+        select(NbaTeamGame.season).where(*base)
+        .group_by(NbaTeamGame.season, NbaTeamGame.team_id)
+        .having(func.count() >= settings.nba_default_season_min_games)
+        .order_by(NbaTeamGame.season.desc()).limit(1)).scalar()
+    if full is not None:
+        return int(full)
+    any_season = db.execute(select(func.max(NbaTeamGame.season)).where(*base)).scalar()
+    return None if any_season is None else int(any_season)
+
+
+EARLY_SAMPLE_GAMES = 3
+
+
+def _empty_league(season, st, window) -> dict:
+    return {"sport": "nba", "season": season, "season_label": None if season is None else season_label_text(season),
+            "season_type": st, "window": window, "windows": [], "rank_of": 0, "teams": [],
+            "source": "derived", "source_as_of": None,
+            "attribution": {"nba_stats": False, "derived_calc_version": None, "source_as_of": None},
+            "leaders": None}
+
+
+def build_league(db: Session, season: Optional[int], season_type: str, window: str, *,
+                 now: Optional[datetime] = None) -> dict:
+    """League page payload: 30 teams with ORtg, DRtg, net, ranks and (for a season) the leaders block.
+
+    ``season`` None resolves with ``default_league_season``. Invalid season, season type or window
+    raises ValueError. Net rank: highest net is 1 and ties share a rank.
+    """
+    st = normalise_season_type(season_type)
+    window = normalise_window(window)
+    requested = None if season is None else _check_season(season)
+    now = now or datetime.utcnow()
+    season = requested if requested is not None else default_league_season(db, st)
+    if season is None:
+        return _empty_league(None, st, window)
+    pooled = pooled_team_stats(db, season, season_type_ints(st), last_n=last_n_for(window))
+    if not pooled:
+        return _empty_league(season, st, window)
+    res = league_teams(db, season, st, window, now, pooled=pooled)
+    games = {str(r["team_id"]): r["games"] for r in pooled}
+    teams = []
+    for t in res["teams"]:
+        g = games.get(t["id"])
+        usable = t["usable"]
+        teams.append({**t, "games": g, "early_sample": g is not None and g < EARLY_SAMPLE_GAMES,
+                      "net": t["off_value"] - t["def_value"] if usable else None, "net_rank": None})
+    nets = {t["id"]: t["net"] for t in teams if t["net"] is not None}
+    ranks = rank_of_values(nets)
+    for t in teams:
+        t["net_rank"] = ranks.get(t["id"])
+    teams.sort(key=lambda t: (t["net_rank"] is None, t["net_rank"] or 0, t["abbr"]))
+    if window == "season":
+        max_games = max((g for g in games.values() if g), default=0)
+    else:  # the toggle labels depend on the longest season, not on the window being shown
+        per_team = (select(func.count().label("n")).where(
+            NbaTeamGame.season == season, NbaTeamGame.season_type.in_(list(season_type_ints(st))),
+            NbaTeamGame.team_id.in_(sorted(current_team_ids()))).group_by(NbaTeamGame.team_id).subquery())
+        max_games = int(db.execute(select(func.max(per_team.c.n))).scalar() or 0)
+    as_of = _iso(res["as_of"])
+    return {
+        "sport": "nba", "season": season, "season_label": season_label_text(season),
+        "season_type": st, "window": window, "windows": window_labels(max_games, requested=window),
+        "rank_of": len(nets), "teams": teams, "source": res["source"], "source_as_of": as_of,
+        "attribution": {"nba_stats": res["source"] == "nba_stats",
+                        "derived_calc_version": max((r["calc_version"] for r in pooled if r["calc_version"]),
+                                                    default=None) if res["source"] == "derived" else None,
+                        "source_as_of": as_of},
+        "leaders": build_leaders(db, season, "REG"),
+    }
+
+
 # ------------------------------------------------------------------ payload
 
 def _team_seasons(db: Session, team_id: str) -> list[int]:
@@ -299,11 +407,8 @@ def build_team_page(db: Session, espn_team_id, season: Optional[int], season_typ
                        "source_text": next(iter(texts)) if len(texts) == 1 else None})
 
     # Quadrant axes: off and def are decided together (RATING_TRIO), so they share one source.
-    quad_source = sources["team_off_rating"]
-    quad_as_of = (max(v[2] for v in nb["team_off_rating"].values() if v[2]) if quad_source == "nba_stats"
-                  and any(v[2] for v in nb["team_off_rating"].values()) else derived_as_of)
-    teams = guard_rows(_teams_list(by_key["team_off_rating"][1], by_key["team_def_rating"][1],
-                                   quad_source, quad_as_of))
+    teams = league_teams(db, season, st, window, now, pooled=pooled, derived=derived, nb=nb,
+                         derived_as_of=derived_as_of)["teams"]
 
     shown = [r for g in groups for r in g["rows"] if _usable(r)]
     versions = [r["calc_version"] for r in shown if r["source"] == "derived" and r["calc_version"]]

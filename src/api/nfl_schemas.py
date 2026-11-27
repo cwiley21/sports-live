@@ -3,7 +3,7 @@
 Shared by src/api/nfl_players.py and src/api/nfl_teams.py. Aggregates only: no raw play rows,
 and no FTN row fields (D-09).
 """
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -187,6 +187,25 @@ class TeamTableEntry(BaseModel):
     def_rank: Optional[int] = None
     n: Optional[int] = None
     source_as_of: Optional[str] = None
+
+
+class NflLeagueTeam(TeamTableEntry):
+    games: Optional[int] = None
+    early_sample: bool = False
+    net: Optional[float] = None
+    net_rank: Optional[int] = None
+
+
+class NflLeagueResponse(BaseModel):
+    sport: Literal["nfl"]
+    season: Optional[int] = None
+    season_type: str
+    window: str
+    windows: list[WindowOption]
+    rank_of: int
+    teams: list[NflLeagueTeam]
+    source_as_of: Optional[str] = None
+    attribution: Attribution
 
 
 class RosterRow(BaseModel):

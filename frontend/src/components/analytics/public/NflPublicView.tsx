@@ -319,7 +319,7 @@ export function NflPublicView() {
 
   return (
     <>
-      <p className="ax-note analytics-intro">Pick a season and week, then a game, to see published model predictions next to the market.</p>
+      <p className="ax-note analytics-intro">Choose a season and week to see the model's win probabilities alongside the odds-implied chance.</p>
       {sel && weeksQ.data ? <SlateHeader season={sel.season} week={sel.week} /> : null}
       {weeksQ.data && sel ? <WeekControls weeks={weeksQ.data} sel={sel} current={current} onPick={goTo} /> : null}
       {sel && weeksQ.data ? <SlateBody season={sel.season} week={sel.week} /> : null}

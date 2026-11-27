@@ -1,5 +1,6 @@
 """Team page, pregame outlook and admin import report.
 
+GET /analytics/nfl/league                        league EPA/play table with net and ranks (public cache)
 GET /analytics/nfl/teams/{espn_team_id}          team page (rows, 32-team table, roster)
 GET /analytics/nfl/games/{espn_game_id}/outlook  pregame matchup card, {"outlook": null} when hidden
 GET /analytics/nfl/admin/import-report           admin only: asset states and identity counts
@@ -16,7 +17,9 @@ from src.analytics.nfl import team_queries
 from src.api.admin.deps import ADMIN_DEPENDENCIES
 from src.api.nfl_pins import pinned_keys_for
 from src.api.nfl_players import SeasonType, Window, check_season, set_headers, utcnow
-from src.api.nfl_schemas import ImportReportResponse, OutlookResponse, TeamInfo, TeamPageResponse
+from src.api.nfl_schemas import (
+    ImportReportResponse, NflLeagueResponse, OutlookResponse, TeamInfo, TeamPageResponse,
+)
 from src.core.database import get_db
 from src.core.identity import get_optional_user
 from src.models import NflverseAsset
@@ -31,6 +34,21 @@ def list_teams(response: Response):
     """All 32 NFL teams (static, ESPN-verified) for team search. Declared before /teams/{id}."""
     response.headers["Cache-Control"] = "public, max-age=86400"
     return sorted(TEAM_INFO.values(), key=lambda t: t["name"])
+
+
+@router.get("/league", response_model=NflLeagueResponse)
+def get_league(
+    response: Response,
+    season: Optional[int] = Query(None, ge=2016, le=2100),
+    season_type: SeasonType = "REG",
+    window: Window = "season",
+    db: Session = Depends(get_db),
+):
+    """League EPA/play table with net and ranks. No per-viewer data, so a shared cache is safe."""
+    check_season(season)
+    payload = team_queries.build_league(db, season, season_type, window)
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return payload
 
 
 @router.get("/teams/{espn_team_id}", response_model=TeamPageResponse)

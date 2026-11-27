@@ -1,6 +1,7 @@
 """NBA analytics API: player Advanced tab, team page, lazy shot points and pins.
 
 GET /analytics/nba/teams                         the 30 current teams (static) for team search
+GET /analytics/nba/league?season=&season_type=&window=  league teams (ratings, net, ranks) and leaders
 GET /analytics/nba/players/{espn_id}/advanced    player Advanced payload
 GET /analytics/nba/players/{espn_id}/shots       makes-and-misses points (2,500 attempts or fewer)
 GET /analytics/nba/teams/{espn_team_id}          team page payload
@@ -29,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from src.analytics import access
 from src.api.nba_schemas import (
-    NbaOutlookResponse, PinsIn, PinsResponse, PlayerAdvancedResponse, PlayerShotsResponse, TeamInfo, TeamPageResponse,
+    NbaLeagueResponse, NbaOutlookResponse, PinsIn, PinsResponse, PlayerAdvancedResponse, PlayerShotsResponse, TeamInfo, TeamPageResponse,
 )
 from src.config.settings import settings
 from src.core.database import get_db
@@ -37,7 +38,7 @@ from src.core.identity import get_optional_user, resolve_request_user
 from src.models import Player
 from src.nba_analytics import compose, pins, read_extras
 from src.nba_analytics.read_player import _player_seasons, build_player_advanced
-from src.nba_analytics.read_team import build_team_page
+from src.nba_analytics.read_team import build_league, build_team_page
 from src.nba_analytics.teams import TEAM_INFO
 
 router = APIRouter(prefix="/analytics/nba", tags=["nba-analytics"])
@@ -82,6 +83,26 @@ def list_teams(response: Response):
     """All 30 NBA teams (static, reviewed) for team search. Declared before /teams/{id}."""
     response.headers["Cache-Control"] = "public, max-age=86400"
     return sorted((dataclasses.asdict(t) for t in TEAM_INFO.values()), key=lambda t: t["name"])
+
+
+# ------------------------------------------------------------------ league
+
+@router.get("/league", response_model=NbaLeagueResponse)
+def get_league(
+    response: Response,
+    season: Optional[int] = Query(None),
+    season_type: SeasonType = "REG",
+    window: Window = "season",
+    db: Session = Depends(get_db),
+):
+    """Public league payload: no per-viewer data, so no pins or viewer headers; cached five minutes."""
+    check_season(season)
+    try:
+        payload = build_league(db, season, season_type, window, now=utcnow())
+    except ValueError:
+        raise HTTPException(status_code=422, detail="invalid_request") from None
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return payload
 
 
 # ------------------------------------------------------------------ game outlook (15.1-15)

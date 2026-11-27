@@ -48,6 +48,15 @@ def _make_api(web_origin, *, open_predictions=False, echo_any_origin=False):
                 self._send(200 if open_predictions else 401, {"predictions": []} if open_predictions else {"detail": "x"})
             elif p.startswith("/admin/"):
                 self._send(401, {"detail": "x"})
+            elif p in ("/analytics/nfl/league", "/analytics/nba/league"):
+                n = 32 if "nfl" in p else 30
+                body = json.dumps({"teams": [{"id": str(i)} for i in range(n)]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
             elif p == "/standings/nfl":
                 self._send(200, {"sport": "nfl", "conferences": [{"name": "AFC"}], "chip": "2026 season"})
             elif p in ("/games", "/nba/games"):

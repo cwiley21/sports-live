@@ -178,6 +178,52 @@ export interface QuadrantTeam {
   source_as_of: string | null;
 }
 
+export interface NbaLeagueTeam extends QuadrantTeam {
+  games: number | null;
+  early_sample: boolean;
+  net: number | null;
+  net_rank: number | null;
+}
+
+export interface LeaderRow {
+  rank: number;
+  player_id: string | number | null;
+  espn_id: string | null;
+  name: string;
+  team_abbr: string | null;
+  value: number | null;
+  games: number | null;
+}
+
+export interface LeaderCategory {
+  key: 'ppg' | 'ts_pct' | 'apg' | 'rpg';
+  label: string;
+  format: 'decimal1' | 'percent1';
+  rank_of: number;
+  rows: LeaderRow[];
+}
+
+export interface LeadersBlock {
+  floor_minutes: number;
+  floor_text: string;
+  categories: LeaderCategory[];
+}
+
+export interface NbaLeagueResponse {
+  sport: 'nba';
+  season: number | null;
+  season_label: string | null;
+  season_type: SeasonType;
+  window: WindowId;
+  windows: WindowOption[];
+  rank_of: number;
+  teams: NbaLeagueTeam[];
+  source: NbaSource | null;
+  source_as_of: string | null;
+  attribution: unknown;
+  leaders: LeadersBlock | null;
+}
+
 // Field names match the NFL roster types so the existing TeamRoster component can be reused.
 export interface RosterRow {
   espn_id: string;
@@ -346,6 +392,11 @@ export interface NbaOutlookResponse {
 export const nbaAnalyticsAPI = {
   /** All 30 NBA teams (static display info) for team search. */
   teams: () => api.get<TeamInfo[]>(`${BASE}/teams`).then((r) => r.data),
+  /** Public: GET /analytics/nba/league. Teams are filtered to nba_stats/derived rows client-side too. */
+  league: (p: { window?: 'season' | 'l5'; season?: number } = {}) =>
+    api
+      .get<NbaLeagueResponse>(`${BASE}/league`, { params: { window: p.window, season: p.season } })
+      .then((r) => ({ ...r.data, teams: filterAllowed(r.data.teams) })),
   playerAdvanced: (espnId: string, p: QueryParams = {}) =>
     api
       .get<PlayerAdvanced>(`${BASE}/players/${encodeURIComponent(espnId)}/advanced`, { params: toParams(p) })

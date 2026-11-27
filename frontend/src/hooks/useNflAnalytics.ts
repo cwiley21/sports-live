@@ -163,3 +163,14 @@ export function useNflTeams(enabled = true) {
     retry: false,
   });
 }
+
+/** League view: all teams for the window. Previous data stays visible while a new window loads. */
+export function useNflLeague(window: 'season' | 'l5') {
+  return useQuery({
+    queryKey: ['nfl-analytics', 'league', window],
+    queryFn: () => nflAnalyticsAPI.league({ window }),
+    staleTime: STALE,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}

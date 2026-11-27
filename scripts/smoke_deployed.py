@@ -119,7 +119,19 @@ def run_checks(api: str, web: str, nfl_game: str | None = None, nba_game: str | 
         return ok, f"{r.status} conferences={len(data.get('conferences') or [])} chip={data.get('chip')}"
 
     results.append(_check("api /standings/nfl public", standings_nfl))
-    for path in ("/scores", "/analytics", "/leagues", "/leagues?sport=mlb&view=playoffs", "/picks", "/login"):
+
+    def league(sport, n):
+        def fn():
+            r = fetch(f"{api}/analytics/{sport}/league")
+            data = _json(r) if r.status == 200 else {}
+            teams = data.get("teams") or []
+            ok = r.status == 200 and len(teams) == n and r.headers.get("cache-control", "").startswith("public")
+            return ok, f"{r.status} teams={len(teams)} cache={r.headers.get('cache-control')}"
+        return fn
+
+    results.append(_check("api /analytics/nfl/league public", league("nfl", 32)))
+    results.append(_check("api /analytics/nba/league public", league("nba", 30)))
+    for path in ("/scores", "/analytics", "/analytics?section=league", "/leagues", "/leagues?sport=mlb&view=playoffs", "/picks", "/login"):
         results.append(_check(f"web {path}", spa(path)))
     for sport, gid in (("nfl", nfl_game), ("nba", nba_game)):
         if gid:

@@ -241,7 +241,7 @@ export function NbaPublicView() {
 
   return (
     <>
-      <p className="ax-note analytics-intro">Pick a season and date, then a game, to see published model predictions next to the market.</p>
+      <p className="ax-note analytics-intro">Choose a season and date, then a game, to see the model's win probabilities alongside the odds-implied chance.</p>
       {seasons && seasonRow && date ? (
         <div className="analytics-controls" role="group" aria-label="Season and date">
           <label className="analytics-controls__field">

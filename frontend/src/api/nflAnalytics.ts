@@ -163,6 +163,25 @@ export interface LeagueTeamEntry {
   source_as_of: string | null;
 }
 
+export interface NflLeagueTeam extends LeagueTeamEntry {
+  games: number | null;
+  early_sample: boolean;
+  net: number | null;
+  net_rank: number | null;
+}
+
+export interface NflLeagueResponse {
+  sport: 'nfl';
+  season: number | null;
+  season_type: SeasonType;
+  window: WindowId;
+  windows: WindowOption[];
+  rank_of: number;
+  teams: NflLeagueTeam[];
+  source_as_of: string | null;
+  attribution: Attribution;
+}
+
 export interface RosterRow {
   espn_id: string;
   name: string;
@@ -614,6 +633,11 @@ const BASE = '/analytics/nfl';
 export const nflAnalyticsAPI = {
   /** All 32 NFL teams (static display info) for team search. */
   teams: () => api.get<TeamInfo[]>(`${BASE}/teams`).then((r) => r.data),
+  /** Public: GET /analytics/nfl/league. Every team with offense, defense, net and ranks. */
+  league: (p: { window?: 'season' | 'l5'; season?: number } = {}) =>
+    api
+      .get<NflLeagueResponse>(`${BASE}/league`, { params: { window: p.window, season: p.season } })
+      .then((r) => r.data),
   playerAdvanced: (espnId: string, p: QueryParams = {}) =>
     api
       .get<PlayerAdvanced>(`${BASE}/players/${encodeURIComponent(espnId)}/advanced`, { params: toParams(p) })

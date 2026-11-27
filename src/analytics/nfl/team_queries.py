@@ -256,6 +256,62 @@ def _empty_page(team, season, seasons, st, window, pinned) -> dict:
             "attribution": {"nflverse": True, "ngs": False, "ftn": False, "source_as_of": None}}
 
 
+def _league_entries(vals_off: dict, vals_def: dict, season: int, as_of) -> list:
+    """Shared 32-team EPA table builder used by the team page and the league endpoint."""
+    return _teams_table(vals_off, vals_def, season, as_of)
+
+
+def league_teams(db: Session, season: int, season_type: str, window: str):
+    """(teams, as_of) from the two EPA/play queries; entries match the team page table."""
+    vals_off = team_values(db, "team_off_epa_per_play", season, season_type, window)
+    vals_def = team_values(db, "team_def_epa_per_play_allowed", season, season_type, window)
+    as_of = q.asset_as_of(db, "team_off_epa_per_play", season)
+    return _league_entries(vals_off, vals_def, season, as_of), as_of
+
+
+def _latest_season(db: Session, season_type: str) -> Optional[int]:
+    st = normalise_season_type(season_type)
+    sql = "SELECT max(season) FROM nflverse_team_game"
+    params: dict = {}
+    if st != "BOTH":
+        sql += " WHERE season_type = :st"
+        params["st"] = st
+    value = db.execute(text(sql), params).scalar()
+    return int(value) if value is not None else None
+
+
+def build_league(db: Session, season: Optional[int], season_type: str, window: str) -> dict:
+    """League-wide EPA/play table with net and ranks; DB only, three SQL statements plus as-of."""
+    st, window = normalise_season_type(season_type), normalise_window(window)
+    if season is None:
+        season = _latest_season(db, st)
+    if season is None:
+        return {"sport": "nfl", "season": None, "season_type": st, "window": window, "windows": [],
+                "rank_of": 0, "teams": [], "source_as_of": None,
+                "attribution": {"nflverse": True, "source_as_of": None}}
+    vals_off = team_values(db, "team_off_epa_per_play", season, st, window)
+    vals_def = team_values(db, "team_def_epa_per_play_allowed", season, st, window)
+    pool = pooled_team(db, season, st, "off", window)
+    as_of = q.asset_as_of(db, "team_off_epa_per_play", season)
+    teams = _league_entries(vals_off, vals_def, season, as_of)
+    net = {t["abbr"]: t["off_value"] - t["def_value"] for t in teams
+           if t["off_value"] is not None and t["def_value"] is not None}
+    net_rank = rank_of_values(net)
+    for t in teams:
+        games = pool.get(t["abbr"], {}).get("games")
+        games = int(games) if games is not None else None
+        t["games"] = games
+        t["early_sample"] = games is not None and games < 3
+        t["net"] = net.get(t["abbr"])
+        t["net_rank"] = net_rank[t["abbr"]][0] if t["abbr"] in net_rank else None
+    teams.sort(key=lambda t: (t["net_rank"] is None, t["net_rank"] or 0, t["abbr"]))
+    most = max((int(r["games"]) for r in pool.values() if r.get("games")), default=0)
+    return {"sport": "nfl", "season": season, "season_type": st, "window": window,
+            "windows": window_labels(most, requested=window) if most else [],
+            "rank_of": len(vals_off), "teams": teams, "source_as_of": as_of,
+            "attribution": {"nflverse": True, "source_as_of": as_of}}
+
+
 def _teams_table(vals_off: dict, vals_def: dict, season: int, as_of) -> list:
     off_rank = rank_of_values({t: v for t, (v, _) in vals_off.items()})
     def_rank = rank_of_values({t: v for t, (v, _) in vals_def.items()}, lower_better=True)
@@ -326,7 +382,7 @@ def build_team_page(db: Session, espn_team_id, season: Optional[int], season_typ
         "team": team, "season": season, "seasons": seasons, "season_type": st, "window": window,
         "windows": window_labels(c, requested=window), "games_completed": c,
         "tile_keys": _tiles(rows_by_key, pinned_keys), "pinned_keys": list(pinned_keys), "rows": rows,
-        "teams": _teams_table(vals["team_off_epa_per_play"], vals["team_def_epa_per_play_allowed"], season, as_of),
+        "teams": _league_entries(vals["team_off_epa_per_play"], vals["team_def_epa_per_play_allowed"], season, as_of),
         "takeaways": _team_takeaways(code, rows_by_key, c, window), "season_only_note": False,
         "has_usable_data": any(_usable(r) for r in rows_by_key.values()),
         "attribution": {"nflverse": True, "ngs": False,

@@ -126,3 +126,14 @@ export function useNbaTeams(enabled = true) {
     retry: false,
   });
 }
+
+/** League view (season only). */
+export function useNbaLeague(window: 'season' | 'l5' = 'season') {
+  return useQuery({
+    queryKey: ['nba-analytics', 'league', window],
+    queryFn: () => nbaAnalyticsAPI.league({ window }),
+    staleTime: STALE,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
