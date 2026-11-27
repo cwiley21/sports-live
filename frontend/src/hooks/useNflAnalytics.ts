@@ -66,6 +66,18 @@ export const useGameModels = (sport: string, gameId: string | undefined, enabled
     retry: false,
   });
 
+/** One NFL week's slate. Previews refresh no faster than once a minute. */
+export const useSlate = (season: number | null, week: number | null) =>
+  useQuery({
+    queryKey: ['nfl-analytics', 'slate', season, week],
+    queryFn: () => nflAnalyticsAPI.getSlate(season!, week!),
+    enabled: season != null && week != null,
+    placeholderData: keepPreviousData,
+    staleTime: STALE,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+
 /** Seasons and weeks that have games, plus the current week (server decides it). */
 export const useScheduleWeeks = () =>
   useQuery({

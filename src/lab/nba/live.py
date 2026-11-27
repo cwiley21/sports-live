@@ -104,6 +104,16 @@ def _market_observations(db, espn_ids: list, now: datetime) -> dict:
     return best
 
 
+def training_frame(train_rows) -> pd.DataFrame:
+    """The writer's training table from `_TRAIN_SQL` rows: ties dropped, y = home win, sorted by tip-off."""
+    train = pd.DataFrame([tuple(r) for r in train_rows],
+                         columns=["game_id", "season", "tip", "home_score", "away_score"])
+    train = train[train["home_score"] != train["away_score"]].copy()
+    train["y"] = (train["home_score"] > train["away_score"]).astype(int)
+    train["kickoff_utc"] = pd.to_datetime(train["tip"], utc=True)
+    return train.sort_values(["kickoff_utc", "game_id"], kind="stable").reset_index(drop=True)
+
+
 def write_nba_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MINUTES,
                                odds_fresh_minutes: int = ODDS_FRESH_MINUTES, cutoff_minutes: int = CUTOFF_MINUTES,
                                min_train_rows: int = MIN_TRAIN_ROWS,
@@ -194,12 +204,7 @@ def write_nba_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MI
     schedule = db.execute(_SCHEDULE_SQL, {"sport": SPORT, "season_type": REG_SEASON_TYPE, "seasons": seasons}).fetchall()
     db.commit()  # X-1: nothing below reads the database until the short write transaction
 
-    train = pd.DataFrame([tuple(r) for r in train_rows],
-                         columns=["game_id", "season", "tip", "home_score", "away_score"])
-    train = train[train["home_score"] != train["away_score"]].copy()
-    train["y"] = (train["home_score"] > train["away_score"]).astype(int)
-    train["kickoff_utc"] = pd.to_datetime(train["tip"], utc=True)
-    train = train.sort_values(["kickoff_utc", "game_id"], kind="stable").reset_index(drop=True)
+    train = training_frame(train_rows)
     # the block's first tip-off over its whole schedule: the backtest fold's cutoff
     block_first: dict = {}
     for r in schedule:
@@ -303,6 +308,12 @@ def _fit_block(model, feats: pd.DataFrame, train: pd.DataFrame, key: tuple, cuto
     fit_json = {**fit_json, "season": key[1], "block": key[2],
                 "train_max_kickoff": rows["kickoff_utc"].max().isoformat()}
     return dict(zip(test_ids, [float(x) for x in p])), fit_json
+
+
+# Public aliases for the preview (plan 17-06): the same functions and constants the writer uses, no new behaviour.
+fit_block = _fit_block
+TRAIN_SQL = _TRAIN_SQL
+SCHEDULE_SQL = _SCHEDULE_SQL
 
 
 async def run_nba_live_writer(session_factory: Callable[[], Any], now: datetime) -> dict:

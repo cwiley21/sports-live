@@ -6,6 +6,7 @@ import { useGameModels } from '../../hooks/useNflAnalytics';
 import { AxChip } from '../analytics/AxChip';
 import { AxNumeralStrip, AxNumeralTile } from '../analytics/AxNumeralTile';
 import { AxError, AxSkeleton } from '../analytics/AxStates';
+import { SourceTag } from '../analytics/public/SourceTag';
 import '../../styles/Analytics.css';
 import '../../styles/GameDetail.css';
 import '../../styles/AnalyticsPage.css';
@@ -140,8 +141,20 @@ function TrackBlock({ model }: { model: GameModel }) {
   );
 }
 
-function ModelCard({ model, homeAbbr, awayAbbr }: { model: GameModel; homeAbbr: string; awayAbbr: string }) {
+function ModelCard({
+  model,
+  homeAbbr,
+  awayAbbr,
+  sport,
+}: {
+  model: GameModel;
+  homeAbbr: string;
+  awayAbbr: string;
+  sport: SportId;
+}) {
   const hasPrediction = model.p_home != null;
+  // NBA only: an unofficial, never-graded preview shown until the official prediction exists.
+  const preview = sport === 'nba' && !hasPrediction ? (model.preview ?? null) : null;
   const hasMarket = model.market_prob != null;
   const margin = model.pred_margin;
   const grade = model.grade;
@@ -167,7 +180,26 @@ function ModelCard({ model, homeAbbr, awayAbbr }: { model: GameModel; homeAbbr: 
       <span className="ax-label analytics-variant">{variantLabel(model.variant)}</span>
       <h3 className="gd-card-title analytics-card__title">{model.label}</h3>
 
-      {hasPrediction ? <h4 className="ax-label analytics-part__heading">Pregame prediction</h4> : null}
+      {hasPrediction ? (
+        <h4 className="ax-label analytics-part__heading">
+          Pregame prediction {sport === 'nba' ? <SourceTag kind="official" /> : null}
+        </h4>
+      ) : null}
+      {preview ? (
+        <>
+          <h4 className="ax-label analytics-part__heading">
+            Pregame preview <SourceTag kind="preview" hint={preview.hint} />
+          </h4>
+          <AxNumeralStrip>
+            <AxNumeralTile
+              lead
+              value={pct0(preview.p_home)}
+              caption={`Model: ${homeAbbr} win chance`}
+              reference={<span className="ax-chip">Preview, not graded</span>}
+            />
+          </AxNumeralStrip>
+        </>
+      ) : null}
       {hasPrediction ? (
         <AxNumeralStrip>
           <AxNumeralTile
@@ -238,7 +270,9 @@ function Body({ data, game, sport }: { data: GameModelsResponse; game: PanelGame
     );
   }
 
-  if (data.state === 'pending') {
+  // NBA: a labelled preview replaces the plain pending note while no official prediction exists.
+  const hasPreview = sport === 'nba' && models.some((m) => m.preview != null);
+  if (data.state === 'pending' && !hasPreview) {
     const heading = game.predictionWindowClosed ? 'No prediction was recorded' : 'Predictions pending';
     return (
       <>
@@ -268,7 +302,7 @@ function Body({ data, game, sport }: { data: GameModelsResponse; game: PanelGame
     <>
       <div className="analytics-grid">
         {models.map((m) => (
-          <ModelCard key={m.model_key} model={m} homeAbbr={homeAbbr} awayAbbr={awayAbbr} />
+          <ModelCard key={m.model_key} model={m} homeAbbr={homeAbbr} awayAbbr={awayAbbr} sport={sport} />
         ))}
       </div>
       <Footer models={models} />

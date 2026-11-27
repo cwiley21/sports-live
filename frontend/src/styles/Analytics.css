@@ -473,3 +473,53 @@
   padding: var(--space-sm) 0;
 }
 .team-analytics__summary:focus-visible { outline: 2px solid var(--ax-accent, var(--accent-blue)); outline-offset: 2px; }
+
+/* NFL weekly slate (Phase 17-08). Existing tokens only. */
+.ax-slate__head { display: grid; gap: var(--space-md); margin-bottom: var(--space-md); }
+.ax-slate__heading { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.2; color: var(--text-bright); }
+.ax-slate__key { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+.ax-slate__disclosure { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+.ax-slate__ref { display: inline-flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.ax-slate__prov { color: var(--text-secondary); }
+.ax-slate__empty-live { margin: var(--space-xs) 0 0; }
+.ax-slate { margin-bottom: var(--space-xl); }
+.ax-slate__retry { margin-bottom: var(--space-sm); font-size: var(--fs-sm); color: var(--text-secondary); }
+.ax-slate__muted, .ax-slate__meta { font-size: var(--fs-sm); color: var(--text-secondary); }
+.ax-slate__table { font-variant-numeric: tabular-nums; }
+.ax-slate__table tbody tr { min-height: 44px; height: 44px; }
+.ax-slate__table td, .ax-slate__table th { text-align: left; vertical-align: middle; }
+.ax-slate__matchup { display: inline-flex; flex-direction: column; gap: 2px; }
+.ax-slate__teams { display: inline-flex; align-items: center; gap: var(--space-xs); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-md); color: var(--text-bright); }
+.ax-slate__link { display: inline-block; color: inherit; text-decoration: none; }
+.ax-slate__link:hover .ax-slate__teams { text-decoration: underline; }
+.ax-slate__win { font-size: var(--fs-md); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ax-slate__win--focal { font-size: var(--fs-lg); }
+.ax-slate__edge { font-size: var(--fs-md); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ax-slate__why { font-size: var(--fs-md); line-height: 1.5; }
+.ax-slate__table .ax-slate__why { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ax-slate__ok { color: var(--accent-green); font-weight: 700; font-size: var(--fs-md); }
+.ax-slate__miss { color: var(--accent-red); font-weight: 700; font-size: var(--fs-md); }
+.ax-slate__row--edge, .ax-slate__row--edge td { background: var(--accent-green-tint); }
+[data-theme='light'] .ax-slate__row--edge, [data-theme='light'] .ax-slate__row--edge td { background: var(--accent-green-muted); }
+
+/* Preview / Official / Replayed tags: three distinct treatments */
+.ax-tag {
+  display: inline-block; padding: 2px var(--space-sm); border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2;
+  text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+}
+.ax-tag--preview { color: var(--accent-amber); background: var(--accent-amber-tint); border: 1px dashed var(--border-light); }
+.ax-tag--official { color: var(--accent-green); border: 1px solid var(--border-accent); }
+.ax-tag--replayed { color: var(--accent-purple); background: var(--accent-purple-tint); border: 1px solid var(--accent-purple-border); }
+
+/* Phone cards (below 600px); the table shows above */
+.ax-slate__cards { display: none; list-style: none; margin: 0; padding: 0; gap: var(--space-sm); }
+.ax-slate__card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.ax-slate__cardlink { display: grid; gap: var(--space-sm); padding: var(--space-md); color: inherit; text-decoration: none; min-height: 44px; }
+.ax-slate__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.ax-slate__foot { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+@media (max-width: 599px) {
+  .ax-slate__tablewrap { display: none; }
+  .ax-slate__cards { display: grid; }
+  .ax-slate .ax-strip, .ax-slate__head .ax-strip { grid-template-columns: 1fr; }
+}

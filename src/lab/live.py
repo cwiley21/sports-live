@@ -241,6 +241,16 @@ def _blend_rows(db, version_id: int) -> list:
     return out
 
 
+def training_frame(rows) -> pd.DataFrame:
+    """The writer's training table from `_TRAIN_SQL` rows: ties dropped, y = home win, sorted by kickoff."""
+    train = pd.DataFrame([tuple(r) for r in rows],
+                         columns=["game_id", "season", "week", "kickoff_utc", "home_score", "away_score"])
+    train = train[train["home_score"] != train["away_score"]].copy()  # a tie has no home win or loss
+    train["y"] = (train["home_score"] > train["away_score"]).astype(int)
+    train["kickoff_utc"] = pd.to_datetime(train["kickoff_utc"], utc=True)
+    return train.sort_values(["kickoff_utc", "game_id"], kind="stable").reset_index(drop=True)
+
+
 def write_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MINUTES,
                            odds_fresh_minutes: int = ODDS_FRESH_MINUTES, cutoff_minutes: int = CUTOFF_MINUTES,
                            min_train_rows: int = MIN_TRAIN_ROWS,
@@ -361,12 +371,7 @@ def write_live_predictions(db, now: datetime, *, lead_minutes: int = LEAD_MINUTE
     if pipeline_models:
         first = min(int(m.first_train_season or 0) for m in pipeline_models)
         rows = db.execute(_TRAIN_SQL, {"first": first}).fetchall()
-        train = pd.DataFrame([tuple(r) for r in rows],
-                             columns=["game_id", "season", "week", "kickoff_utc", "home_score", "away_score"])
-        train = train[train["home_score"] != train["away_score"]].copy()  # a tie has no home win or loss
-        train["y"] = (train["home_score"] > train["away_score"]).astype(int)
-        train["kickoff_utc"] = pd.to_datetime(train["kickoff_utc"], utc=True)
-        train = train.sort_values(["kickoff_utc", "game_id"], kind="stable").reset_index(drop=True)
+        train = training_frame(rows)
     beta_rows = {vid: _blend_rows(db, vid) for vid in {vid for vid, m, _, _, _ in ready if m.kind == "blend"}}
     db.commit()  # X-1: nothing below reads the database until the short write transaction
 
@@ -515,6 +520,14 @@ def _fit_pipeline_for_week(model: ModelDef, feats: pd.DataFrame, train: pd.DataF
     fit_json = {**fit_json, "season": key[0], "week": key[1],
                 "train_max_kickoff": rows["kickoff_utc"].max().isoformat()}
     return dict(zip(test_ids, [float(x) for x in p])), fit_json
+
+
+# Public aliases for the preview (plan 17-06): the same functions and constants the writer uses, no new behaviour.
+fit_pipeline_for_week = _fit_pipeline_for_week
+IMPUTED_RATINGS = _IMPUTED_RATINGS
+TRAIN_SQL = _TRAIN_SQL
+FITS_SQL = _FITS_SQL
+needs_fit = _needs_fit
 
 
 async def run_live_writer(session_factory: Callable[[], Any], now: datetime) -> dict:

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Side, toTeam } from './publicShared';
 import type { ScheduleGame, ScheduleSeason, ScheduleWeeks, TeamInfo } from '../../../api/nflAnalytics';
+import { SlateBody, SlateHeader } from './NflSlate';
 import { GameModelsPanel } from '../../game/GameModelsPanel';
 import { PageSkeleton } from '../../PageSkeleton';
 import { TeamLogo } from '../../TeamLogo';
@@ -319,7 +320,9 @@ export function NflPublicView() {
   return (
     <>
       <p className="ax-note analytics-intro">Pick a season and week, then a game, to see published model predictions next to the market.</p>
+      {sel && weeksQ.data ? <SlateHeader season={sel.season} week={sel.week} /> : null}
       {weeksQ.data && sel ? <WeekControls weeks={weeksQ.data} sel={sel} current={current} onPick={goTo} /> : null}
+      {sel && weeksQ.data ? <SlateBody season={sel.season} week={sel.week} /> : null}
       {body}
     </>
   );

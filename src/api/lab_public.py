@@ -20,20 +20,26 @@ restricted-source value (T-15-49). DB-only: no provider call and no fitting.
 """
 from __future__ import annotations
 
+import asyncio
+import logging
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from src.config.settings import settings
 from src.core.database import get_db
-from src.lab import live
+from src.lab import live, nfl_slate
 from src.lab import publish as publishing
 from src.lab.defaults import DEFAULT_MODELS
+from src.lab.nba_preview import preview_nba_game_async
+from src.lab.nfl_preview import PreviewRefused, _Version, preview_week_async
 from src.lab.versions import display_name
 from src.models import Game, LivePrediction, LivePredictionGrade, ModelPublication, ModelVersion, NflverseGame
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/analytics/nfl", tags=["lab-public"])
 nba_router = APIRouter(prefix="/analytics/nba", tags=["lab-public"])
@@ -185,17 +191,72 @@ def get_game_models(response: Response, espn_game_id: str = Path(..., pattern=r"
     return _models_response(db, "nfl", nflverse_id)
 
 
-@nba_router.get("/games/{espn_game_id}/models", response_model=ModelsResponse)
-def get_nba_game_models(response: Response, espn_game_id: str = Path(..., pattern=r"^[0-9]{1,12}$"),
-                        db: Session = Depends(get_db)):
-    """NBA: live_predictions.game_id is the ESPN id itself; only regular-season games carry models."""
-    response.headers["Cache-Control"] = CACHE_CONTROL
+NBA_PREVIEW_HINT = ("Preview: computed now from the current inputs. The official number is recorded shortly "
+                    "before tipoff.")
+
+
+class NbaPreviewOut(_Strict):
+    p_home: float
+    source: Literal["preview"]
+    hint: str
+
+
+class NbaModelOut(ModelOut):
+    preview: Optional[NbaPreviewOut] = None
+
+
+class NbaModelsResponse(_Strict):
+    state: Literal["no_model_yet", "pending", "ok"]
+    models: list[NbaModelOut]
+
+
+def _read_nba_models(factory, espn_game_id: str) -> dict:
+    """The stored models answer plus, for each model with no official row yet, the version a preview needs.
+
+    Runs in a worker thread with its own short Session, closed before any preview compute."""
+    db = factory()
+    try:
+        game = db.execute(select(Game.state, Game.completed).where(
+            Game.sport == "nba", Game.espn_id == espn_game_id, Game.season_type == 2).limit(1)).first()
+        if game is None:
+            return {"answer": {"state": "no_model_yet", "models": []}, "previewable": {}}
+        answer = _models_response(db, "nba", espn_game_id)
+        previewable = {}
+        if game.state == "pre" and not game.completed:
+            versions = {v.model_key: v for v, _p in _published_versions(db, "nba")}
+            for item in answer["models"]:
+                v = versions.get(item["model_key"])
+                if item.get("p_home") is None and v is not None:
+                    previewable[item["model_key"]] = _Version(id=int(v.id), model_key=str(v.model_key),
+                                                              spec_hash=v.spec_hash, sport=str(v.sport))
+        db.rollback()
+        return {"answer": answer, "previewable": previewable}
+    finally:
+        db.close()
+
+
+@nba_router.get("/games/{espn_game_id}/models", response_model=NbaModelsResponse)
+async def get_nba_game_models(response: Response, espn_game_id: str = Path(..., pattern=r"^[0-9]{1,12}$"),
+                              db: Session = Depends(get_db)):
+    """NBA: live_predictions.game_id is the ESPN id itself; only regular-season games
+    carry models. A game that has not started and has no official row also carries a labelled preview."""
+    response.headers["Cache-Control"] = CACHE_CONTROL      # max-age stays below the preview TTL (300 s)
     response.headers["Vary"] = VARY
-    known = db.execute(select(Game.id).where(Game.sport == "nba", Game.espn_id == espn_game_id,
-                                             Game.season_type == 2).limit(1)).scalar()
-    if known is None:
-        return {"state": "no_model_yet", "models": []}
-    return _models_response(db, "nba", espn_game_id)
+    factory = sessionmaker(bind=db.get_bind(), expire_on_commit=False)
+    state = await asyncio.to_thread(_read_nba_models, factory, espn_game_id)
+    answer = state["answer"]
+    for item in answer["models"]:
+        version = state["previewable"].get(item["model_key"])
+        if version is None:
+            continue
+        try:
+            got = await preview_nba_game_async(factory, version, espn_game_id)
+        except Exception:
+            logger.exception("nba preview failed for game %s", espn_game_id)
+            got = None
+        if got is not None:
+            item["preview"] = {"p_home": float(got["p_home"]), "source": "preview", "hint": NBA_PREVIEW_HINT}
+    return answer
 
 
 def _models_response(db: Session, sport: str, game_key: str) -> dict:
@@ -241,3 +302,134 @@ def _models_response(db: Session, sport: str, game_key: str) -> dict:
     if not out:                                               # every published model was hidden by the interval rule
         return {"state": "no_model_yet", "models": []}
     return {"state": "ok" if any_prediction else "pending", "models": out}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# GET /analytics/nfl/slate: one week of the published model's numbers (plan 17-07)
+# ---------------------------------------------------------------------------------------------------------------
+
+SLATE_SEASON_MIN, SLATE_SEASON_MAX = 2016, 2100
+SLATE_WEEK_MIN, SLATE_WEEK_MAX = 1, 25
+
+
+class SlateModelOut(_Strict):
+    display_name: str
+    version: int
+    label: str
+    provisional: bool
+
+
+class SlateLiveTile(_Strict):
+    won: int
+    lost: int
+    n: int
+    accuracy_pct: Optional[float] = None
+    provisional: bool
+    empty: bool
+
+
+class SlateBacktestTile(_Strict):
+    accuracy_pct: Optional[float] = None
+    n: int
+    skill: Optional[float] = None
+    window: str
+    provisional_label: Optional[str] = None
+
+
+class SlateRecordOut(_Strict):
+    live: SlateLiveTile
+    backtest: SlateBacktestTile
+    disclosure: Optional[str] = None
+
+
+class SlateRowOut(_Strict):
+    game_id: str
+    espn_id: Optional[str] = None
+    away_abbr: Optional[str] = None
+    away_name: Optional[str] = None
+    home_abbr: Optional[str] = None
+    home_name: Optional[str] = None
+    kickoff_utc: Optional[str] = None
+    status: Literal["scheduled", "final"]
+    home_score: Optional[int] = None
+    away_score: Optional[int] = None
+    pick_abbr: Optional[str] = None
+    win_pct: Optional[float] = None
+    market_pct: Optional[float] = None
+    edge_pts: Optional[float] = None
+    edge_highlight: bool = False
+    why: Optional[str] = None
+    source: Optional[Literal["preview", "official", "replayed"]] = None
+    result: Optional[Literal["correct", "missed", "none", "no_pick"]] = None
+    result_text: Optional[str] = None
+
+
+class SlateResponse(_Strict):
+    season: int
+    week: int
+    model: Optional[SlateModelOut] = None
+    reason: Optional[Literal["no_published_model"]] = None
+    record: Optional[SlateRecordOut] = None
+    rows: list[SlateRowOut]
+    preview_hint: str
+    provisional_help: str
+
+
+def _empty_slate(season: int, week: int) -> dict:
+    return {"season": season, "week": week, "model": None, "reason": "no_published_model", "record": None,
+            "rows": [], "preview_hint": nfl_slate.PREVIEW_HINT, "provisional_help": nfl_slate.PROVISIONAL_HELP}
+
+
+def _read_slate(factory, season: int, week: int) -> Optional[dict]:
+    """All database reads for the slate in one short Session (closed before any preview compute)."""
+    db = factory()
+    try:
+        chosen = None
+        for version, publication in _published_versions(db, "nfl"):
+            track = live.track_record(db, version.id)
+            if (publication.mode == publishing.PROVISIONAL and not publishing.below_market_accepted(publication)
+                    and publishing.interval_failed(track)):
+                continue                  # same hide rule as the game models route; accepted publications stay
+            chosen = (version, publication, track)
+            break
+        if chosen is None:
+            return None
+        version, publication, track = chosen
+        mode = publishing.record_mode(publication, track)
+        name = display_name(version.model_key, version.spec_json)
+        inputs = nfl_slate.load_slate_inputs(db, version, season, week)
+        return {
+            "version": _Version(id=int(version.id), model_key=str(version.model_key), spec_hash=version.spec_hash,
+                                sport=str(version.sport)),
+            "model": {"display_name": name, "version": int(version.version),
+                      "label": label_for(name, int(version.version), track, mode),
+                      "provisional": mode == publishing.PROVISIONAL},
+            "disclosure": publishing.BELOW_MARKET_DISCLOSURE if publishing.below_market_accepted(publication) else None,
+            "inputs": inputs,
+        }
+    finally:
+        db.close()
+
+
+@router.get("/slate", response_model=SlateResponse)
+async def get_slate(response: Response,
+                    season: int = Query(..., ge=SLATE_SEASON_MIN, le=SLATE_SEASON_MAX),
+                    week: int = Query(..., ge=SLATE_WEEK_MIN, le=SLATE_WEEK_MAX),
+                    db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = CACHE_CONTROL      # max-age stays below the preview TTL (300 s)
+    response.headers["Vary"] = VARY
+    factory = sessionmaker(bind=db.get_bind(), expire_on_commit=False)   # the request Session is never used to read
+    state = await asyncio.to_thread(_read_slate, factory, season, week)
+    if state is None:
+        return _empty_slate(season, week)
+    inputs = state["inputs"]
+    preview_map: dict = {}
+    if nfl_slate.needs_preview(inputs):
+        try:
+            preview_map = await preview_week_async(factory, state["version"], season, week)
+        except PreviewRefused:
+            logger.warning("slate preview refused for %s week %s", season, week)
+        except Exception:
+            logger.exception("slate preview failed for %s week %s", season, week)   # rows then show no preview
+    built = nfl_slate.build_slate(inputs, preview_map, disclosure=state["disclosure"])
+    return {"season": season, "week": week, "model": state["model"], "reason": None, **built}

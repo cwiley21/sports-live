@@ -480,11 +480,78 @@ export interface GameModel {
   grade: GameModelGrade | null;
   track: GameModelTrack;
   record: GameModelRecord;
+  /** NBA only: a labelled preview before the official prediction exists. Never graded. */
+  preview?: GameModelPreview | null;
+}
+
+export interface GameModelPreview {
+  p_home: number;
+  source: 'preview';
+  hint: string;
 }
 
 export interface GameModelsResponse {
   state: 'no_model_yet' | 'pending' | 'ok';
   models: GameModel[];
+}
+
+export type SlateSource = 'preview' | 'official' | 'replayed';
+
+export interface SlateRow {
+  game_id: string;
+  espn_id: string | null;
+  away_abbr: string | null;
+  away_name: string | null;
+  home_abbr: string | null;
+  home_name: string | null;
+  kickoff_utc: string | null;
+  status: 'scheduled' | 'final';
+  home_score: number | null;
+  away_score: number | null;
+  pick_abbr: string | null;
+  /** Percent, 0-100 (as sent by the server). */
+  win_pct: number | null;
+  market_pct: number | null;
+  edge_pts: number | null;
+  edge_highlight: boolean;
+  why: string | null;
+  source: SlateSource | null;
+  result: 'correct' | 'missed' | 'none' | 'no_pick' | null;
+  result_text: string | null;
+}
+
+export interface SlateLiveTile {
+  won: number;
+  lost: number;
+  n: number;
+  accuracy_pct: number | null;
+  provisional: boolean;
+  empty: boolean;
+}
+
+export interface SlateBacktestTile {
+  accuracy_pct: number | null;
+  n: number;
+  skill: number | null;
+  window: string;
+  provisional_label: string | null;
+}
+
+export interface SlateRecord {
+  live: SlateLiveTile;
+  backtest: SlateBacktestTile;
+  disclosure: string | null;
+}
+
+export interface SlateResponse {
+  season: number;
+  week: number;
+  model: { display_name: string; version: number; label: string; provisional: boolean } | null;
+  reason: 'no_published_model' | null;
+  record: SlateRecord | null;
+  rows: SlateRow[];
+  preview_hint: string;
+  provisional_help: string;
 }
 
 /** NFL schedule for the Analytics week selector (src/api/nfl_schedule.py). */
@@ -562,6 +629,9 @@ export const nflAnalyticsAPI = {
   /** Public: published model predictions for one game (ESPN game id). Always 200; see `state`. */
   models: (gameId: string) =>
     api.get<GameModelsResponse>(`${BASE}/games/${encodeURIComponent(gameId)}/models`).then((r) => r.data),
+  /** Public: GET /analytics/nfl/slate. One NFL week with pick, win %, market %, edge, why and result per game. */
+  getSlate: (season: number, week: number) =>
+    api.get<SlateResponse>(`${BASE}/slate`, { params: { season, week } }).then((r) => r.data),
   scheduleWeeks: () => api.get<ScheduleWeeks>(`${BASE}/weeks`).then((r) => r.data),
   weekGames: (season: number, week: number) =>
     api.get<WeekGames>(`${BASE}/games`, { params: { season, week } }).then((r) => r.data),
