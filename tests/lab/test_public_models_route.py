@@ -161,7 +161,7 @@ def test_invalid_game_id_pattern_is_rejected_and_headers_are_set(env):
 # ----------------------------------------------------------------------- provisional record (Phase 15.1 plan 01)
 
 LABEL = "Provisional, backtest record only"
-RECORD_KEYS = {"mode", "label", "threshold", "n_graded", "backtest"}
+RECORD_KEYS = {"mode", "label", "threshold", "n_graded", "backtest", "disclosure"}
 BACKTEST_KEYS = {"first_season", "last_season", "n_predictions", "accuracy", "accuracy_ci", "brier",
                  "skill_vs_market", "skill_ci", "n_common", "market_compared"}
 

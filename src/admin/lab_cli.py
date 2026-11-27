@@ -47,7 +47,12 @@ def register_lab_commands(sub) -> None:
     writer("freeze", "freeze the current recipe of a model").add_argument("key")
     sp = sub.add_parser("gate", help="read-only: evaluate the publish gate of a version")
     sp.add_argument("version_id", type=int)
-    writer("publish", "publish a frozen version").add_argument("version_id", type=int)
+    sp.add_argument("--accept-below-market", action="store_true",
+                    help="evaluate as if the owner accepts a backtest that trails the market")
+    sp = writer("publish", "publish a frozen version")
+    sp.add_argument("version_id", type=int)
+    sp.add_argument("--accept-below-market", action="store_true",
+                    help="owner accepts a backtest that trails the market; recorded and disclosed publicly")
     sp = writer("retire", "retire the active publication of a version")
     sp.add_argument("version_id", type=int)
     sp.add_argument("--reason", default="manual")
@@ -191,7 +196,8 @@ def cmd_gate(args, db, url) -> int:
     from src.lab.publish import evaluate_gate
     _version(db, args.version_id)
     try:
-        gate = evaluate_gate(db, int(args.version_id))
+        gate = evaluate_gate(db, int(args.version_id),
+                             accept_below_market=bool(getattr(args, "accept_below_market", False)))
     finally:
         db.rollback()
     print(f"gate for version {args.version_id}:")
@@ -205,12 +211,15 @@ def cmd_publish(args, db, url) -> int:
     actor = _actor(args)
     version = _version(db, args.version_id)
     assert_publishable(db, version)
-    gate = evaluate_gate(db, version.id)
+    accept = bool(getattr(args, "accept_below_market", False))
+    gate = evaluate_gate(db, version.id, accept_below_market=accept)
     db.rollback()
+    if accept:
+        print("owner accepts: backtest trails the market (recorded in gate evidence; disclosed publicly)")
     print(f"publishing version id={version.id} frozen={version.created_at} "
           f"backtest_run_id={version.backtest_run_id} gate_mode={gate.get('mode')}")
     try:
-        publish(db, version.id, actor=actor)
+        publish(db, version.id, actor=actor, accept_below_market=accept)
     except GateNotMet as exc:
         print("ERROR: publish gate not met", file=sys.stderr)
         for r in exc.gate.get("reasons", []):

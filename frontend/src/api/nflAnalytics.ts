@@ -457,6 +457,8 @@ export interface GameModelRecord {
   threshold: number;
   n_graded: number;
   backtest: GameModelBacktest | null;
+  /** Plain-words disclosure when the owner published a model whose backtest trails the market. */
+  disclosure?: string | null;
 }
 
 /**

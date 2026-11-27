@@ -82,6 +82,7 @@ class RecordOut(_Strict):
     threshold: int
     n_graded: int
     backtest: Optional[BacktestRecordOut] = None
+    disclosure: Optional[str] = None
 
 
 class ModelOut(_Strict):
@@ -206,7 +207,8 @@ def _models_response(db: Session, sport: str, game_key: str) -> dict:
     out, any_prediction = [], False
     for version, publication in published:
         track = live.track_record(db, version.id)
-        if publication.mode == publishing.PROVISIONAL and publishing.interval_failed(track):
+        if (publication.mode == publishing.PROVISIONAL and not publishing.below_market_accepted(publication)
+                and publishing.interval_failed(track)):
             continue                      # hidden at once; the grader job retires it on its next tick
         mode = publishing.record_mode(publication, track)
         name = display_name(version.model_key, version.spec_json)
@@ -219,6 +221,8 @@ def _models_response(db: Session, sport: str, game_key: str) -> dict:
                 "mode": mode, "label": publishing.PROVISIONAL_LABEL if provisional else None,
                 "threshold": int(settings.lab_publish_min_predictions), "n_graded": int(track["n"]),
                 "backtest": _backtest_whitelist(publication.gate_json) if provisional else None,
+                "disclosure": (publishing.BELOW_MARKET_DISCLOSURE
+                               if publishing.below_market_accepted(publication) else None),
             },
         }
         row = db.execute(select(LivePrediction).where(

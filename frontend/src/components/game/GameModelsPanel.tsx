@@ -94,6 +94,7 @@ function ProvisionalBlock({ model }: { model: GameModel }) {
   return (
     <div className="analytics-track analytics-track--provisional">
       <span className="ax-label analytics-provisional">{rec.label ?? 'Provisional, backtest record only'}</span>
+      {rec.disclosure ? <p className="analytics-track__text">{rec.disclosure}</p> : null}
       {b ? (
         <p className="analytics-track__text">
           {`Backtest${

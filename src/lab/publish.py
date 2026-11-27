@@ -37,6 +37,10 @@ TARGET_REASON = "publication of this target is not available yet: only win-proba
 PROVISIONAL = "provisional"
 LIVE = "live"
 PROVISIONAL_LABEL = "Provisional, backtest record only"
+BELOW_MARKET_REASON = "the backtest 95 percent Brier-skill interval against the market lies entirely below zero"
+# Phase 17 (owner decision 2026-11-27): an owner may publish a version whose backtest trails the market, with
+# that fact recorded in the gate evidence and disclosed in plain words on every public surface.
+BELOW_MARKET_DISCLOSURE = "Picks winners well in testing, but its win percentages are less accurate than the betting market's."
 
 
 def _num(value):
@@ -74,12 +78,16 @@ def _backtest_evidence(run: LabRun) -> Optional[dict]:
     }
 
 
-def _backtest_admissible(run: LabRun) -> tuple[bool, list[str]]:
-    """Is this backtest strong enough to stand behind a provisional publication? (reasons when not)"""
+def _backtest_admissible(run: LabRun, accept_below_market: bool = False) -> tuple[bool, list[str], bool]:
+    """Is this backtest strong enough to stand behind a provisional publication? (reasons when not)
+
+    Returns (admissible, reasons, below_market_accepted). With `accept_below_market` the below-market interval
+    is not a reason; the third value then records that the owner accepted it."""
     ev = _backtest_evidence(run)
     if ev is None:
-        return False, ["the backtest has no stored metrics"]
+        return False, ["the backtest has no stored metrics"], False
     reasons: list[str] = []
+    accepted = False
     need = int(settings.lab_provisional_min_backtest_predictions)
     n = ev["n_predictions"] or 0
     if n < need:
@@ -87,8 +95,11 @@ def _backtest_admissible(run: LabRun) -> tuple[bool, list[str]]:
     hi = ev["skill_ci"][1]
     if (settings.lab_publish_require_ci and ev["n_common"] >= live.MIN_N_FOR_INTERVAL
             and hi is not None and hi < 0.0):
-        reasons.append("the backtest 95 percent Brier-skill interval against the market lies entirely below zero")
-    return not reasons, reasons
+        if accept_below_market:
+            accepted = True
+        else:
+            reasons.append(BELOW_MARKET_REASON)
+    return not reasons, reasons, accepted
 
 
 class GateNotMet(Exception):
@@ -128,7 +139,8 @@ def active_publication(db, version_id: int) -> Optional[ModelPublication]:
         .order_by(ModelPublication.id.desc()).limit(1)).scalars().first()
 
 
-def evaluate_gate(db, version_id: int, now: Optional[datetime] = None, *, track: Optional[dict] = None) -> dict:
+def evaluate_gate(db, version_id: int, now: Optional[datetime] = None, *, track: Optional[dict] = None,
+                  accept_below_market: bool = False) -> dict:
     """The publish gate for one version. LookupError for an unknown id. `track` may be passed to avoid a recompute."""
     version = db.get(ModelVersion, int(version_id))
     if version is None:
@@ -162,8 +174,10 @@ def evaluate_gate(db, version_id: int, now: Optional[datetime] = None, *, track:
     backtest = None if run is None else _backtest_evidence(run)
     backtest_reasons: list[str] = []
     backtest_admissible = False
+    below_market_accepted = False
     if run is not None and not blended:
-        backtest_admissible, backtest_reasons = _backtest_admissible(run)
+        backtest_admissible, backtest_reasons, below_market_accepted = _backtest_admissible(
+            run, accept_below_market)
     provisional_allowed = bool(settings.lab_provisional_enabled) and not blended and backtest_admissible
     notes: list[str] = []
     mode: Optional[str] = None
@@ -174,12 +188,15 @@ def evaluate_gate(db, version_id: int, now: Optional[datetime] = None, *, track:
         reasons = []
         notes.append(f"Provisional: {n_graded} of {min_predictions} graded live predictions. The public record "
                      f"shows the backtest only until the live record reaches {min_predictions}.")
+        if below_market_accepted:
+            notes.append("Owner accepted: the backtest trails the market; the public card discloses it.")
     else:
         ok = False
     return json_safe({
         "ok": ok, "reasons": reasons, "version_id": int(version.id), "variant": version.variant,
         "mode": mode, "provisional_allowed": provisional_allowed, "backtest": backtest,
         "backtest_reasons": backtest_reasons, "notes": notes,
+        "below_market_accepted": bool(below_market_accepted and mode == PROVISIONAL),
         "min_predictions": min_predictions, "n_graded": n_graded,
         "backtest_required": backtest_required, "backtest_ok": backtest_ok,
         "backtest_run_id": None if run is None else int(run.id),
@@ -190,7 +207,7 @@ def evaluate_gate(db, version_id: int, now: Optional[datetime] = None, *, track:
     })
 
 
-def publish(db, version_id: int, *, actor: str) -> ModelPublication:
+def publish(db, version_id: int, *, actor: str, accept_below_market: bool = False) -> ModelPublication:
     """Publish a frozen version if the gate passes, in one transaction with its evidence.
 
     Raises LookupError (no such version), AlreadyPublished, GateNotMet (carries the gate). The version row is
@@ -206,7 +223,7 @@ def publish(db, version_id: int, *, actor: str) -> ModelPublication:
     if active_publication(db, version.id) is not None:
         db.rollback()
         raise AlreadyPublished("this version is already published")
-    gate = evaluate_gate(db, version.id)
+    gate = evaluate_gate(db, version.id, accept_below_market=accept_below_market)
     if not gate["ok"]:
         db.rollback()
         raise GateNotMet(gate)
@@ -220,6 +237,11 @@ def publish(db, version_id: int, *, actor: str) -> ModelPublication:
 
 RETIRE_REASONS = ("manual", "interval_rule")
 INTERVAL_ACTOR = "system:interval_rule"
+
+
+def below_market_accepted(publication: ModelPublication) -> bool:
+    """The owner published this version knowing its backtest trails the market (disclosed publicly)."""
+    return bool((publication.gate_json or {}).get("below_market_accepted"))
 
 
 def interval_failed(track: dict) -> bool:
@@ -242,10 +264,13 @@ def enforce_interval_rule(db, now: Optional[datetime] = None) -> dict:
     Reads first (short sessions), then one transaction per retirement. Idempotent: a retired row is not seen again.
     """
     now = now or _utcnow()
-    rows = db.execute(select(ModelPublication.id, ModelPublication.model_version_id).where(
+    rows = db.execute(select(ModelPublication.id, ModelPublication.model_version_id,
+                             ModelPublication.gate_json).where(
         ModelPublication.retired_at.is_(None), ModelPublication.mode == PROVISIONAL)).all()
     db.rollback()
-    failing = [(pid, vid) for pid, vid in rows if interval_failed(live.track_record(db, vid))]
+    # A publication the owner accepted as trailing the market is exempt: that weakness is already disclosed.
+    failing = [(pid, vid) for pid, vid, gj in rows
+               if not (gj or {}).get("below_market_accepted") and interval_failed(live.track_record(db, vid))]
     db.rollback()
     retired = 0
     for pid, vid in failing:
