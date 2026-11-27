@@ -141,7 +141,8 @@ def test_check_db_location(tmp_path, monkeypatch):
     with pytest.raises(bf.DbLocationError):
         bf.check_db_location(f"sqlite:///{od / 'y.db'}")
     assert bf.check_db_location("sqlite:///./x.db", allow=True)
-    assert bf.check_db_location("sqlite:///C:/Users/me/AppData/Local/nfl-live/a.db") is not None
+    outside = "C:/Users/me/AppData/Local/nfl-live/a.db" if os.name == "nt" else "/home/me/.local/share/nfl-live/a.db"
+    assert bf.check_db_location(f"sqlite:///{outside}") is not None
     assert bf.check_db_location("sqlite://") is None
 
 

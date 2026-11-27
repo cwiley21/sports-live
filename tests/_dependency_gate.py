@@ -8,6 +8,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # Dependencies the user approved after these phases closed. Add a name here only with user sign-off.
@@ -28,6 +30,11 @@ def _names(pyproject_text: str) -> set[str]:
 
 
 def new_dependencies_since(baseline: str) -> set[str]:
+    # The public export has a fresh history, so the private phase baselines do not exist there.
+    present = subprocess.run(["git", "cat-file", "-e", f"{baseline}^{{commit}}"], cwd=ROOT,
+                             capture_output=True).returncode == 0
+    if not present:
+        pytest.skip(f"baseline commit {baseline} is not in this repository's history")
     old = subprocess.run(["git", "show", f"{baseline}:pyproject.toml"], cwd=ROOT,
                          capture_output=True, text=True, check=True).stdout
     current = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
