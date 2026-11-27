@@ -1,6 +1,6 @@
 // Builds the app twice (demo flag on, flag off) and asserts the intended differences.
 // Assertions (chosen by inspecting both outputs; minification dead-code-eliminates PUBLIC_DEMO branches):
-//  - demo build contains "available in the demo video" (DemoUnavailable); normal build does not
+//  - demo build contains "works when you run the app locally" (DemoUnavailable); normal build does not
 //  - normal build contains the "Make a pick on the Picks page" CTA; demo build does not
 //  - both builds' index.html contain "Sports Live"
 import { spawnSync } from 'node:child_process';
@@ -42,8 +42,8 @@ try {
   build(dirs.off, false);
   const on = bundle(dirs.on);
   const off = bundle(dirs.off);
-  assert('demo build contains "available in the demo video"', on.includes('available in the demo video'));
-  assert('normal build lacks "available in the demo video"', !off.includes('available in the demo video'));
+  assert('demo build contains "works when you run the app locally"', on.includes('works when you run the app locally'));
+  assert('normal build lacks "works when you run the app locally"', !off.includes('works when you run the app locally'));
   assert('normal build contains the "Make a pick" CTA', off.includes('Make a pick on the Picks page'));
   assert('demo build lacks the "Make a pick" CTA', !on.includes('Make a pick on the Picks page'));
   assert('demo index.html says Sports Live', readFileSync(join(dirs.on, 'index.html'), 'utf8').includes('Sports Live'));

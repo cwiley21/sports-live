@@ -97,8 +97,8 @@ needed for sign-in to work in production. See [DEPLOYMENT.md](DEPLOYMENT.md).
 |---|---|
 | NFL, NBA, MLB scores, game pages, box scores, play-by-play, news | Implemented |
 | Player and team pages with stored game logs, seasons, splits, search | Implemented |
-| Straight picks, SGPs, game parlays, live picks, automated settlement, My Stats | Implemented (shown in the demo video) |
-| OAuth sign-in, roles, admin tools for providers, identity links, settlement mismatches | Implemented (shown in the demo video) |
+| Straight picks, SGPs, game parlays, live picks, automated settlement, My Stats | Implemented (local only; not on the public demo) |
+| OAuth sign-in, roles, admin tools for providers, identity links, settlement mismatches | Implemented (local only; not on the public demo) |
 | nflverse NFL analytics and advanced NBA analytics | Implemented |
-| Analytics Lab (point-in-time features, baselines, walk-forward evaluation) | Implemented (shown in the demo video) |
+| Analytics Lab (point-in-time features, baselines, walk-forward evaluation) | Implemented (local only; not on the public demo) |
 | Provider job queue with resumable imports and request budgets; optional Sportradar preview | Implemented |

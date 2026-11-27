@@ -6,15 +6,9 @@ I started this project to bring the scores, stats, odds, and matchup information
 
 ## Live demo
 
-[Open the live demo](LIVE_DEMO_URL_PENDING)
+[Open the live demo](https://sports-live-rose.vercel.app)
 
-The deployed site shows the public pages only: scores, games, players, teams, and analytics. Sign-in features are not offered there. The frontend and API run on separate free subdomains, and the session cookie cannot cross sites, so sign-in cannot work in that setup. Those features are shown in the demo video instead.
-
-## Demo video
-
-[Watch the demo video](DEMO_VIDEO_URL_PENDING)
-
-The video walks through the signed-in features: picks and parlays, bankroll and My Stats, the Analytics Lab, and the admin tools. See [the demo walkthrough](docs/DEMO.md) for what each part covers.
+The deployed site shows the public pages only: scores, games, players, teams, and analytics. Sign-in features are not offered there. The frontend and API run on separate free subdomains, and the session cookie cannot cross sites, so sign-in cannot work in that setup. The signed-in features (picks and parlays, bankroll and My Stats, the Analytics Lab, and the admin tools) work when you run the app locally; see [the demo walkthrough](docs/DEMO.md) and [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Features
 

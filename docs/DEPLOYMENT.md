@@ -2,7 +2,7 @@
 
 > **Scope:** the deployed site is **public pages only**: scores, games, players, teams, analytics
 > and the read-only Lab views. Sign-in, picks, bankroll, the interactive Lab and admin are not
-> offered on the deployed site. They work in a local checkout. A short demo video shows them.
+> offered on the deployed site. They work in a local checkout.
 > The earlier same-domain sign-in plan is kept only under [Deferred](#deferred-custom-domain-and-sign-in).
 
 ## 1. Overview and architecture
@@ -29,7 +29,7 @@ There is no custom domain and no OAuth app. The session cookie is `SameSite=Lax`
 `*.vercel.app` never sends it to `*.up.railway.app` (different sites; `vercel.app` is on the Public
 Suffix List). Rather than fake it, the public build hides sign-in, picks, the interactive Lab and
 admin (`VITE_PUBLIC_DEMO=true`) and shows a "not available in the public demo" page on those
-routes. The demo video shows those features instead.
+routes. Those features work when you run the app locally.
 
 Keep the backend at **one instance**. The scheduler uses a database lease plus PostgreSQL advisory
 locks (`src/jobs/leader.py`) so a second instance would not run jobs twice, but one instance is
@@ -69,14 +69,16 @@ deploy `alembic upgrade head` is a no-op.
 | Source | the public GitHub repository, branch `main`, root directory `/` |
 | Builder | Dockerfile (auto-detected) |
 | Pre-deploy command | `alembic upgrade head`; Pre-deploy Timeout `600` seconds. A failure stops the deploy with no retry |
+| Custom start command | leave empty; the Dockerfile `CMD` starts uvicorn on `$PORT`. Do not put `alembic upgrade head` here |
+| Cron schedule | leave empty. A schedule turns the service into a cron job that builds but never serves traffic (no deploy logs, 502) |
 | Health check path | `/health` (returns 200 once the app is up; the app refuses to start behind the Alembic head, so a pass also proves the schema is current) |
 | Replicas | 1 |
 | Serverless / app sleeping | **Off** |
 | Draining | variable `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=15`, so the old deployment can finish shutdown and release the lease |
-| Public networking | Generate Domain (`<service>.up.railway.app`); Railway injects `$PORT`, do not set it |
+| Public networking | Generate Domain (`<service>.up.railway.app`); Railway injects `$PORT` (8080 at the time of writing), do not set it. The domain's target port must equal the port in the deploy log line `Uvicorn running on http://0.0.0.0:<port>`; a mismatch gives 502 |
 | Watch paths (optional) | exclude `/frontend/**` and `/docs/**`, so frontend-only commits do not restart the API |
 | Memory | no cap needed; cost follows actual use |
-| Postgres | add the **Postgres 17** template (`postgres-17`) explicitly, then run `SELECT version();` and confirm 17 before restoring |
+| Postgres | 17 or newer; run `SELECT version();` before restoring. A `pg_dump` 17 archive restores cleanly into Railway's default Postgres 18. The volume must hold the restored database plus indexes (about 1 GB here); the trial plan's small volume ran out of space, Hobby did not |
 
 Pricing is usage based (Hobby plan: RAM, CPU, volume, egress). The first-week estimate is
 unmeasured; see [Operations](#11-operations).
@@ -88,7 +90,7 @@ Set these in the Railway dashboard (names from `.env.example`). Never commit rea
 | Variable | Value |
 |---|---|
 | `ENVIRONMENT` | `production` |
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (private URL; a `postgresql://` URL works as is) |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}`, with `Postgres` replaced by the exact name of your database service (for example `${{Postgres-abcd.DATABASE_URL}}`). Use the reference picker so the braces are not doubled. Private URL; a `postgresql://` URL works as is |
 | `JWT_SECRET_KEY` | 48+ random characters, still required outside development even though sign-in is unused. Generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and paste it only into the Railway dashboard |
 | `FRONTEND_URL` | the exact Vercel origin, no trailing slash |
 | `CORS_ORIGINS` | `["https://<project>.vercel.app"]` (JSON list, must include `FRONTEND_URL`; startup refuses `*` and localhost) |
