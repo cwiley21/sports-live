@@ -1,0 +1,162 @@
+{
+ "events": [
+  {
+   "id": "401869411",
+   "date": "2026-04-22T23:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869411",
+     "date": "2026-04-22T23:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "8",
+       "homeAway": "home",
+       "score": "98",
+       "winner": true,
+       "team": {
+        "id": "8",
+        "abbreviation": "DET",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/det.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "83",
+       "winner": false,
+       "team": {
+        "id": "19",
+        "abbreviation": "ORL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/orl.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "East 1st Round - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "Series tied 1-1",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "8",
+        "wins": 1
+       },
+       {
+        "id": "19",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401869368",
+   "date": "2026-04-23T01:30Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869368",
+     "date": "2026-04-23T01:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "25",
+       "homeAway": "home",
+       "score": "120",
+       "winner": true,
+       "team": {
+        "id": "25",
+        "abbreviation": "OKC",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/okc.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "score": "107",
+       "winner": false,
+       "team": {
+        "id": "21",
+        "abbreviation": "PHX",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/phx.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "West 1st Round - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "OKC leads series 2-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "25",
+        "wins": 2
+       },
+       {
+        "id": "21",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

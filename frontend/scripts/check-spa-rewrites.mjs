@@ -8,7 +8,7 @@ if (!fallback) throw new Error('vercel.json has no rewrite to /index.html');
 
 const re = new RegExp(`^${fallback.source.replace(/^\//, '\/')}$`);
 const spa = [
-  '/', '/scores', '/picks', '/stats', '/login', '/auth/callback', '/admin',
+  '/', '/scores', '/leagues', '/picks', '/stats', '/login', '/auth/callback', '/admin',
   '/games/nfl/401671234', '/games/nba/401705000', '/games/mlb/746001', '/games/401671234',
   '/players/nfl/3139477', '/teams/nba/13', '/sportradar-preview',
 ];

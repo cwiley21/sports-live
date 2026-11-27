@@ -1,0 +1,162 @@
+{
+ "events": [
+  {
+   "id": "401908031",
+   "date": "2026-10-12T21:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401908031",
+     "date": "2026-10-12T21:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "8",
+       "homeAway": "home",
+       "score": "7",
+       "winner": true,
+       "team": {
+        "id": "8",
+        "abbreviation": "MIL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/mil.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "4",
+       "winner": false,
+       "team": {
+        "id": "19",
+        "abbreviation": "LAD",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/lad.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLCS - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "MIL leads series 2-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "8",
+        "wins": 2
+       },
+       {
+        "id": "19",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401908023",
+   "date": "2026-10-13T00:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401908023",
+     "date": "2026-10-13T00:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "30",
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "30",
+        "abbreviation": "TB",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/tb.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "5",
+       "homeAway": "away",
+       "score": "7",
+       "winner": true,
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cle.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "ALCS - Game 1"
+      }
+     ],
+     "series": {
+      "summary": "CLE leads series 1-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "30",
+        "wins": 0
+       },
+       {
+        "id": "5",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

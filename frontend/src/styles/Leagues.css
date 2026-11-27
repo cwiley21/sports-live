@@ -1,0 +1,106 @@
+/* Leagues page. Every rule is scoped under .leagues-page; no global token is changed.
+   Type scale 24/18/15/13, weights 400/700 only. Spacing in multiples of 4. */
+
+.leagues-page {
+  --lg-accent-text: #00e676;
+  --lg-text-secondary: #8f98b0;
+}
+:root[data-theme='light'] .leagues-page {
+  --lg-accent-text: #007a3d;
+  --lg-text-secondary: #5c6479;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .leagues-page {
+    --lg-accent-text: #007a3d;
+    --lg-text-secondary: #5c6479;
+  }
+}
+
+/* Header, tabs, status: page-level type and contrast */
+.leagues-page .analytics-page__title { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.leagues-page .ax-note,
+.leagues-page .ax-label,
+.leagues-page .ax-table thead th { color: var(--lg-text-secondary); font-size: 13px; line-height: 1.5; }
+.leagues-page .ax-table thead th { font-weight: 700; line-height: 1.2; }
+.leagues-page .ax-tabs .tab { font-size: 13px; line-height: 1.5; }
+.leagues-page .ax-tabs .tab.active,
+.leagues-page .analytics-sportswitch__btn[aria-pressed='true'] { color: var(--lg-accent-text); }
+.leagues-page .leagues-page__status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0;
+}
+.leagues-page .leagues-page__status > p { flex-basis: 100%; margin: 0; }
+.leagues-page .leagues-page__chip {
+  display: inline-block; padding: 4px 8px; border-radius: 999px; background: var(--bg-elevated);
+  color: var(--lg-text-secondary); font-family: var(--font-display); font-size: 13px; font-weight: 700;
+  line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; font-variant-numeric: tabular-nums;
+}
+.leagues-page .leagues-page__content { margin-bottom: 48px; }
+.leagues-page .lg-busy { opacity: 0.6; }
+
+/* Views and headings */
+.leagues-page .lg-view { display: flex; flex-direction: column; gap: 32px; }
+.leagues-page .lg-conf { display: flex; flex-direction: column; gap: 16px; }
+.leagues-page .lg-h2 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.leagues-page .lg-h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--text-primary); }
+.leagues-page .lg-divgrid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+.leagues-page .lg-div { min-width: 0; }
+@media (min-width: 768px) {
+  .leagues-page .lg-divgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Tables */
+.leagues-page .lg-table th,
+.leagues-page .lg-table td { font-size: 15px; font-variant-numeric: tabular-nums; }
+.leagues-page .lg-table tbody th.lg-team { text-align: left; font-weight: 400; }
+.leagues-page .lg-team__cell { display: flex; align-items: center; gap: 4px; }
+.leagues-page .lg-team__name { font-weight: 400; }
+.leagues-page .lg-table tbody tr:first-child .lg-team__name { font-weight: 700; }
+.leagues-page .lg-seed { color: var(--lg-text-secondary); text-align: left; }
+.leagues-page .lg-mark { margin-left: 4px; font-weight: 700; font-size: 13px; }
+.leagues-page .lg-mark--accent { color: var(--lg-accent-text); }
+.leagues-page .lg-mark--muted { color: var(--lg-text-secondary); }
+.leagues-page .lg-cutline th,
+.leagues-page .lg-group th {
+  text-align: left; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--lg-text-secondary);
+}
+.leagues-page .lg-cutline th { border-top: 1px dashed var(--border-light); border-bottom: 1px dashed var(--border-light); }
+.leagues-page .lg-group th {
+  background: var(--bg-elevated); font-family: var(--font-display); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.leagues-page .lg-key { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lg-text-secondary); }
+
+/* Bracket */
+.leagues-page .lg-bracket { display: flex; flex-direction: column; gap: 32px; }
+.leagues-page .lg-round { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.leagues-page .lg-group-block { display: flex; flex-direction: column; gap: 8px; }
+.leagues-page .lg-grouplabel { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lg-text-secondary); }
+.leagues-page .lg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.leagues-page .lg-card {
+  background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.leagues-page .lg-card__row { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--text-primary); }
+.leagues-page .lg-card__row.is-winner .lg-card__abbr { font-weight: 700; }
+.leagues-page .lg-card__seed { width: 16px; font-size: 13px; color: var(--lg-text-secondary); }
+.leagues-page .lg-card__abbr { flex: 1; min-width: 0; }
+.leagues-page .lg-card__score { text-align: right; min-width: 24px; }
+.leagues-page .lg-card__status { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lg-text-secondary); }
+.leagues-page .lg-card--champ { border-color: var(--lg-accent-text); }
+.leagues-page .lg-card--champ .lg-card__abbr { font-size: 18px; }
+
+@media (min-width: 600px) {
+  .leagues-page .lg-bracket { flex-direction: row; align-items: flex-start; gap: 24px; overflow-x: auto; }
+  .leagues-page .lg-round { flex: 1 1 0; min-width: 200px; }
+}
+
+/* Phones: five columns only, 44px targets */
+@media (max-width: 599px) {
+  .leagues-page .ax-hide-phone { display: none; }
+  .leagues-page .lg-table th,
+  .leagues-page .lg-table td { padding: 8px 4px; }
+  .leagues-page .lg-table tbody tr { height: 44px; }
+  .leagues-page .lg-team__name { display: inline-flex; align-items: center; min-height: 44px; white-space: normal; }
+  .leagues-page .lg-table .lg-team { white-space: normal; }
+}

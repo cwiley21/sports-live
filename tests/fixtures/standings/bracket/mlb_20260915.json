@@ -1,0 +1,181 @@
+{
+ "events": [
+  {
+   "id": "401816943",
+   "date": "2026-09-15T22:40Z",
+   "season": {
+    "type": 2,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401816943",
+     "date": "2026-09-15T22:40Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "30",
+       "homeAway": "home",
+       "score": "2",
+       "winner": true,
+       "team": {
+        "id": "30",
+        "abbreviation": "TB",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/tb.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "score": "1",
+       "winner": false,
+       "team": {
+        "id": "11",
+        "abbreviation": "ATH",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/ath.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "401816945",
+   "date": "2026-09-15T22:40Z",
+   "season": {
+    "type": 2,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401816945",
+     "date": "2026-09-15T22:40Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "score": "7",
+       "winner": true,
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cle.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "4",
+       "homeAway": "away",
+       "score": "6",
+       "winner": false,
+       "team": {
+        "id": "4",
+        "abbreviation": "CHW",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/chw.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "401816947",
+   "date": "2026-09-15T22:40Z",
+   "season": {
+    "type": 2,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401816947",
+     "date": "2026-09-15T22:40Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "score": "0",
+       "winner": false,
+       "team": {
+        "id": "17",
+        "abbreviation": "CIN",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cin.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "19",
+        "abbreviation": "LAD",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/lad.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,320 @@
+{
+ "events": [
+  {
+   "id": "401907972",
+   "date": "2026-09-30T18:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907972",
+     "date": "2026-09-30T18:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final/10"
+      }
+     },
+     "competitors": [
+      {
+       "id": "15",
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "15",
+        "abbreviation": "ATL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/atl.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "22",
+       "homeAway": "away",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "22",
+        "abbreviation": "PHI",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/phi.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLWC - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "Series tied 1-1",
+      "completed": false,
+      "totalCompetitions": 3,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "15",
+        "wins": 1
+       },
+       {
+        "id": "22",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401907897",
+   "date": "2026-09-30T21:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907897",
+     "date": "2026-09-30T21:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "18",
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "18",
+        "abbreviation": "HOU",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/hou.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "4",
+       "homeAway": "away",
+       "score": "7",
+       "winner": true,
+       "team": {
+        "id": "4",
+        "abbreviation": "CHW",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/chw.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "ALWC - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "CHW win series 2-0",
+      "completed": true,
+      "totalCompetitions": 3,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "18",
+        "wins": 0
+       },
+       {
+        "id": "4",
+        "wins": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401907963",
+   "date": "2026-10-01T00:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907963",
+     "date": "2026-10-01T00:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "10",
+       "homeAway": "home",
+       "score": "9",
+       "winner": true,
+       "team": {
+        "id": "10",
+        "abbreviation": "NYY",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/nyy.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "2",
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/bos.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "ALWC - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "NYY win series 2-0",
+      "completed": true,
+      "totalCompetitions": 3,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "10",
+        "wins": 2
+       },
+       {
+        "id": "2",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401907975",
+   "date": "2026-10-01T02:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907975",
+     "date": "2026-10-01T02:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "25",
+       "homeAway": "home",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "25",
+        "abbreviation": "SD",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/sd.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "16",
+       "homeAway": "away",
+       "score": "1",
+       "winner": false,
+       "team": {
+        "id": "16",
+        "abbreviation": "CHC",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/chc.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLWC - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "SD wins series 2-0",
+      "completed": true,
+      "totalCompetitions": 3,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "25",
+        "wins": 2
+       },
+       {
+        "id": "16",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

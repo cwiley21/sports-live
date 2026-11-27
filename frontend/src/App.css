@@ -523,7 +523,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* Public demo on phones: no bottom tab bar. Scores/Analytics sit in a second row of the
+/* Public demo on phones: no bottom tab bar. Scores/Leagues/Analytics sit in a second row of the
    sticky top bar so nothing fixed competes with the browser's bottom toolbar. */
 @media (max-width: 768px) {
   .app--demo {

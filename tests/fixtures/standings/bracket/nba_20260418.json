@@ -1,0 +1,320 @@
+{
+ "events": [
+  {
+   "id": "401869187",
+   "date": "2026-04-18T17:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869187",
+     "date": "2026-04-18T17:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "score": "126",
+       "winner": true,
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/cle.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "28",
+       "homeAway": "away",
+       "score": "113",
+       "winner": false,
+       "team": {
+        "id": "28",
+        "abbreviation": "TOR",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/tor.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "East 1st Round - Game 1"
+      }
+     ],
+     "series": {
+      "summary": "CLE leads series 1-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "5",
+        "wins": 1
+       },
+       {
+        "id": "28",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401869188",
+   "date": "2026-04-18T19:30Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869188",
+     "date": "2026-04-18T19:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "7",
+       "homeAway": "home",
+       "score": "116",
+       "winner": true,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/den.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "16",
+       "homeAway": "away",
+       "score": "105",
+       "winner": false,
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/min.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "West 1st Round - Game 1"
+      }
+     ],
+     "series": {
+      "summary": "DEN leads series 1-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "7",
+        "wins": 1
+       },
+       {
+        "id": "16",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401869189",
+   "date": "2026-04-18T22:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869189",
+     "date": "2026-04-18T22:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "18",
+       "homeAway": "home",
+       "score": "113",
+       "winner": true,
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/ny.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "1",
+       "homeAway": "away",
+       "score": "102",
+       "winner": false,
+       "team": {
+        "id": "1",
+        "abbreviation": "ATL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/atl.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "East 1st Round - Game 1"
+      }
+     ],
+     "series": {
+      "summary": "NY leads series 1-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "18",
+        "wins": 1
+       },
+       {
+        "id": "1",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401869190",
+   "date": "2026-04-19T00:30Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401869190",
+     "date": "2026-04-19T00:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "13",
+       "homeAway": "home",
+       "score": "107",
+       "winner": true,
+       "team": {
+        "id": "13",
+        "abbreviation": "LAL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/lal.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "10",
+       "homeAway": "away",
+       "score": "98",
+       "winner": false,
+       "team": {
+        "id": "10",
+        "abbreviation": "HOU",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/hou.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "West 1st Round - Game 1"
+      }
+     ],
+     "series": {
+      "summary": "LAL lead series 1-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "13",
+        "wins": 1
+       },
+       {
+        "id": "10",
+        "wins": 0
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

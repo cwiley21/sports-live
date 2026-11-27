@@ -11,6 +11,7 @@ export function useDocumentTitle(title: string | null | undefined) {
 
 const STATIC_TITLES: [prefix: string, title: string][] = [
   ['/scores', 'Scores'],
+  ['/leagues', 'Leagues'],
   ['/picks', 'Picks'],
   ['/stats', 'My Stats'],
   ['/admin', 'Admin'],

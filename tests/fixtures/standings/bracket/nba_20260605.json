@@ -1,0 +1,83 @@
+{
+ "events": [
+  {
+   "id": "401859964",
+   "date": "2026-06-06T00:30Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401859964",
+     "date": "2026-06-06T00:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "24",
+       "homeAway": "home",
+       "score": "104",
+       "winner": false,
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sa.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "18",
+       "homeAway": "away",
+       "score": "105",
+       "winner": true,
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/ny.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NBA Finals - Game 2"
+      }
+     ],
+     "series": {
+      "summary": "NY leads series 2-0",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "24",
+        "wins": 0
+       },
+       {
+        "id": "18",
+        "wins": 2
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

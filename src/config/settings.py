@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     # Only prop keys confirmed in research; more are deferred.
     odds_api_player_markets_mlb: str = "batter_hits,batter_doubles,batter_home_runs"
 
+    # ESPN standings (Phase 18). Always requested with params level=3 and an explicit season.
+    espn_nfl_standings_url: str = "https://site.api.espn.com/apis/v2/sports/football/nfl/standings"
+    espn_nba_standings_url: str = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
+    espn_mlb_standings_url: str = "https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings"
+
     # Ollama / LLM
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.2"
@@ -328,6 +333,9 @@ class Settings(BaseSettings):
     cache_ttl_scoreboard: int = 30
     cache_ttl_game: int = 15
     cache_ttl_news: int = 300
+    cache_ttl_standings: int = 600
+    cache_ttl_bracket_live: int = 300
+    cache_ttl_bracket_final: int = 86400
 
     class Config:
         env_file = ".env"

@@ -1,0 +1,83 @@
+{
+ "events": [
+  {
+   "id": "401859966",
+   "date": "2026-06-11T00:30Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401859966",
+     "date": "2026-06-11T00:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "18",
+       "homeAway": "home",
+       "score": "107",
+       "winner": true,
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/ny.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "24",
+       "homeAway": "away",
+       "score": "106",
+       "winner": false,
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/sa.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NBA Finals - Game 4"
+      }
+     ],
+     "series": {
+      "summary": "NY leads series 3-1",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "18",
+        "wins": 3
+       },
+       {
+        "id": "24",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

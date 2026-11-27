@@ -1,0 +1,130 @@
+{
+ "events": [
+  {
+   "id": "401866757",
+   "date": "2026-04-15T23:30Z",
+   "season": {
+    "type": 5,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401866757",
+     "date": "2026-04-15T23:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "score": "109",
+       "winner": true,
+       "team": {
+        "id": "20",
+        "abbreviation": "PHI",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/phi.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "97",
+       "winner": false,
+       "team": {
+        "id": "19",
+        "abbreviation": "ORL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/orl.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NBA Play-In - East - 7th Place vs 8th Place"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401866756",
+   "date": "2026-04-16T02:00Z",
+   "season": {
+    "type": 5,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401866756",
+     "date": "2026-04-16T02:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "12",
+       "homeAway": "home",
+       "score": "121",
+       "winner": false,
+       "team": {
+        "id": "12",
+        "abbreviation": "LAC",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/lac.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "9",
+       "homeAway": "away",
+       "score": "126",
+       "winner": true,
+       "team": {
+        "id": "9",
+        "abbreviation": "GS",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/gs.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NBA Play-In - West - 9th Place vs 10th Place"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

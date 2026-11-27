@@ -1,0 +1,83 @@
+{
+ "events": [
+  {
+   "id": "401907973",
+   "date": "2026-10-02T00:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907973",
+     "date": "2026-10-02T00:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "15",
+       "homeAway": "home",
+       "score": "6",
+       "winner": true,
+       "team": {
+        "id": "15",
+        "abbreviation": "ATL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/atl.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "22",
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "team": {
+        "id": "22",
+        "abbreviation": "PHI",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/phi.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLWC - Game 3"
+      }
+     ],
+     "series": {
+      "summary": "ATL wins series 2-1",
+      "completed": true,
+      "totalCompetitions": 3,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "15",
+        "wins": 2
+       },
+       {
+        "id": "22",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

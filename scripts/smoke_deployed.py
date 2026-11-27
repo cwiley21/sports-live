@@ -111,7 +111,15 @@ def run_checks(api: str, web: str, nfl_game: str | None = None, nba_game: str | 
     results.append(_check("api /admin/providers needs auth", needs_auth("/admin/providers")))
     results.append(_check("api /games public", public_json("/games", "games")))
     results.append(_check("api /nba/games public", public_json("/nba/games", "games")))
-    for path in ("/scores", "/analytics", "/picks", "/login"):
+
+    def standings_nfl():
+        r = fetch(f"{api}/standings/nfl")
+        data = _json(r) if r.status == 200 else {}
+        ok = r.status == 200 and data.get("sport") == "nfl" and bool(data.get("conferences"))
+        return ok, f"{r.status} conferences={len(data.get('conferences') or [])} chip={data.get('chip')}"
+
+    results.append(_check("api /standings/nfl public", standings_nfl))
+    for path in ("/scores", "/analytics", "/leagues", "/leagues?sport=mlb&view=playoffs", "/picks", "/login"):
         results.append(_check(f"web {path}", spa(path)))
     for sport, gid in (("nfl", nfl_game), ("nba", nba_game)):
         if gid:

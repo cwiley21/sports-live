@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ScoresPage } from './pages/ScoresPage';
 import { LoginPage } from './pages/LoginPage';
+import LeaguesPage from './pages/LeaguesPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { AdminPage, AnalyticsPage, GameDetail, MyStatsPage, PicksPage, PlayerPage, SportradarPreviewPage, TeamPage } from './routes/lazyPages';
 import { PageSkeleton } from './components/PageSkeleton';
@@ -94,6 +95,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Navigate to="/scores" replace />} />
           <Route path="/scores" element={<ScoresPage />} />
+          <Route path="/leagues" element={<LeaguesPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/picks" element={PUBLIC_DEMO ? <DemoUnavailable /> : <RequireAuth><PicksPage /></RequireAuth>} />
           <Route path="/stats" element={PUBLIC_DEMO ? <DemoUnavailable /> : <RequireAuth><MyStatsPage /></RequireAuth>} />

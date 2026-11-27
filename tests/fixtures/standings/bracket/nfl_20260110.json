@@ -1,0 +1,142 @@
+{
+ "events": [
+  {
+   "id": "401772979",
+   "date": "2026-01-10T21:30Z",
+   "season": {
+    "type": 3,
+    "year": 2025
+   },
+   "week": {
+    "number": 1
+   },
+   "competitions": [
+    {
+     "id": "401772979",
+     "date": "2026-01-10T21:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "29",
+       "homeAway": "home",
+       "score": "31",
+       "winner": false,
+       "team": {
+        "id": "29",
+        "abbreviation": "CAR",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/car.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      },
+      {
+       "id": "14",
+       "homeAway": "away",
+       "score": "34",
+       "winner": true,
+       "team": {
+        "id": "14",
+        "abbreviation": "LAR",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/lar.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NFC Wild Card Playoffs"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401772981",
+   "date": "2026-01-11T01:00Z",
+   "season": {
+    "type": 3,
+    "year": 2025
+   },
+   "week": {
+    "number": 1
+   },
+   "competitions": [
+    {
+     "id": "401772981",
+     "date": "2026-01-11T01:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "3",
+       "homeAway": "home",
+       "score": "31",
+       "winner": true,
+       "team": {
+        "id": "3",
+        "abbreviation": "CHI",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/chi.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      },
+      {
+       "id": "9",
+       "homeAway": "away",
+       "score": "27",
+       "winner": false,
+       "team": {
+        "id": "9",
+        "abbreviation": "GB",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/gb.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NFC Wild Card Playoffs"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -48,6 +48,8 @@ def _make_api(web_origin, *, open_predictions=False, echo_any_origin=False):
                 self._send(200 if open_predictions else 401, {"predictions": []} if open_predictions else {"detail": "x"})
             elif p.startswith("/admin/"):
                 self._send(401, {"detail": "x"})
+            elif p == "/standings/nfl":
+                self._send(200, {"sport": "nfl", "conferences": [{"name": "AFC"}], "chip": "2026 season"})
             elif p in ("/games", "/nba/games"):
                 self._send(200, {"games": []})
             else:

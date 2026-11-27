@@ -1,0 +1,73 @@
+{
+ "events": [
+  {
+   "id": "401772988",
+   "date": "2026-02-08T23:30Z",
+   "season": {
+    "type": 3,
+    "year": 2025
+   },
+   "week": {
+    "number": 5
+   },
+   "competitions": [
+    {
+     "id": "401772988",
+     "date": "2026-02-08T23:30Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "score": "13",
+       "winner": false,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/ne.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      },
+      {
+       "id": "26",
+       "homeAway": "away",
+       "score": "29",
+       "winner": true,
+       "team": {
+        "id": "26",
+        "abbreviation": "SEA",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/sea.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "Super Bowl LX"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

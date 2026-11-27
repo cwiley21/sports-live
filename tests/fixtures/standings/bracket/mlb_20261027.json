@@ -1,0 +1,83 @@
+{
+ "events": [
+  {
+   "id": "401908045",
+   "date": "2026-10-28T00:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401908045",
+     "date": "2026-10-28T00:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final/12"
+      }
+     },
+     "competitors": [
+      {
+       "id": "30",
+       "homeAway": "home",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "30",
+        "abbreviation": "TB",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/tb.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "8",
+       "homeAway": "away",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "8",
+        "abbreviation": "MIL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/mil.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "World Series - Game 4"
+      }
+     ],
+     "series": {
+      "summary": "MIL leads series 3-1",
+      "completed": false,
+      "totalCompetitions": 7,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "30",
+        "wins": 1
+       },
+       {
+        "id": "8",
+        "wins": 3
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

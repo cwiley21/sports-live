@@ -1,0 +1,73 @@
+{
+ "events": [
+  {
+   "id": "401831718",
+   "date": "2026-02-04T01:00Z",
+   "season": {
+    "type": 3,
+    "year": 2025
+   },
+   "week": {
+    "number": 4
+   },
+   "competitions": [
+    {
+     "id": "401831718",
+     "date": "2026-02-04T01:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "31",
+       "homeAway": "home",
+       "score": "52",
+       "winner": false,
+       "team": {
+        "id": "31",
+        "abbreviation": "AFC",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/afc.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      },
+      {
+       "id": "32",
+       "homeAway": "away",
+       "score": "66",
+       "winner": true,
+       "team": {
+        "id": "32",
+        "abbreviation": "NFC",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/nfc.png"
+         }
+        ]
+       },
+       "curatedRank": {
+        "current": 99
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "Pro Bowl Games"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

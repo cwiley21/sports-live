@@ -1,0 +1,320 @@
+{
+ "events": [
+  {
+   "id": "401907992",
+   "date": "2026-10-07T20:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907992",
+     "date": "2026-10-07T20:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "4",
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "4",
+        "abbreviation": "CHW",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/chw.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "5",
+       "homeAway": "away",
+       "score": "9",
+       "winner": true,
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/cle.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "ALDS - Game 3"
+      }
+     ],
+     "series": {
+      "summary": "CHW lead series 2-1",
+      "completed": false,
+      "totalCompetitions": 5,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "4",
+        "wins": 2
+       },
+       {
+        "id": "5",
+        "wins": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401908016",
+   "date": "2026-10-07T22:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401908016",
+     "date": "2026-10-07T22:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "15",
+       "homeAway": "home",
+       "score": "1",
+       "winner": false,
+       "team": {
+        "id": "15",
+        "abbreviation": "ATL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/atl.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "19",
+        "abbreviation": "LAD",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/lad.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLDS - Game 4"
+      }
+     ],
+     "series": {
+      "summary": "LAD win series 3-1",
+      "completed": true,
+      "totalCompetitions": 5,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "15",
+        "wins": 1
+       },
+       {
+        "id": "19",
+        "wins": 3
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401907987",
+   "date": "2026-10-08T00:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401907987",
+     "date": "2026-10-08T00:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "10",
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "team": {
+        "id": "10",
+        "abbreviation": "NYY",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/nyy.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "30",
+       "homeAway": "away",
+       "score": "4",
+       "winner": true,
+       "team": {
+        "id": "30",
+        "abbreviation": "TB",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/tb.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "ALDS - Game 3"
+      }
+     ],
+     "series": {
+      "summary": "TB wins series 3-0",
+      "completed": true,
+      "totalCompetitions": 5,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "10",
+        "wins": 0
+       },
+       {
+        "id": "30",
+        "wins": 3
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "401908005",
+   "date": "2026-10-08T02:00Z",
+   "season": {
+    "type": 3,
+    "year": 2026
+   },
+   "week": {
+    "number": null
+   },
+   "competitions": [
+    {
+     "id": "401908005",
+     "date": "2026-10-08T02:00Z",
+     "status": {
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "25",
+       "homeAway": "home",
+       "score": "1",
+       "winner": false,
+       "team": {
+        "id": "25",
+        "abbreviation": "SD",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/sd.png"
+         }
+        ]
+       }
+      },
+      {
+       "id": "8",
+       "homeAway": "away",
+       "score": "3",
+       "winner": true,
+       "team": {
+        "id": "8",
+        "abbreviation": "MIL",
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/mlb/500/scoreboard/mil.png"
+         }
+        ]
+       }
+      }
+     ],
+     "notes": [
+      {
+       "headline": "NLDS - Game 4"
+      }
+     ],
+     "series": {
+      "summary": "MIL wins series 3-1",
+      "completed": true,
+      "totalCompetitions": 5,
+      "type": "playoff",
+      "competitors": [
+       {
+        "id": "25",
+        "wins": 1
+       },
+       {
+        "id": "8",
+        "wins": 3
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

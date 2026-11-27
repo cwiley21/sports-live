@@ -1249,6 +1249,10 @@ async def add_cache_headers(request: Request, call_next):
         response.headers["Cache-Control"] = f"public, max-age={settings.cache_ttl_news}"
     elif path.startswith(("/games", "/nba/games", "/mlb/games")):
         response.headers["Cache-Control"] = f"public, max-age={settings.cache_ttl_game}"
+    elif path.startswith("/standings"):
+        # Routes set their own (bracket uses live/final TTLs); only fill in when absent.
+        if "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = f"public, max-age={settings.cache_ttl_standings}"
 
     return response
 
@@ -2228,6 +2232,8 @@ from src.api.nfl_schedule import router as nfl_schedule_router  # noqa: E402
 app.include_router(nfl_schedule_router)  # Phase 15: public NFL schedule (season + week selector), read-only
 from src.api.nba_schedule import router as nba_schedule_router  # noqa: E402
 app.include_router(nba_schedule_router)  # Phase 15.1: public NBA schedule (season, date slate, lookup), read-only
+from src.api.standings import router as standings_router  # noqa: E402
+app.include_router(standings_router)  # Phase 18: public Leagues page standings, bracket, default sport
 
 
 def _sgp_multiplier(play_type: str, picks_count: int) -> Optional[float]:
