@@ -238,7 +238,10 @@ def _parse(sport: str, raw: dict, season_override: Optional[int], now: datetime)
                 season_years.append(int(standing["season"]))
             if standing.get("seasonType") is not None:
                 season_types.append(int(standing["seasonType"]))
-            teams = [_team(sport, e) for e in standing["entries"]]
+            # ESPN's entry order is not guaranteed to be the division order (NBA feeds arrive unsorted), so the
+            # division table is ordered by record: win percentage, then games behind, then seed.
+            teams = sorted((_team(sport, e) for e in standing["entries"]),
+                           key=lambda t: (-t.win_pct, t.games_behind, t.seed is None, t.seed or 0))
             for tm in teams:
                 tm.zone = _zone(sport, tm.seed)
             divisions.append(

@@ -78,12 +78,15 @@ def test_mlb_clinch_codes_and_run_diff():
 def test_mlb_clinch_mapping_and_unknown_ignored():
     raw = load("mlb_standings")
     entries = raw["children"][0]["children"][0]["standings"]["entries"]
-    for entry, code in zip(entries, (1, 2, 4, 5, 9)):
+    expected = {}
+    for entry, code, marker in zip(entries, (1, 2, 4, 5, 9), ("x", "y", "e", "star", None)):
         for s in entry["stats"]:
             if s["name"] == "clincher":
                 s["value"] = code
-    got = [t.clincher for t in parse_standings("mlb", raw, now=NOW).conferences[0].divisions[0].teams]
-    assert got == ["x", "y", "e", "star", None]
+        expected[str(entry["team"]["id"])] = marker
+    # rows are ordered by record, so compare per team rather than by position
+    got = {t.team_id: t.clincher for t in parse_standings("mlb", raw, now=NOW).conferences[0].divisions[0].teams}
+    assert got == expected
 
 
 def test_nfl_clincher_stat_never_surfaces():
@@ -160,3 +163,13 @@ async def test_fetch_uses_explicit_season_and_level():
     assert seen["q"] == {"level": "3", "season": "2026"}
     with pytest.raises(ValueError):
         await fetch_standings_raw("nhl", 2026, client_factory=factory)
+
+
+def test_division_rows_are_ordered_by_record():
+    """NBA feeds list division entries out of order; the table must lead with the best record."""
+    for sport, name in (("nba", "nba_standings"), ("nfl", "nfl_standings"), ("mlb", "mlb_standings")):
+        resp = parse(sport, name)
+        for conf in resp.conferences:
+            for div in conf.divisions:
+                pcts = [t.win_pct for t in div.teams]
+                assert pcts == sorted(pcts, reverse=True), (sport, div.name, pcts)
