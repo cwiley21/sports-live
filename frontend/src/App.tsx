@@ -85,7 +85,7 @@ function Shell() {
   const { pathname } = useLocation();
   const title = routeTitle(pathname);
   return (
-    <div className="app">
+    <div className={PUBLIC_DEMO ? 'app app--demo' : 'app'}>
       {title !== undefined && <RouteTitle title={title} />}
       <a className="skip-link" href="#main-content">Skip to content</a>
       <TopBar />
@@ -109,7 +109,9 @@ function Shell() {
         </Routes>
         </Suspense>
       </main>
-      <BottomTabBar />
+      {/* Demo has only two tabs; they live in the top bar so phones keep the bottom edge free
+          for the browser's own toolbar (iOS Safari's bottom address bar). */}
+      {!PUBLIC_DEMO && <BottomTabBar />}
     </div>
   );
 }
