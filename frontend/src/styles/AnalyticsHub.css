@@ -44,6 +44,8 @@
 .ax-hub .hub-table { margin-top: 0; }
 .ax-hub .hub-rank { width: 48px; }
 .ax-hub .hub-team { display: inline-flex; align-items: center; gap: 4px; }
+/* Team names read left to right next to the rank, not right-aligned like the numbers. */
+.ax-hub .ax-table td:nth-child(2), .ax-hub .ax-table th:nth-child(2) { text-align: left; }
 .ax-hub .hub-team__logo { display: inline-flex; }
 .ax-hub .ax-table tr.is-focal th { font-weight: 700; }
 .ax-hub .ax-table tr.is-highlighted th:first-child,

@@ -26,7 +26,9 @@ from src.nba_analytics.models import NbaPlayerGame
 from src.nba_analytics.read_common import SEASON_FLOOR_MINUTES, pooled_player_stats
 
 TOP_N = 5
-FLOOR_TEXT = "Minimum 500 minutes played. Ranks are among qualifying players."
+TS_MIN_FGA = 300  # true shooting also needs volume, so low-attempt bigs do not top the list
+FLOOR_TEXT = ("Minimum 500 minutes played (true shooting also needs 300 shot attempts). "
+              "Ranks are among qualifying players.")
 REGULAR_SEASON = 2
 
 # key, label, format
@@ -91,7 +93,7 @@ def build_leaders(db: Session, season: Optional[int], season_type: str = "REG") 
             if r["ast"] is not None:
                 apg[pid] = (float(r["ast"]) / games, games)
             value = derive.ts_pct(r["pts"], r["fga"], r["fta"])
-            if value is not None:
+            if value is not None and float(r["fga"] or 0) >= TS_MIN_FGA:
                 ts[pid] = (float(value), games)
         rpg = _rebounds(db, season)
     ranked = {"ppg": _rank_top(ppg), "ts_pct": _rank_top(ts), "apg": _rank_top(apg), "rpg": _rank_top(rpg)}

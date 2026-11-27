@@ -97,6 +97,9 @@ export function NbaLeagueView() {
         ORtg / DRtg = points scored / allowed per 100 possessions · Net rating = ORtg minus DRtg · TS% = true shooting ·
         Ranks are out of 30, 1st is best
       </p>
+      <p className="hub-key">
+        Showing the {seasonText} regular season: the latest season with at least 20 games for every team.
+      </p>
 
       <section className="hub-quadrant-block">
         <h3 style={{ fontSize: 18, fontWeight: 700, margin: '16px 0 8px' }}>Offensive vs defensive rating</h3>

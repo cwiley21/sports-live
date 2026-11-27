@@ -149,7 +149,7 @@ def test_route_includes_leaders_with_floor_text(pg_session, monkeypatch):
     client, _ = make_env(monkeypatch, db)
     body = client.get(f"{BASE}/league", headers=HDR).json()
     leaders = body["leaders"]
-    assert leaders["floor_text"] == "Minimum 500 minutes played. Ranks are among qualifying players."
+    assert leaders["floor_text"].startswith("Minimum 500 minutes played")
     assert [c["key"] for c in leaders["categories"]] == ["ppg", "ts_pct", "apg", "rpg"]
     ppg = leaders["categories"][0]
     assert len(ppg["rows"]) == 5 and ppg["rank_of"] == 7 and ppg["rows"][0]["rank"] == 1

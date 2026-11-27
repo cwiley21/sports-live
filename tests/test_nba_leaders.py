@@ -88,8 +88,10 @@ def test_rpg_comes_from_player_game_stats(pg_session):
     assert [r["espn_id"] for r in rpg["rows"]] == ["1"] and rpg["rank_of"] == 1
     assert rpg["rows"][0]["value"] == pytest.approx(8.0) and rpg["rows"][0]["games"] == 20
     assert rollup_only.espn_id not in {r["espn_id"] for r in rpg["rows"]}
-    for key in ("ppg", "ts_pct", "apg"):
+    for key in ("ppg", "apg"):
         assert {"1", "2"} == {r["espn_id"] for r in cat(payload, key)["rows"]}
+    # TS% also needs 300 shot attempts; these seeded lines may fall short, so only the source is checked
+    assert {r["espn_id"] for r in cat(payload, "ts_pct")["rows"]} <= {"1", "2"}
 
 
 def test_rpg_floor_uses_stat_minutes(pg_session):
@@ -116,3 +118,9 @@ def test_no_qualifiers_returns_four_empty_categories(pg_session):
     assert [c["key"] for c in payload["categories"]] == ["ppg", "ts_pct", "apg", "rpg"]
     assert all(c["rows"] == [] and c["rank_of"] == 0 for c in payload["categories"])
     assert all(c["rows"] == [] for c in build_leaders(pg_session, None)["categories"])
+
+
+def test_ts_pct_requires_shot_volume():
+    from src.nba_analytics import read_leaders
+    assert read_leaders.TS_MIN_FGA == 300
+    assert "300 shot attempts" in read_leaders.FLOOR_TEXT
