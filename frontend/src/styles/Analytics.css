@@ -509,6 +509,9 @@
   text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
 }
 .ax-tag--preview { color: var(--accent-amber); background: var(--accent-amber-tint); border: 1px dashed var(--border-light); }
+/* Light theme: the shared amber token is about 3.8:1 on white; a darker amber reaches about 5.9:1 for this small text. */
+:root[data-theme='light'] .ax-tag--preview { color: #a33f00; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .ax-tag--preview { color: #a33f00; } }
 .ax-tag--official { color: var(--accent-green); border: 1px solid var(--border-accent); }
 .ax-tag--replayed { color: var(--accent-purple); background: var(--accent-purple-tint); border: 1px solid var(--accent-purple-border); }
 

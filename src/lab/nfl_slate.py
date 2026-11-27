@@ -19,6 +19,7 @@ Learner notes
 from __future__ import annotations
 
 
+from datetime import datetime, timezone
 from typing import Any, Mapping, Optional
 
 from sqlalchemy import text
@@ -39,6 +40,9 @@ PROVISIONAL_HELP = ("Provisional: fewer graded live games than needed to be reli
                     "shown alongside.")
 PROVISIONAL_LABEL = "Provisional, backtest record only"
 NO_PREDICTION_TEXT = "No prediction was recorded for this game."
+# A game past kickoff whose final score is not stored yet (nflverse results refresh daily): a "computed now"
+# preview would be misleading after kickoff, so the row shows no number and says why.
+STARTED_TEXT = "Kicked off before an official prediction was recorded; the result appears once the final score is in."
 TIE_TEXT = "Tied game: no winner to grade."
 
 _NAMES = {info["abbr"]: info["name"] for info in TEAM_INFO.values()}
@@ -88,8 +92,22 @@ def _as_dict(value: Any) -> dict:
 # the one read function
 # ---------------------------------------------------------------------------
 
-def load_slate_inputs(db, version: Any, season: int, week: int) -> dict:
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _started(kickoff: Any, now: datetime) -> bool:
+    if kickoff is None:
+        return False
+    if isinstance(kickoff, datetime):
+        k = kickoff if kickoff.tzinfo else kickoff.replace(tzinfo=timezone.utc)
+        return k <= now
+    return False   # a bare gameday (date) is not precise enough to call a game started
+
+
+def load_slate_inputs(db, version: Any, season: int, week: int, now: Optional[datetime] = None) -> dict:
     """Every DB read the slate needs, as plain data, in one short session (the caller closes it afterwards)."""
+    now = now or _utcnow()
     games = []
     for r in db.execute(_GAMES_SQL, {"season": int(season), "week": int(week)}).fetchall():
         final = r.home_score is not None and r.away_score is not None
@@ -101,6 +119,7 @@ def load_slate_inputs(db, version: Any, season: int, week: int) -> dict:
             "home_score": int(r.home_score) if final else None,
             "away_score": int(r.away_score) if final else None,
             "final": final,
+            "started": (not final) and _started(r.kickoff_utc, now),
         })
     official = {}
     for r in db.execute(_OFFICIAL_SQL, {"v": int(version.id), "season": int(season), "week": int(week)}).fetchall():
@@ -134,7 +153,8 @@ def _pick_source(game: Mapping, inputs: Mapping, preview: Optional[Mapping]) -> 
         return SOURCE_OFFICIAL
     if game["final"] and game["game_id"] in inputs["replay"]:
         return SOURCE_REPLAYED
-    if not game["final"] and preview is not None and _finite_prob(preview.get("p_home")) is not None:
+    if (not game["final"] and not game.get("started") and preview is not None
+            and _finite_prob(preview.get("p_home")) is not None):
         return SOURCE_PREVIEW
     return None
 
@@ -188,7 +208,9 @@ def edge_fields(p_home: Optional[float], market_home: Optional[float]) -> dict:
 def _result(game: Mapping, source: Optional[str], pick_home: Optional[bool]) -> tuple[Optional[str], Optional[str]]:
     """(result, result_text). Previews are never graded; a final game without any number is explained, not graded."""
     if source is None:
-        return (None, NO_PREDICTION_TEXT) if game["final"] else (None, None)
+        if game["final"]:
+            return None, NO_PREDICTION_TEXT
+        return (None, STARTED_TEXT) if game.get("started") else (None, None)
     if source == SOURCE_PREVIEW or not game["final"]:
         return "none", None
     if game["home_score"] == game["away_score"]:
@@ -251,4 +273,5 @@ def build_slate(inputs: Mapping, preview_map: Optional[Mapping], *, disclosure: 
 
 def needs_preview(inputs: Mapping) -> bool:
     """True when at least one game could still show a preview (unplayed and without an official row)."""
-    return any(not g["final"] and g["game_id"] not in inputs["official"] for g in inputs["games"])
+    return any(not g["final"] and not g.get("started") and g["game_id"] not in inputs["official"]
+               for g in inputs["games"])

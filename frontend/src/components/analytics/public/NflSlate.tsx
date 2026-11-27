@@ -183,7 +183,9 @@ function WinText({ row, focal }: { row: SlateRow; focal: boolean }) {
 
 const marketText = (row: SlateRow) =>
   row.market_pct != null ? pctText(row.market_pct) : <span className="ax-slate__muted">Market odds unavailable</span>;
-const whyText = (row: SlateRow) => row.why ?? 'Not enough input data for a reason.';
+// Replayed rows come from the backtest, which stores no inputs, so they have no reason line: show a dash.
+const whyText = (row: SlateRow) =>
+  row.why ?? (row.source === 'preview' || row.source === 'official' ? 'Not enough input data for a reason.' : '—');
 const rowName = (row: SlateRow): string => `${row.away_abbr ?? '?'} at ${row.home_abbr ?? '?'}`;
 
 function SlateTable({ data, teams }: { data: SlateResponse; teams: Map<string, TeamInfo> }) {

@@ -325,6 +325,8 @@ def test_slate_ttl_no_refit(lab_db, lab_client, monkeypatch):
         calls.append(1)
         return real(*a, **kw)
     monkeypatch.setattr(live, "fit_pipeline_for_week", counting)
+    # the synthetic 2024 week has no final scores; pin the clock before its kickoffs so the games count as unplayed
+    monkeypatch.setattr(nfl_slate, "_utcnow", lambda: datetime(2024, 1, 1, tzinfo=timezone.utc))
     first = lab_client.get(URL, params={"season": 2024, "week": 3})
     assert first.status_code == 200 and len(first.json()["rows"]) == 2
     n = len(calls)
@@ -411,3 +413,19 @@ def test_record_strip_counts_official_only(lab_db, lab_client, monkeypatch):
     rec = lab_client.get(URL, params={"season": 2026, "week": 7}).json()["record"]
     assert rec["live"] == {"won": 1, "lost": 0, "n": 1, "accuracy_pct": 100.0, "provisional": True, "empty": False}
     assert rec["backtest"]["n"] == 0 or rec["backtest"]["window"] == "2023-2025"
+
+
+def test_started_game_without_final_shows_no_preview():
+    """Past kickoff, no final score stored yet, no official row: no 'computed now' number, and the row says why."""
+    g = dict(game("G9"), started=True)
+    rows = assemble_rows(inputs([g]), {"G9": {"p_home": 0.6, "why_parts": ["KC Elo edge +50"]}})
+    r = rows[0]
+    assert r["source"] is None and r["win_pct"] is None and r["result_text"] == nfl_slate.STARTED_TEXT
+    assert nfl_slate.needs_preview(inputs([g])) is False
+
+
+def test_started_flag_from_kickoff_and_clock():
+    now = datetime(2026, 11, 29, 19, 0, tzinfo=timezone.utc)
+    assert nfl_slate._started(KICK, now) is True
+    assert nfl_slate._started(KICK, datetime(2026, 11, 29, 17, 0, tzinfo=timezone.utc)) is False
+    assert nfl_slate._started(None, now) is False
