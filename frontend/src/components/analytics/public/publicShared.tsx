@@ -27,3 +27,21 @@ export function Side({ abbr, info, size }: { abbr: string | null; info: TeamDisp
     </span>
   );
 }
+
+/**
+ * The page owns `section`; a view that rewrites its own keys must carry it over, or the page puts it
+ * back and the two effects replace the URL in a loop (Safari throws after 100 replaceState calls).
+ */
+export function withSection(want: Record<string, string>, params: URLSearchParams): Record<string, string> {
+  const section = params.get('section');
+  return section ? { ...want, section } : want;
+}
+
+/** Order-insensitive comparison, so a key written by another effect at a different position still matches. */
+export function sameParams(want: Record<string, string>, params: URLSearchParams): boolean {
+  const a = new URLSearchParams(want);
+  const b = new URLSearchParams(params);
+  a.sort();
+  b.sort();
+  return a.toString() === b.toString();
+}

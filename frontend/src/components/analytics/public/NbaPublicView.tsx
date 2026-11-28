@@ -7,7 +7,7 @@ import { useNbaGameLookup, useNbaSeasons, useNbaSlate } from '../../../hooks/use
 import { GameModelsPanel } from '../../game/GameModelsPanel';
 import { PageSkeleton } from '../../PageSkeleton';
 import { TeamLogo } from '../../TeamLogo';
-import { Side, toTeam } from './publicShared';
+import { Side, toTeam, sameParams, withSection } from './publicShared';
 
 const SPORT = 'nba' as const;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -125,18 +125,18 @@ export function NbaPublicView() {
     const want: Record<string, string> = { sport: SPORT, season: String(seasonRow.season), date };
     const game = gameP ?? selected?.espn_id;
     if (game) want.game = game;
-    // Compare canonical strings: URLSearchParams.size is missing before Safari 17.
-    const same = new URLSearchParams(want).toString() === params.toString();
-    if (!same) setParams(want, { replace: true });
+    // Keep the page's section key; compare without caring about order (and without .size, missing before Safari 17).
+    const next = withSection(want, params);
+    if (!sameParams(next, params)) setParams(next, { replace: true });
   }, [date, loaded, seasonRow, selected, gameP, params, setParams]);
 
-  const goTo = (season: number, d: string) => setParams({ sport: SPORT, season: String(season), date: d });
+  const goTo = (season: number, d: string) => setParams(withSection({ sport: SPORT, season: String(season), date: d }, params));
   const browseCurrent = () => {
     if (current) goTo(current.season, current.date);
   };
   const chooseGame = (g: NbaSlateGame) => {
     if (!date || !seasonRow) return;
-    setParams({ sport: SPORT, season: String(seasonRow.season), date, game: g.espn_id });
+    setParams(withSection({ sport: SPORT, season: String(seasonRow.season), date, game: g.espn_id }, params));
   };
   const pickSeason = (season: number) => {
     const row = seasons?.seasons.find((s) => s.season === season);

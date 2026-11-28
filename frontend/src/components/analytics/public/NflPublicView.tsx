@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Side, toTeam } from './publicShared';
+import { Side, toTeam, sameParams, withSection } from './publicShared';
 import type { ScheduleGame, ScheduleSeason, ScheduleWeeks, TeamInfo } from '../../../api/nflAnalytics';
 import { SlateBody, SlateHeader } from './NflSlate';
 import { GameModelsPanel } from '../../game/GameModelsPanel';
@@ -204,15 +204,15 @@ export function NflPublicView() {
     const want: Record<string, string> = { season: String(sel.season), week: String(sel.week) };
     const game = gameP ?? selected?.espn_id;
     if (game) want.game = game;
-    // Compare canonical strings: URLSearchParams.size is missing before Safari 17.
-    const same = new URLSearchParams(want).toString() === params.toString();
-    if (!same) setParams(want, { replace: true });
+    // Keep the page's section key; compare without caring about order (and without .size, missing before Safari 17).
+    const next = withSection(want, params);
+    if (!sameParams(next, params)) setParams(next, { replace: true });
   }, [sel, loaded, selected, gameP, params, setParams]);
 
-  const goTo = (s: Slot) => setParams({ season: String(s.season), week: String(s.week) });
+  const goTo = (s: Slot) => setParams(withSection({ season: String(s.season), week: String(s.week) }, params));
   const chooseGame = (g: ScheduleGame) => {
     if (!sel || !g.espn_id) return;
-    setParams({ season: String(sel.season), week: String(sel.week), game: g.espn_id });
+    setParams(withSection({ season: String(sel.season), week: String(sel.week), game: g.espn_id }, params));
   };
 
   let body;
