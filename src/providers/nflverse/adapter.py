@@ -32,9 +32,10 @@ from src.nflverse import parse
 from src.providers.base import AnalyticsBatch, ProviderTransientError
 
 ALLOWED_HOSTS = frozenset({"github.com", "api.github.com", "release-assets.githubusercontent.com"})
-RELEASE_TAGS = frozenset({"pbp", "stats_player", "nextgen_stats", "ftn_charting", "players", "schedules"})
-DATASETS = frozenset({"pbp", "stats", "ftn", "ngs", "ref", "check"})
-_SEASONAL = frozenset({"pbp", "stats", "ftn"})
+RELEASE_TAGS = frozenset({"pbp", "stats_player", "nextgen_stats", "ftn_charting", "players", "schedules",
+                          "pbp_participation"})
+DATASETS = frozenset({"pbp", "stats", "ftn", "participation", "ngs", "ref", "check"})
+_SEASONAL = frozenset({"pbp", "stats", "ftn", "participation"})
 MAX_REDIRECTS = 2
 _API = "https://api.github.com/repos/nflverse/nflverse-data/releases/tags/{tag}"
 _DOWNLOAD = "https://github.com/nflverse/nflverse-data/releases/download/{tag}/{asset}"
@@ -69,6 +70,8 @@ def _season_assets(dataset: str, season: int) -> list:
         return [("pbp", f"play_by_play_{season}.csv.gz", "pbp")]
     if dataset == "stats":
         return [("stats_player", f"stats_player_{k}_{season}.csv.gz", k) for k in ("week", "reg", "post")]
+    if dataset == "participation":
+        return [("pbp_participation", f"pbp_participation_{season}.csv", "participation")]
     return [("ftn_charting", f"ftn_charting_{season}.csv", "ftn")]
 
 
@@ -274,6 +277,7 @@ def _to_gzip(asset: str, data: bytes) -> bytes:
 
 _WANTED = {
     "pbp": C.PBP_COLUMNS, "ftn": C.FTN_COLUMNS, "players": C.PLAYERS_COLUMNS, "games": C.GAMES_COLUMNS,
+    "participation": C.PARTICIPATION_COLUMNS,
 }
 
 
@@ -283,6 +287,8 @@ def _parsed_stream(dataset: str, kind: str, path):
         yield from parse.parse_pbp(parse.stream_rows(path, _WANTED["pbp"]))
     elif dataset == "ftn":
         yield from parse.parse_ftn(parse.stream_rows(path, _WANTED["ftn"]))
+    elif dataset == "participation":
+        yield from parse.parse_participation(parse.stream_rows(path, _WANTED["participation"]))
     elif dataset == "stats":
         mode = "week" if kind == "week" else "season"
         for raw in parse.stream_rows(path, parse.stats_wanted(mode)):
@@ -348,9 +354,12 @@ def _classify(tag: str, name: str):
         ("pbp", r"play_by_play_(\d{4})\.csv\.gz", "pbp"),
         ("stats_player", r"stats_player_(?:week|reg|post)_(\d{4})\.csv\.gz", "stats"),
         ("ftn_charting", r"ftn_charting_(\d{4})\.csv", "ftn"),
+        ("pbp_participation", r"pbp_participation_(\d{4})\.csv", "participation"),
     )
     for want_tag, rx, dataset in patterns:
         m = re.fullmatch(rx, name)
+        if dataset == "participation" and not settings.nflverse_participation_enabled:
+            continue  # owner-gated: invisible to the daily check unless explicitly enabled
         if tag == want_tag and m and int(m.group(1)) >= first:
             return dataset, f"{dataset}:{m.group(1)}"
     if tag == "nextgen_stats" and re.fullmatch(r"ngs_(passing|receiving|rushing)\.csv\.gz", name):
@@ -399,6 +408,11 @@ class NflverseAdapter:
                     raise ValueError(f"nflverse asset has no digest or size to verify: {asset}")
                 if listed_updated:
                     updated.append(str(listed_updated))
+                if digest and key and archive_path(dataset, partition, key).is_file():
+                    # listed sha256 names an archive written earlier from verified bytes: reuse it
+                    files.append({"kind": kind, "digest": key, "key": key})
+                    size += listed_size
+                    continue
                 data = await _download(client, tag, asset, digest, request_context,
                                        expected_size=listed_size)
                 file_digest = hashlib.sha256(data).hexdigest()  # verified bytes name the archive

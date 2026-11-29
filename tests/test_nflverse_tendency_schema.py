@@ -28,14 +28,17 @@ TEAM_COUNTERS = (
 
 
 def test_column_tuples():
-    assert len(COL.PBP_COLUMNS) == 53
-    assert COL.PBP_COLUMNS[-7:] == NEW_PBP
+    assert len(COL.PBP_COLUMNS) == 57
+    assert COL.PBP_COLUMNS[-11:-4] == NEW_PBP
+    assert COL.PBP_COLUMNS[-4:] == ("pass_location", "pass_length", "run_location", "run_gap")
+    assert len(COL.FTN_COLUMNS) == 13
+    assert COL.FTN_COLUMNS[-3:] == ("starting_hash", "n_defense_box", "qb_location")
     assert COL.STATS_COLUMNS[-4:] == NEW_STATS
 
 
 def test_parse_pbp_new_columns_typed():
     rows = list(parse_pbp(stream_rows(FIX / "pbp_2025_excerpt.csv.gz", COL.PBP_COLUMNS)))
-    assert rows and all(len(r) >= 53 and set(NEW_PBP) <= set(r) for r in rows)
+    assert rows and all(len(r) >= 57 and set(NEW_PBP) <= set(r) for r in rows)
     for r in rows:
         for c in ("shotgun", "no_huddle", "fixed_drive", "third_down_converted",
                   "third_down_failed"):

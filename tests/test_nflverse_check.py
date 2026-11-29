@@ -15,7 +15,7 @@ from tests._pgdb import file_engine, session_factory
 from tests.nflverse_fixture_provider import install_nflverse_fixtures
 
 T0 = datetime(2026, 11, 10, 12, 0, 0)
-STATE = {"version": {}}
+STATE = {"version": {}, "p2026": False}
 
 
 def _dig(name):
@@ -31,6 +31,9 @@ def _listing(tag):
         names = [f"stats_player_{k}_{y}.csv.gz" for y in range(2016, 2026) for k in ("week", "reg", "post")]
     elif tag == "ftn_charting":
         names = [f"ftn_charting_{y}.csv" for y in range(2019, 2026)]
+    elif tag == "pbp_participation":
+        names = [f"pbp_participation_{y}.csv" for y in range(2016, 2026)] + (
+            [f"pbp_participation_2026.csv"] if STATE.get("p2026") else [])
     elif tag == "nextgen_stats":
         names = [f"ngs_{k}.csv.gz" for k in ("passing", "receiving", "rushing")]
     elif tag == "players":
@@ -43,6 +46,7 @@ def _listing(tag):
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     STATE["version"] = {}
+    STATE["p2026"] = False
     install_nflverse_fixtures(monkeypatch, tmp_path / "data")
 
     async def fake_list(client, tag, request_context):
@@ -295,3 +299,45 @@ def test_unapplied_digest_keeps_first_seen_time_and_turns_stale(env):
         a = db.get(NflverseAsset, ("pbp", "2024"))
         assert a.upstream_seen_at == t1 and a.upstream_sha256 != a.sha256
         assert dataset_status(db, "pbp", "2024", T0 + timedelta(days=4)) == "stale"
+
+
+def _participation_rows(factory):
+    with factory() as db:
+        return db.scalars(select(NflverseAsset).where(NflverseAsset.dataset == "participation")).all()
+
+
+def test_default_settings_check_enqueues_zero_participation_jobs(env, monkeypatch):
+    assert settings.nflverse_participation_enabled is False
+    # even a listing that carries participation rows is ignored by the job layer
+    rows = [{"partition": f"participation:{y}", "asset": f"pbp_participation_{y}.csv",
+             "digest": _dig(str(y)), "size": 1, "updated_at": "2026-01-01T00:00:00Z"} for y in (2024, 2025)]
+    assert nfl_jobs.upstream_digests(rows) == {} and nfl_jobs.import_gaps(rows) == {}
+    run_check(env)
+    assert not [p for p, _ in queued(env) if p.startswith("participation:")]
+    with env() as db:
+        assert not [j for j in db.scalars(select(ProviderJob)) if j.job_type == "nflverse_participation"]
+    assert _participation_rows(env) == []
+
+
+def test_wanted_partitions_order_with_flag(env, monkeypatch):
+    monkeypatch.setattr(settings, "nflverse_participation_enabled", True)
+    run_check(env)
+    parts = [p for p, _ in queued(env)]
+    assert parts[:6] == ["ref:all", "pbp:2025", "ftn:2025", "stats:2025", "participation:2025", "ngs:all"]
+    assert parts.index("stats:2024") + 1 == parts.index("participation:2024")
+    assert "participation:2016" in parts and "participation:2022" in parts
+
+
+def test_unpublished_2026_silent(env, monkeypatch):
+    monkeypatch.setattr(settings, "nflverse_participation_enabled", True)
+    run_check(env)
+    assert "participation:2026" not in [p for p, _ in queued(env)]
+    assert all(a.partition != "2026" for a in _participation_rows(env))
+    rows = [{"partition": "pbp:2026", "asset": "play_by_play_2026.csv.gz", "digest": _dig("x"), "size": 1,
+             "updated_at": "2026-01-01T00:00:00Z"}]
+    assert not any(p.startswith("participation:") for p in nfl_jobs.import_gaps(rows))
+    STATE["p2026"] = True
+    with_listing = rows + [{"partition": "participation:2026", "asset": "pbp_participation_2026.csv",
+                            "digest": _dig("y"), "size": 1, "updated_at": "2026-01-01T00:00:00Z"}]
+    wanted = nfl_jobs.wanted_partitions(nfl_jobs.upstream_digests(with_listing))
+    assert wanted == ["pbp:2026", "participation:2026"]

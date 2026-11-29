@@ -129,7 +129,7 @@ PBP25 = FIX / "pbp_2025_excerpt.csv.gz"
 
 def test_stream_rows_keys_and_nulls():
     rows = list(stream_rows(PBP25, COL.PBP_COLUMNS))
-    assert rows and len(COL.PBP_COLUMNS) == 53
+    assert rows and len(COL.PBP_COLUMNS) == 57
     assert set(rows[0]) == set(COL.PBP_COLUMNS)
     assert all(v != "NA" and v != "" for r in rows for v in r.values())
     assert any(v is None for r in rows for v in r.values())

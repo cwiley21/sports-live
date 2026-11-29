@@ -22,6 +22,7 @@ from src.models import (
     NflverseStage,
     ProviderJob,
 )
+from src.models import NflverseParticipation, NflverseTeamGame  # noqa: E402
 from src.nflverse import jobs as nfl_jobs
 from tests._pgdb import file_engine, session_factory
 from tests.nflverse_fixture_provider import install_nflverse_fixtures
@@ -371,3 +372,34 @@ def test_ngs_fingerprint_sees_sample_size_corrections(env):
         db.flush()
         assert nfl_jobs.changed_seasons(before, nfl_jobs.ngs_fingerprint(db)) == {row.season}
         db.rollback()
+
+
+def test_participation_handler_refuses_when_disabled(env):
+    assert "nflverse_participation" in [h.job_type for h in nfl_jobs.HANDLERS]
+    enqueue(env, "nflverse_participation", "participation:2025")
+    drain(env)
+    with env() as db:
+        job = db.scalars(select(ProviderJob).where(ProviderJob.job_type == "nflverse_participation")).one()
+        assert job.status != "succeeded"
+        assert "participation disabled" in (job.last_error or "")
+        assert db.scalar(select(func.count()).select_from(NflverseParticipation)) == 0
+        assert db.get(NflverseAsset, ("participation", "2025")) is None
+
+
+def test_participation_job_imports_only_when_enabled(env, monkeypatch):
+    monkeypatch.setattr(settings, "nflverse_participation_enabled", True)
+    import_base(env)
+    team_before = [db_count(env, NflverseTeamGame)]
+    enqueue(env, "nflverse_participation", "participation:2025")
+    drain(env)
+    assert db_count(env, NflverseParticipation) > 0
+    assert [db_count(env, NflverseTeamGame)] == team_before
+    with env() as db:
+        assert db.get(NflverseAsset, ("participation", "2025")).state == "active"
+        mirrors = [j.partition_key for j in db.scalars(select(ProviderJob)) if j.job_type == "nflverse_mirror"]
+    assert len(mirrors) == len(set(mirrors))
+
+
+def db_count(factory, model):
+    with factory() as db:
+        return db.scalar(select(func.count()).select_from(model))

@@ -1,0 +1,99 @@
+/* Viz engine surface styles. The FIELD is color-accurate turf and looks the same in light and dark
+   themes (owner decision 2026-11-28, supersedes the Midnight Arena field style). Field colors come
+   only from the --viz-* tokens below, which are scoped to .viz-field and never change with the theme.
+   Things outside the SVG (cards, metrics, legend text, badges) keep the App.css theme tokens.
+   Text sizes use --viz-label-size (set by FootballField from the viewBox width,
+   see core/text.ts) so labels render >= 11 CSS px at 360 px width. */
+.viz-field {
+  --viz-turf: #2f6b2f;
+  --viz-endzone: #245424;
+  --viz-line: #f5f5f0;
+  --viz-los: #4fc3f7;
+  --viz-text: #f5f5f0;
+  --viz-text-halo: #0b1020;
+  --viz-ink: #0b1020;
+  --viz-white: #ffffff;
+  --viz-gold: #ffd54f;
+  --viz-alert: #ffab9f;
+}
+.viz-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.viz-surface {
+  pointer-events: none;
+}
+.viz-field-bg {
+  fill: var(--viz-turf);
+}
+.viz-endzone {
+  fill: var(--viz-endzone);
+}
+.viz-sideline {
+  fill: none;
+  stroke: var(--viz-line);
+  stroke-width: 1.5;
+}
+.viz-yard-line {
+  stroke: var(--viz-line);
+  stroke-width: 1;
+}
+.viz-goal-line {
+  stroke: var(--viz-line);
+  stroke-width: 2;
+}
+.viz-hash {
+  stroke: var(--viz-line);
+  stroke-width: 1;
+}
+.viz-yard-number {
+  fill: var(--viz-text);
+  font-size: var(--viz-label-size, 17px);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+/* Line of scrimmage: a distinct broadcast blue, heavier than the white yard lines. */
+.viz-los {
+  stroke: var(--viz-los);
+  stroke-width: 3;
+}
+
+/* Primitives. Strokes are non-scaling so they stay in CSS pixels. */
+.viz-decorative { pointer-events: none; }
+.viz-interactive { pointer-events: auto; }
+.viz-selectable { cursor: pointer; }
+.viz-selectable:focus-visible { outline: 2px solid var(--viz-white); outline-offset: 2px; }
+/* On turf: primary = gold highlight, secondary = white (offense, arrows), muted = ink (defense), alert = light red. */
+.viz-tone-primary { --viz-tone: var(--viz-gold); --viz-halo: var(--viz-ink); }
+.viz-tone-secondary { --viz-tone: var(--viz-white); --viz-halo: var(--viz-ink); }
+.viz-tone-muted { --viz-tone: var(--viz-ink); --viz-halo: var(--viz-white); }
+.viz-tone-alert { --viz-tone: var(--viz-alert); --viz-halo: var(--viz-ink); }
+.viz-marker-circle { fill: var(--viz-tone); stroke: var(--viz-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.viz-marker-dot { fill: var(--viz-tone); stroke: var(--viz-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.viz-marker-cross line { stroke: var(--viz-tone); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.viz-marker-cross line.viz-marker-halo { stroke: var(--viz-halo); stroke-width: 5.5; }
+.viz-marker-label { fill: var(--viz-text); stroke: var(--viz-text-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: var(--viz-label-size, 17px); text-anchor: middle; }
+.viz-arrow-line, .viz-path-line { fill: none; stroke: var(--viz-tone); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.viz-arrowhead path { fill: var(--viz-tone); }
+.viz-dashed { stroke-dasharray: 6 4; }
+.viz-polygon { fill: var(--viz-tone); fill-opacity: 0.18; stroke: var(--viz-tone); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.viz-annotation { fill: var(--viz-text); stroke: var(--viz-text-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: var(--viz-label-size, 17px); text-anchor: middle; pointer-events: none; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; }
+.viz-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+/* Swatches sit on a turf chip so the marker colors read the same as on the field. */
+.viz-legend-swatch { width: 16px; height: 16px; background: var(--viz-turf); border-radius: 3px; flex: none; }
+.viz-badge { border: 1px solid var(--border-light); border-radius: 4px; padding: 0 6px; color: var(--text-primary); background: var(--bg-surface); font-size: 11px; }
+.viz-ring { fill: none; stroke: var(--viz-tone); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* Comparison layout: fixed 312px panels, never shrunk below 696px side by side. No overflow rules. */
+.viz-comparison { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+.viz-comparison-panel { min-width: 0; width: 312px; max-width: 100%; }
+.viz-comparison-title { margin: 0 0 var(--space-xs); font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.viz-comparison-caption { margin: var(--space-xs) 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+.viz-comparison-svg { width: 312px; max-width: 100%; height: auto; }
+.viz-comparison .viz-legend { font-size: var(--fs-sm); }
+@media (min-width: 696px) {
+  .viz-comparison { flex-direction: row; gap: var(--space-lg); }
+}

@@ -22,6 +22,7 @@ from src.models import (
     NflverseFtnPlay,
     NflverseGame,
     NflverseNgs,
+    NflverseParticipation,
     NflversePlay,
     NflversePlayer,
     NflversePlayerStat,
@@ -131,11 +132,12 @@ def read_stage(db: Session, dataset: str, partition: str, generation: int) -> It
 _TARGETS = {
     "pbp": [(NflversePlay, None, None)],
     "ftn": [(NflverseFtnPlay, None, None)],
+    "participation": [(NflverseParticipation, None, None)],
     "stats": [(NflversePlayerStat, None, None)],
     "ngs": [(NflverseNgs, None, None)],
     "ref": [(NflversePlayer, "_file", "players"), (NflverseGame, "_file", "games")],
 }
-_SEASON_SCOPED = frozenset({"pbp", "ftn", "stats"})
+_SEASON_SCOPED = frozenset({"pbp", "ftn", "stats", "participation"})
 
 
 def _model_for(dataset: str, row: dict):

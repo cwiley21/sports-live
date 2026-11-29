@@ -1,0 +1,16 @@
+/* Dev playground only. Never imported by production code. */
+.viz-pg { padding: var(--space-md, 16px); display: flex; flex-direction: column; gap: var(--space-lg, 24px); }
+.viz-pg-controls { display: flex; flex-wrap: wrap; gap: var(--space-md, 16px); align-items: center; }
+.viz-pg-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 0; padding: 0; margin: 0; }
+.viz-pg-group legend { font-weight: 700; margin-right: 8px; float: left; }
+.viz-pg-btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
+.viz-pg-btn[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+.viz-pg-frame { max-width: 100%; overflow-x: auto; }
+.viz-pg-section { border-top: 1px solid var(--border, #888); padding-top: var(--space-md, 16px); }
+.viz-pg-section h2 { margin: 0 0 8px; font-size: var(--fs-md, 16px); }
+.viz-pg-empty { margin: 8px 0; }
+.viz-pg-hide-zone [data-layer="zone"],
+.viz-pg-hide-path [data-layer="path"],
+.viz-pg-hide-vector [data-layer="vector"],
+.viz-pg-hide-marker [data-layer="marker"],
+.viz-pg-hide-annotation [data-layer="annotation"] { display: none; }

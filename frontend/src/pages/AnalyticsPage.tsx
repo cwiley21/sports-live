@@ -10,6 +10,8 @@ import { AxSkeleton } from '../components/analytics/AxStates';
 import { AxSectionTabs, panelId, tabId } from '../components/analytics/AxSectionTabs';
 import { NbaLeagueView } from '../components/analytics/league/NbaLeagueView';
 import { NflLeagueView } from '../components/analytics/league/NflLeagueView';
+import { MatchupView } from '../components/analytics/matchup/MatchupView';
+import { MATCHUP_KEYS } from '../components/analytics/matchup/matchupParams';
 import { LabTab } from '../components/lab/LabTab';
 import { useLabAllowed } from '../hooks/useLab';
 import { useAppStore } from '../store/appStore';
@@ -19,19 +21,19 @@ type PublicSport = 'nfl' | 'nba';
 /** Anything other than 'nba' (including a missing parameter) is NFL, so old links keep working. */
 const parseSport = (v: string | null): PublicSport => (v === 'nba' ? 'nba' : 'nfl');
 
-type Section = 'league' | 'slate' | 'games';
+type Section = 'league' | 'slate' | 'games' | 'matchup';
 
 /**
- * Whitelist parser. NFL: league | slate (default slate). NBA: league | games (default league), except
+ * Whitelist parser. NFL: league | slate | matchup (default slate). NBA: league | games (default league), except
  * that a legacy NBA link carrying season, date or game keeps opening Games.
  */
-const parseSection = (sport: PublicSport, p: URLSearchParams): Section => {
+export const parseSection = (sport: PublicSport, p: URLSearchParams): Section => {
   const v = p.get('section');
   if (sport === 'nba') {
     if (v === 'league' || v === 'games') return v;
     return p.has('season') || p.has('date') || p.has('game') ? 'games' : 'league';
   }
-  return v === 'league' || v === 'slate' ? v : 'slate';
+  return v === 'league' || v === 'slate' || v === 'matchup' ? v : 'slate';
 };
 
 /** NFL league window: season (default) or last5. Unknown values fall back to season. */
@@ -105,6 +107,7 @@ export function AnalyticsPage() {
       (p) => {
         const out = new URLSearchParams(p);
         out.set('section', next);
+        if (next !== 'matchup') MATCHUP_KEYS.forEach((k) => out.delete(k));
         if (next === 'league' && sport === 'nfl' && out.get('window') === 'season') out.delete('window');
         return out;
       },
@@ -133,6 +136,7 @@ export function AnalyticsPage() {
       : [
           { id: 'league' as Section, label: 'League' },
           { id: 'slate' as Section, label: 'Model slate' },
+          { id: 'matchup' as Section, label: 'Matchups' },
         ];
   const idPrefix = `analytics-${sport}`;
   const publicSearch = sport === 'nba' ? '?sport=nba' : '';
@@ -191,6 +195,8 @@ export function AnalyticsPage() {
               )
             ) : sport === 'nba' ? (
               <NbaPublicView />
+            ) : section === 'matchup' ? (
+              <MatchupView />
             ) : (
               <NflPublicView />
             )}

@@ -2213,8 +2213,10 @@ app.include_router(sportradar_router)
 from src.api.nfl_pins import router as nfl_pins_router  # noqa: E402
 from src.api.nfl_players import router as nfl_players_router  # noqa: E402
 from src.api.nfl_teams import router as nfl_teams_router  # noqa: E402
+from src.api.nfl_spatial import router as nfl_spatial_router  # noqa: E402
 app.include_router(nfl_players_router)
 app.include_router(nfl_teams_router)
+app.include_router(nfl_spatial_router)
 app.include_router(nfl_pins_router)
 # --- Phase 14: NBA analytics (read-only router under /analytics/nba) ---
 from src.api.nba_analytics import router as nba_analytics_router  # noqa: E402

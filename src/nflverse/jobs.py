@@ -1,6 +1,6 @@
 """nflverse dataset job handlers (Phase 11 job engine, plan 12-13).
 
-One handler class per dataset (pbp, stats, ngs, ftn, ref) plus the per-season mirror handler.
+One handler class per dataset (pbp, stats, ngs, ftn, participation, ref) plus the per-season mirror handler.
 fetch() talks to the provider (no session open); apply() only stages rows or, on the done unit,
 swaps them into the live tables inside the runner's transaction. Nothing here commits.
 
@@ -155,6 +155,30 @@ class FtnHandler(SeasonHandler):
     job_type, dataset = "nflverse_ftn", "ftn"
 
 
+class ParticipationHandler(SeasonHandler):
+    """Participation (route, pressure, coverage). Off unless nflverse_participation_enabled is set:
+    a hand-queued job is refused, so the dataset cannot be imported without explicit approval.
+    It feeds no rollup yet, so nothing is rebuilt and no mirror job is queued."""
+
+    job_type, dataset = "nflverse_participation", "participation"
+
+    @staticmethod
+    def _require_enabled() -> None:
+        if not settings.nflverse_participation_enabled:
+            raise ValueError("participation disabled")
+
+    async def fetch(self, ctx: JobContext) -> Optional[FetchedUnit]:
+        self._require_enabled()
+        return await super().fetch(ctx)
+
+    def apply(self, ctx: JobContext, db: Session, unit: FetchedUnit) -> None:
+        self._require_enabled()
+        super().apply(ctx, db, unit)
+
+    def post_process(self, ctx, db, partition, before) -> None:
+        return None
+
+
 class NgsHandler(NflverseDatasetHandler):
     job_type, dataset = "nflverse_ngs", "ngs"
 
@@ -230,14 +254,23 @@ def upstream_digests(rows) -> dict:
     no digest), the same value the adapter's first unit puts in the cursor."""
     out = {}
     for partition, keys in _listed_keys(rows).items():
+        if _gated(partition):
+            continue
         if _gap(partition, keys) is None:
             out[partition] = combined_digest(keys.values())
     return out
 
 
+def _gated(partition: str) -> bool:
+    """Participation partitions are invisible to the check while the setting is off."""
+    return partition.startswith("participation:") and not settings.nflverse_participation_enabled
+
+
 def _listed_keys(rows) -> dict:
     grouped: dict = {}
     for row in rows:
+        if _gated(row["partition"]):
+            continue
         grouped.setdefault(row["partition"], {})[row["asset"]] = change_key(
             row["asset"], row.get("digest"), row.get("size"), row.get("updated_at"))
     return grouped
@@ -271,10 +304,11 @@ def wanted_partitions(upstream: dict) -> list:
     order = ["ref:all"]
     for season in range(current, first - 1, -1):
         if season == current:
-            order += [f"pbp:{season}", f"ftn:{season}", f"stats:{season}", "ngs:all"]
+            order += [f"pbp:{season}", f"ftn:{season}", f"stats:{season}", f"participation:{season}", "ngs:all"]
         else:
-            order += [f"pbp:{season}", f"ftn:{season}", f"stats:{season}"]
-    return [p for p in order if p in upstream and not (p.startswith("ftn:") and int(p[4:]) < FIRST_FTN_SEASON)]
+            order += [f"pbp:{season}", f"ftn:{season}", f"stats:{season}", f"participation:{season}"]
+    return [p for p in order if p in upstream and not (p.startswith("ftn:") and int(p[4:]) < FIRST_FTN_SEASON)
+            and not _gated(p)]
 
 
 def _revive_exhausted(db: Session, job_type: str, partition: str, digest: str, run_after, now) -> bool:
@@ -366,7 +400,7 @@ def enqueue_nflverse_check(session_factory, now=None) -> bool:
     return created
 
 
-HANDLERS = (PbpHandler, StatsHandler, NgsHandler, FtnHandler, RefHandler, NflverseMirrorHandler,
+HANDLERS = (PbpHandler, StatsHandler, NgsHandler, FtnHandler, ParticipationHandler, RefHandler, NflverseMirrorHandler,
             NflverseCheckHandler)
 
 

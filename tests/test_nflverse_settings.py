@@ -41,3 +41,10 @@ def test_size_caps(monkeypatch):
     s = _settings()
     assert s.nflverse_max_download_bytes == 100_000_000
     assert s.nflverse_max_decompressed_bytes == 800_000_000
+
+
+def test_participation_enabled_default_false_and_env(monkeypatch):
+    monkeypatch.delenv("NFLVERSE_PARTICIPATION_ENABLED", raising=False)
+    assert _settings().nflverse_participation_enabled is False
+    monkeypatch.setenv("NFLVERSE_PARTICIPATION_ENABLED", "true")
+    assert _settings().nflverse_participation_enabled is True

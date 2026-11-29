@@ -57,6 +57,11 @@ def test_play_columns_match_contract_and_ftn_is_separate():
     assert NflverseFtnPlay.__tablename__ != NflversePlay.__tablename__
     ftn_cols = {c.name for c in NflverseFtnPlay.__table__.columns}
     assert "play_type" not in ftn_cols and "epa" not in ftn_cols
+    assert {"starting_hash", "n_defense_box", "qb_location"} <= ftn_cols
+    from src.models import NflverseParticipation
+    part = NflverseParticipation.__table__
+    assert [c.name for c in part.primary_key.columns] == ["nflverse_game_id", "play_id"]
+    assert {"season", "route", "was_pressure", "defense_coverage_type"} <= set(part.c.keys())
 
 
 def test_duplicate_play_key_rejected(db):

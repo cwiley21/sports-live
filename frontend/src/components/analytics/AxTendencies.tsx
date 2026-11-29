@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TendenciesBlock, TendencyRow, WindowId } from '../../api/nflAnalytics';
 import { AxGroupTabs } from './AxGroupTabs';
 import { AxMetricTable } from './AxMetricTable';
@@ -32,6 +32,7 @@ interface Props {
   onSelect: (key: string, lockOnly?: boolean) => void;
   announce: (text: string) => void;
   window: WindowId;
+  renderPassRush?: (ctx: { side: 'offense' | 'defense'; onSide: (side: 'offense' | 'defense') => void }) => ReactNode;
 }
 
 export function AxTendencies(p: Props) {
@@ -78,7 +79,10 @@ export function AxTendencies(p: Props) {
     });
     return () => cancelAnimationFrame(frame);
   }, [side, grp, focusKey, available.length, activation]);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    if (!p.renderPassRush) return null;
+    return <div className="ax-pr">{p.renderPassRush({ side, onSide: (s) => p.onParams(token(s), p.grpParam) })}</div>;
+  }
   const change = (nextSide: string, nextGroup: string) => {
     pendingFocus.current = null;
     setFocusKey(null);
@@ -127,5 +131,7 @@ export function AxTendencies(p: Props) {
       <AxMetricTable {...tableProps} variant="team" groups={['offense', 'defense'].flatMap((s) =>
         GROUPS.map((g) => ({ id: `${s}-${g.id}`, title: `${sideLabel(s)} · ${g.long}`, rows: rows.filter((r) => r.side === s && r.group === g.id) })))} />
     </details>
+    {/* Intentional coupling: the pass-rush side toggle shares the tendency Side param, so both blocks stay on the same side (and the table announcement fires). */}
+    {p.renderPassRush ? <div className="ax-pr">{p.renderPassRush({ side, onSide: (s) => change(s, grp) })}</div> : null}
   </div>;
 }

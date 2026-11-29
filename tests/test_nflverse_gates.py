@@ -1,10 +1,13 @@
 """Phase 12 static gates (plan 12-23): FTN isolation, no pressure metric, credit text, pins shipped."""
+import ast
 import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FTN_RE = re.compile(r"NflverseFtnPlay|nflverse_ftn_plays|n_blitzers")
+# Participation is FTN-derived (was_pressure is CC BY-SA from 2023) so it gets the same fence. The word
+# boundary keeps the setting name nflverse_participation_enabled out of the match.
+FTN_RE = re.compile(r"NflverseFtnPlay|nflverse_ftn_plays|n_blitzers|NflverseParticipation|\bnflverse_participation\b")
 FTN_ALLOWED = {
     "src/models.py",
     "src/nflverse/load.py",
@@ -12,7 +15,16 @@ FTN_ALLOWED = {
     "src/nflverse/parse.py",
     "src/nflverse/columns.py",
     "src/nflverse/jobs.py",
+    # Phase 22: aggregate-only consumer (rusher-count buckets); no FTN row or field leaves it (D-09).
+    # Exempt from the name scan only: test_spatial_queries_ftn_statements_are_aggregates checks the property.
+    "src/analytics/nfl/spatial_queries.py",
 }
+AGGREGATE_ONLY = {"src/analytics/nfl/spatial_queries.py"}
+SPATIAL = ROOT / "src/analytics/nfl/spatial_queries.py"
+# The only FTN / participation columns a SELECT list in spatial_queries may name, and why.
+FTN_SELECT_ALLOWED = {"f.n_pass_rushers", "pa.was_pressure", "pa.route"}
+_GUARDED_TABLES = ("nflverse_ftn_plays", "nflverse_participation")
+_AGG = re.compile(r"^\s*(COALESCE\(\s*)?(COUNT|SUM|MAX|MIN|AVG)\(", re.I)
 
 
 def _code_lines(path: Path):
@@ -33,7 +45,69 @@ def test_ftn_rows_confined_to_import_layer():
     assert offenders == []
     for sub in ("src/api", "src/analytics", "src/providers"):
         for path in (ROOT / sub).rglob("*.py"):
+            if path.relative_to(ROOT).as_posix() in AGGREGATE_ONLY:
+                continue
             assert not any(FTN_RE.search(line) for line in _code_lines(path)), path
+
+
+def _sql_statements(tree: ast.Module, consts: dict):
+    """Every string literal / f-string that starts a SELECT, with {names} resolved from module constants."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            text = node.value
+        elif isinstance(node, ast.JoinedStr):
+            text = "".join(v.value if isinstance(v, ast.Constant) else "{" + ast.unparse(v.value) + "}"
+                           for v in node.values)
+        else:
+            continue
+        if re.match(r"\s*SELECT\b", text):
+            yield re.sub(r"\{(\w+)\}", lambda m: consts.get(m.group(1), "{" + m.group(1) + "}"), text)
+
+
+def _split_top_level(select_list: str) -> list:
+    items, depth, cur = [], 0, ""
+    for ch in select_list:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            items.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return items + [cur]
+
+
+def test_spatial_queries_ftn_statements_are_aggregates():
+    """Targeted replacement for the whole-file exemption: every SQL statement in spatial_queries that
+    touches nflverse_ftn_plays / nflverse_participation (directly or through the _FROM join) is an
+    aggregate. A SELECT-list item is a COUNT/SUM/MAX aggregate, a literal, or a GROUP BY key; no raw
+    FTN/participation column or play/game id is selected, and only allow-listed columns are named."""
+    src = SPATIAL.read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    import importlib
+
+    mod = importlib.import_module("src.analytics.nfl.spatial_queries")
+    consts = {k: v for k, v in vars(mod).items() if isinstance(v, str)}  # _FROM, _BASE, _BUCKET_CASE...
+    checked = 0
+    for stmt in _sql_statements(tree, consts):
+        if not any(t in stmt for t in _GUARDED_TABLES):
+            continue
+        checked += 1
+        head = re.split(r"\s+FROM\s|\{_FROM\}|\{_BASE\}", stmt, maxsplit=1)[0]
+        select_list = re.sub(r"^\s*SELECT\s+", "", head, flags=re.I)
+        items = _split_top_level(select_list)
+        has_group = re.search(r"\bGROUP BY\b", stmt, re.I) is not None
+        named = set(re.findall(r"\b(?:f|pa)\.\w+", select_list))
+        assert named <= FTN_SELECT_ALLOWED, (stmt, named - FTN_SELECT_ALLOWED)
+        assert not re.search(r"\b(?:f|pa)\.(?:play_id|game_id|nflverse_game_id)\b", select_list), stmt
+        for item in items:
+            core = re.sub(r"\s+AS\s+\w+\s*$", "", item.strip(), flags=re.I)
+            if _AGG.match(core) or re.fullmatch(r"\d+", core):
+                continue
+            # a bare expression: only legal as a GROUP BY key (rusher-count bucket, route label)
+            assert has_group, f"non-aggregate SELECT item without GROUP BY: {core!r}"
+        if has_group:
+            assert re.search(r"\bCOUNT\(", stmt) and re.search(r"\bSUM\(", stmt), stmt
+    assert checked >= 3  # pass-rush grouping, participation existence check, routes
 
 
 def test_no_pressure_metric():

@@ -2,10 +2,15 @@
 
 Usage:
     python scripts/smoke_deployed.py --api https://<api host> --web https://<web host>
-        [--nfl-game ID] [--nba-game ID]
+        [--nfl-game ID] [--nba-game ID] [--nfl-team ESPN_TEAM_ID] [--nfl-qb ESPN_PLAYER_ID]
+        [--season 2025]
 
 Prints one PASS/FAIL/SKIP line per check and exits 1 if any check fails.
 No check spends Odds API credits.
+
+/dev/viz is deliberately not checked over HTTP: the SPA host rewrites every path to
+index.html, so a 200 proves nothing. Its absence from the bundle is proven by
+`npm run check:demo`.
 """
 from __future__ import annotations
 
@@ -57,7 +62,42 @@ def _json(resp: Response):
     return json.loads(resp.body.decode("utf-8"))
 
 
-def run_checks(api: str, web: str, nfl_game: str | None = None, nba_game: str | None = None) -> list[Result]:
+BUCKET_KEYS = ["3_or_fewer", "4", "5_plus", "not_charted"]
+
+
+def _pass_rush_problem(r: Response, subject_kind: str | None = None, subject_key: str | None = None):
+    """Return (data, problem); problem is None for a valid public pass-rush payload."""
+    if r.status != 200:
+        return None, f"status {r.status}"
+    data = _json(r)
+    if "set-cookie" in r.headers:
+        return data, "Set-Cookie present on a public endpoint"
+    if not r.headers.get("cache-control", "").startswith("public"):
+        return data, f"Cache-Control not public ({r.headers.get('cache-control')})"
+    buckets = data.get("buckets")
+    if not isinstance(buckets, list):
+        return data, "missing buckets"
+    keys = [b.get("key") for b in buckets]
+    if keys != BUCKET_KEYS:
+        return data, f"bucket keys {keys}"
+    if not isinstance((data.get("total") or {}).get("dropbacks"), int):
+        return data, "total.dropbacks not an int"
+    if subject_kind is not None:
+        subj = data.get("subject") or {}
+        if subj.get("kind") != subject_kind or subj.get("key") != subject_key:
+            return data, f"subject {subj}"
+    return data, None
+
+
+def run_checks(
+    api: str,
+    web: str,
+    nfl_game: str | None = None,
+    nba_game: str | None = None,
+    nfl_team: str | None = None,
+    nfl_qb: str | None = None,
+    season: int = 2025,
+) -> list[Result]:
     api, web = api.rstrip("/"), web.rstrip("/")
     results: list[Result] = []
 
@@ -131,7 +171,7 @@ def run_checks(api: str, web: str, nfl_game: str | None = None, nba_game: str | 
 
     results.append(_check("api /analytics/nfl/league public", league("nfl", 32)))
     results.append(_check("api /analytics/nba/league public", league("nba", 30)))
-    for path in ("/scores", "/analytics", "/analytics?section=league", "/leagues", "/leagues?sport=mlb&view=playoffs", "/picks", "/login"):
+    for path in ("/scores", "/analytics", "/analytics?section=league", "/analytics?section=matchup", "/leagues", "/leagues?sport=mlb&view=playoffs", "/picks", "/login"):
         results.append(_check(f"web {path}", spa(path)))
     for sport, gid in (("nfl", nfl_game), ("nba", nba_game)):
         if gid:
@@ -139,6 +179,39 @@ def run_checks(api: str, web: str, nfl_game: str | None = None, nba_game: str | 
         else:
             results.append(Result(f"web /games/{sport}/<id>", "SKIP", f"no --{sport}-game given"))
     results.append(_check("web security headers", security_headers))
+
+    def pass_rush(path, kind=None, key=None):
+        def fn():
+            data, problem = _pass_rush_problem(fetch(f"{api}{path}"), kind, key)
+            if problem:
+                return False, problem
+            return True, f"total dropbacks={data['total']['dropbacks']}"
+        return fn
+
+    def charted():
+        r = fetch(f"{api}/analytics/nfl/teams/{nfl_team}/pass-rush?season={season}&side=defense")
+        data, problem = _pass_rush_problem(r)
+        if problem:
+            return False, problem
+        four = next(b for b in data["buckets"] if b["key"] == "4").get("dropbacks")
+        if season < 2022:
+            return True, f"season {season} predates charting; 4-bucket dropbacks={four}"
+        return isinstance(four, int) and four > 0, f"season {season} 4-bucket dropbacks={four}"
+
+    if nfl_team:
+        base = f"/analytics/nfl/teams/{nfl_team}/pass-rush?season={season}"
+        results.append(_check("api pass-rush team public", pass_rush(f"{base}&side=defense")))
+        results.append(_check("api pass-rush team offense side", pass_rush(f"{base}&side=offense")))
+        results.append(_check("api pass-rush charted season has rusher counts", charted))
+    else:
+        for n in ("api pass-rush team public", "api pass-rush team offense side",
+                  "api pass-rush charted season has rusher counts"):
+            results.append(Result(n, "SKIP", "no --nfl-team given"))
+    if nfl_qb:
+        results.append(_check("api pass-rush qb public", pass_rush(
+            f"/analytics/nfl/players/{nfl_qb}/pass-rush?season={season}", "qb", nfl_qb)))
+    else:
+        results.append(Result("api pass-rush qb public", "SKIP", "no --nfl-qb given"))
     return results
 
 
@@ -148,8 +221,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--web", required=True)
     p.add_argument("--nfl-game")
     p.add_argument("--nba-game")
+    p.add_argument("--nfl-team")
+    p.add_argument("--nfl-qb")
+    p.add_argument("--season", type=int, default=2025)
     a = p.parse_args(argv)
-    results = run_checks(a.api, a.web, a.nfl_game, a.nba_game)
+    results = run_checks(a.api, a.web, a.nfl_game, a.nba_game, a.nfl_team, a.nfl_qb, a.season)
     for r in results:
         print(f"{r.status:4} {r.name}" + (f"  ({r.detail})" if r.detail else ""))
     failed = sum(r.status == "FAIL" for r in results)

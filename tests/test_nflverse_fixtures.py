@@ -15,6 +15,7 @@ FILES = [
     "ngs_receiving_excerpt.csv",
     "ngs_rushing_excerpt.csv",
     "ftn_charting_2025_excerpt.csv",
+    "pbp_participation_2025_excerpt.csv",
     "players_excerpt.csv",
     "games_excerpt.csv",
 ]
@@ -54,6 +55,16 @@ def test_ftn_excerpt_is_tiny_with_blitz():
     rows = _rows("ftn_charting_2025_excerpt.csv")
     assert 1 <= len(rows) <= 60
     assert any(r["n_blitzers"] not in ("", "0") for r in rows)
+
+
+def test_participation_excerpt_shape():
+    rows = _rows("pbp_participation_2025_excerpt.csv")
+    assert list(rows[0]) == ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type"]
+    assert 1 <= len(rows) <= 80
+    pbp = {(r["game_id"], r["play_id"]) for r in _rows("pbp_2025_excerpt.csv.gz")}
+    assert sum((r["nflverse_game_id"], r["play_id"]) in pbp for r in rows) >= 20
+    assert any(r["route"] == "" for r in rows)
+    assert any(r["was_pressure"] == "" for r in rows)
 
 
 def test_notice_names_licences_and_files():

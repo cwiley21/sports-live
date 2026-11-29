@@ -24,6 +24,7 @@ SERVED = {
     ("stats_player", "stats_player_reg_2025.csv.gz"): "stats_player_reg_2025_excerpt.csv",
     ("stats_player", "stats_player_post_2025.csv.gz"): "HEADER_ONLY:stats_player_reg_2025_excerpt.csv",
     ("ftn_charting", "ftn_charting_2025.csv"): "ftn_charting_2025_excerpt.csv",
+    ("pbp_participation", "pbp_participation_2025.csv"): "pbp_participation_2025_excerpt.csv",
     ("nextgen_stats", "ngs_passing.csv.gz"): "ngs_passing_excerpt.csv",
     ("nextgen_stats", "ngs_receiving.csv.gz"): "ngs_receiving_excerpt.csv",
     ("nextgen_stats", "ngs_rushing.csv.gz"): "ngs_rushing_excerpt.csv",

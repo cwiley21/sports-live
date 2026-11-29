@@ -18,6 +18,9 @@ from pathlib import Path
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 OUT = Path(__file__).resolve().parent
 FTN_CAP = 60
+PART_CAP = 80
+PART_COLUMNS = ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type"]
+_NULL = ("", "NA")
 
 ASSETS = {
     "pbp_2025": ("pbp", "play_by_play_2025.csv.gz"),
@@ -28,6 +31,7 @@ ASSETS = {
     "ngs_receiving": ("nextgen_stats", "ngs_receiving.csv.gz"),
     "ngs_rushing": ("nextgen_stats", "ngs_rushing.csv.gz"),
     "ftn": ("ftn_charting", "ftn_charting_2025.csv"),
+    "pbp_participation": ("pbp_participation", "pbp_participation_2025.csv"),
     "players": ("players", "players.csv.gz"),
     "games": ("schedules", "games.csv.gz"),
 }
@@ -137,6 +141,36 @@ def pick_ftn(rows: list[dict]) -> list[dict]:
     return [r for r in rows if id(r) in chosen]
 
 
+def pick_participation(rows, pbp_keys: set[tuple[str, str]]) -> list[dict]:
+    """<= PART_CAP rows: plays joining the committed pbp excerpt first (a mix of route/pressure
+    values), then padding with null-route rows and null-was_pressure rows from anywhere."""
+    joined = [r for r in rows if (r["nflverse_game_id"], r["play_id"]) in pbp_keys]
+    j_route = [r for r in joined if r["route"] not in _NULL]
+    j_null = [r for r in joined if r["route"] in _NULL]
+    j_press = [r for r in j_route if r["was_pressure"] == "TRUE"]
+    chosen: list[dict] = []
+    for group, n in ((j_press, 10), (j_route, 30), (j_null, 15)):
+        for r in group:
+            if n == 0:
+                break
+            if not any(r is c for c in chosen):
+                chosen.append(r)
+                n -= 1
+    for r in rows:  # null was_pressure padding (outside the pbp excerpt)
+        if len(chosen) >= PART_CAP - 5:
+            break
+        if r["was_pressure"] in _NULL and r["route"] in _NULL and r["nflverse_game_id"].startswith("2025"):
+            chosen.append(r)
+    if not any(r["was_pressure"] in _NULL for r in chosen) or len(chosen) < 20:
+        raise SystemExit("participation excerpt lacks null was_pressure rows")
+    return chosen[:PART_CAP]
+
+
+def read_pbp_keys(path: Path) -> set[tuple[str, str]]:
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as fh:
+        return {(r["game_id"], r["play_id"]) for r in csv.DictReader(fh)}
+
+
 def main() -> None:
     games25 = complete_reg_games(2025)
     flags25 = scan_pbp("pbp_2025", set(games25))
@@ -174,6 +208,10 @@ def main() -> None:
     h, rows = keep("ftn", lambda r: r["nflverse_game_id"] in set(pair))
     write_csv(OUT / "ftn_charting_2025_excerpt.csv", h, pick_ftn(rows))
 
+    pbp_keys = read_pbp_keys(OUT / "pbp_2025_excerpt.csv.gz")
+    write_csv(OUT / "pbp_participation_2025_excerpt.csv", PART_COLUMNS,
+              pick_participation(read_rows("pbp_participation"), pbp_keys))
+
     seen = ngs_ids | ids16
     h, rows = keep("players", lambda r: r["gsis_id"] in seen)
     write_csv(OUT / "players_excerpt.csv", h, rows)
@@ -197,6 +235,7 @@ FILES = [
     ("ngs_receiving_excerpt.csv", "ngs_receiving", "CC BY 4.0"),
     ("ngs_rushing_excerpt.csv", "ngs_rushing", "CC BY 4.0"),
     ("ftn_charting_2025_excerpt.csv", "ftn", "CC BY-SA 4.0"),
+    ("pbp_participation_2025_excerpt.csv", "pbp_participation", "CC BY 4.0 (was_pressure FTN-sourced from 2023, CC BY-SA 4.0)"),
     ("players_excerpt.csv", "players", "CC BY 4.0"),
     ("games_excerpt.csv", "games", "CC BY 4.0"),
 ]
@@ -213,7 +252,9 @@ def write_notice(pair: list[str], g16: str) -> None:
         "Licences: nflverse data is CC BY 4.0. NGS data comes via nflverse and carries no licence "
         "label of its own. FTN charting data is CC BY-SA 4.0: **FTN Data via nflverse** "
         "(https://ftndata.com). The FTN excerpt is capped at "
-        f"{FTN_CAP} rows and modified (filtered to two games).",
+        f"{FTN_CAP} rows and modified (filtered to two games). The participation excerpt is capped at "
+        f"{PART_CAP} rows and keeps five columns; its was_pressure is NGS-sourced through 2022 and "
+        "FTN-sourced (CC BY-SA 4.0) from 2023, so treat 2025 values as FTN Data via nflverse.",
         "",
         "| File | Source asset | Source sha256 | Licence |",
         "| --- | --- | --- | --- |",

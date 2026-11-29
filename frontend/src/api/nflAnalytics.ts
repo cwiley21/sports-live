@@ -24,6 +24,58 @@ export interface Attribution {
   source_as_of: string | null;
 }
 
+export type PassRushBucketKey = '3_or_fewer' | '4' | '5_plus' | 'not_charted';
+export type PassRushSide = 'defense' | 'offense';
+
+/** Matches src/api/nfl_spatial_schemas.py PassRushBucket. Nulls mean "not charted", never 0. */
+export interface PassRushBucket {
+  key: PassRushBucketKey;
+  label: string;
+  dropbacks: number | null;
+  attempts: number | null;
+  completions: number | null;
+  epa_sum: number | null;
+  epa_per_dropback: number | null;
+  pressure_dropbacks: number | null;
+  pressure_n: number | null;
+}
+
+export interface PassRushTotals {
+  dropbacks: number;
+  attempts: number;
+  completions: number;
+  epa_sum: number;
+}
+
+export interface PassRushResponse {
+  subject: { kind: string; key: string };
+  season: number;
+  season_type: string;
+  seasons: number[];
+  available: boolean;
+  last_completed_season: number | null;
+  buckets: PassRushBucket[];
+  total: PassRushTotals;
+  league: PassRushBucket[];
+  league_total: PassRushTotals;
+  source_note: string | null;
+  attribution: Attribution;
+}
+
+export interface PassRushParams {
+  season?: number | null;
+  seasonType?: SeasonType;
+  side?: PassRushSide;
+}
+
+function passRushQuery(p: PassRushParams, withSide: boolean) {
+  const out: Record<string, string | number> = {};
+  if (p.season != null) out.season = p.season;
+  if (p.seasonType) out.season_type = p.seasonType;
+  if (withSide && p.side) out.side = p.side;
+  return out;
+}
+
 export interface TeamInfo {
   id: string;
   abbr: string;
@@ -631,6 +683,20 @@ const toParams = (p: QueryParams = {}) => ({
 const BASE = '/analytics/nfl';
 
 export const nflAnalyticsAPI = {
+  teamPassRush(teamId: string, p: PassRushParams = {}) {
+    return api
+      .get<PassRushResponse>(`${BASE}/teams/${encodeURIComponent(teamId)}/pass-rush`, {
+        params: passRushQuery(p, true),
+      })
+      .then((r) => r.data);
+  },
+  playerPassRush(espnId: string, p: PassRushParams = {}) {
+    return api
+      .get<PassRushResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/pass-rush`, {
+        params: passRushQuery(p, false),
+      })
+      .then((r) => r.data);
+  },
   /** All 32 NFL teams (static display info) for team search. */
   teams: () => api.get<TeamInfo[]>(`${BASE}/teams`).then((r) => r.data),
   /** Public: GET /analytics/nfl/league. Every team with offense, defense, net and ranks. */

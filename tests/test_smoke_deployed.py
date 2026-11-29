@@ -22,7 +22,14 @@ def _serve(handler_cls):
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"
 
 
-def _make_api(web_origin, *, open_predictions=False, echo_any_origin=False):
+def _pass_rush_body(kind="team", key="12", four=40):
+    buckets = [{"key": k, "label": k, "dropbacks": four if k == "4" else 10} for k in smoke.BUCKET_KEYS]
+    return {"subject": {"kind": kind, "key": key}, "season": 2025, "buckets": buckets,
+            "total": {"dropbacks": 70}, "league": buckets}
+
+
+def _make_api(web_origin, *, open_predictions=False, echo_any_origin=False, pr_cookie=False,
+              pr_cache="public, max-age=300", pr_buckets=True, pr_four=40):
     class Api(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -54,6 +61,20 @@ def _make_api(web_origin, *, open_predictions=False, echo_any_origin=False):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "public, max-age=300")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif "/pass-rush" in p:
+                is_qb = "/players/" in p
+                data = _pass_rush_body("qb" if is_qb else "team", p.split("/")[4] if is_qb else "12", pr_four)
+                if not pr_buckets:
+                    del data["buckets"]
+                body = json.dumps(data).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", pr_cache)
+                if pr_cookie:
+                    self.send_header("Set-Cookie", "a=b")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -103,7 +124,7 @@ def _by_name(results):
 
 def test_healthy_pair_passes(pair, capsys):
     api, web = pair()
-    results = smoke.run_checks(api, web, nfl_game="1", nba_game="2")
+    results = smoke.run_checks(api, web, nfl_game="1", nba_game="2", nfl_team="12", nfl_qb="555")
     assert all(r.status == "PASS" for r in results), [(r.name, r.status, r.detail) for r in results]
     assert smoke.main(["--api", api, "--web", web]) == 0
     assert "FAIL" not in capsys.readouterr().out
@@ -121,6 +142,39 @@ def test_echoing_any_origin_fails_foreign_check(pair):
     status = _by_name(smoke.run_checks(api, web))
     assert status["api CORS rejects foreign origin"] == "FAIL"
     assert status["api CORS allows web origin"] == "PASS"
+
+
+def test_pass_rush_checks_pass(pair):
+    api, web = pair()
+    status = _by_name(smoke.run_checks(api, web, nfl_team="12", nfl_qb="555"))
+    for name in ("api pass-rush team public", "api pass-rush team offense side", "api pass-rush qb public",
+                 "api pass-rush charted season has rusher counts", "web /analytics?section=matchup"):
+        assert status[name] == "PASS", name
+
+
+@pytest.mark.parametrize("kw,word", [
+    ({"pr_cookie": True}, "Set-Cookie"),
+    ({"pr_buckets": False}, "buckets"),
+    ({"pr_cache": "no-store"}, "Cache-Control"),
+])
+def test_pass_rush_problems_fail(pair, kw, word):
+    api, web = pair(**kw)
+    r = {x.name: x for x in smoke.run_checks(api, web, nfl_team="12")}["api pass-rush team public"]
+    assert r.status == "FAIL" and word in r.detail
+
+
+def test_zero_four_bucket_fails_charted_check(pair):
+    api, web = pair(pr_four=0)
+    r = {x.name: x for x in smoke.run_checks(api, web, nfl_team="12")}["api pass-rush charted season has rusher counts"]
+    assert r.status == "FAIL" and "4-bucket dropbacks=0" in r.detail
+
+
+def test_pass_rush_skipped_without_team(pair):
+    api, web = pair()
+    status = _by_name(smoke.run_checks(api, web))
+    assert status["api pass-rush team public"] == "SKIP"
+    assert status["api pass-rush qb public"] == "SKIP"
+    assert smoke.main(["--api", api, "--web", web]) == 0
 
 
 def test_unreachable_api_fails_not_crashes():

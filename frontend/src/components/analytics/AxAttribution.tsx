@@ -5,9 +5,11 @@ interface AxAttributionProps {
   ftn: boolean;
   /** attribution.ngs: a Next Gen Stats metric is showing. */
   ngs: boolean;
+  /** Replaces the default FTN sentence when provided. */
+  ftnLabel?: string;
 }
 
-export function AxAttribution({ ftn, ngs }: AxAttributionProps) {
+export function AxAttribution({ ftn, ngs, ftnLabel }: AxAttributionProps) {
   return (
     <footer className="ax-footer">
       Data:{' '}
@@ -21,7 +23,7 @@ export function AxAttribution({ ftn, ngs }: AxAttributionProps) {
       ).
       {ngs ? ' Next Gen Stats metrics: NFL Next Gen Stats via nflverse.' : ''} NFL-Live aggregates published
       values by game, season and recent window.
-      {ftn ? ' Charting data: FTN Data via nflverse (CC BY-SA 4.0).' : ''}
+      {ftn ? (ftnLabel ? ` ${ftnLabel}` : ' Charting data: FTN Data via nflverse (CC BY-SA 4.0).') : ''}
     </footer>
   );
 }

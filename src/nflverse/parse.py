@@ -6,6 +6,7 @@ import csv
 import gzip
 import io
 import math
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -186,9 +187,11 @@ def parse_ftn(rows, report: ParseReport | None = None) -> Iterator[dict]:
             "week": _num(r["week"], "int"),
         }
         for col in ("n_blitzers", "n_pass_rushers", "is_play_action", "is_screen_pass",
-                    "is_rpo", "is_no_huddle"):
+                    "is_rpo", "is_no_huddle", "n_defense_box"):
             out[col] = _num(r.get(col), "int")
-        for guarded in ("n_blitzers", "n_pass_rushers"):
+        for col in ("starting_hash", "qb_location"):
+            out[col] = r.get(col) or None
+        for guarded in ("n_blitzers", "n_pass_rushers", "n_defense_box"):
             gv = out[guarded]
             if gv is not None and not 0 <= gv <= FTN_BLITZ_MAX:
                 out[guarded] = None
@@ -197,6 +200,55 @@ def parse_ftn(rows, report: ParseReport | None = None) -> Iterator[dict]:
         key = (out["game_id"], out["play_id"])
         if key in seen:
             raise DuplicateKey(f"duplicate FTN play {key}")
+        seen.add(key)
+        if report is not None:
+            report.rows += 1
+        yield out
+
+
+_BOOL_TRUE = {"1", "TRUE", "true"}
+_BOOL_FALSE = {"0", "FALSE", "false"}
+_GAME_ID_SEASON = re.compile(r"^(\d{4})_")
+
+
+def _was_pressure(v) -> int | None:
+    if v is None or v in _NULLS:
+        return None
+    if v in _BOOL_TRUE:
+        return 1
+    if v in _BOOL_FALSE:
+        return 0
+    raise ValueError(f"unexpected was_pressure value {v!r}")
+
+
+def _text_or_none(v) -> str | None:
+    return None if v is None or v in _NULLS else v
+
+
+def parse_participation(rows, report: ParseReport | None = None) -> Iterator[dict]:
+    """Participation rows keyed by NflverseParticipation columns; null stays null."""
+    seen: set[tuple] = set()
+    for r in rows:
+        gid = r["nflverse_game_id"]
+        m = _GAME_ID_SEASON.match(gid or "")
+        if not m:
+            raise ValueError(f"participation game id without a 4-digit season prefix: {gid!r}")
+        play_id = _num(r["play_id"], "int")
+        if play_id is None:
+            raise ValueError("participation row without a play_id")
+        out = {
+            "nflverse_game_id": gid,
+            "play_id": play_id,
+            "season": int(m.group(1)),
+            "route": _text_or_none(r.get("route")),
+            "was_pressure": _was_pressure(r.get("was_pressure")),
+            "defense_coverage_type": _text_or_none(r.get("defense_coverage_type")),
+        }
+        for col in ("route", "was_pressure", "defense_coverage_type"):
+            _count_nulls(report, col, out[col])
+        key = (gid, play_id)
+        if key in seen:
+            raise DuplicateKey(f"duplicate participation play {key}")
         seen.add(key)
         if report is not None:
             report.rows += 1

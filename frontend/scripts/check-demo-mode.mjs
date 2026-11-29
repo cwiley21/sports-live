@@ -3,10 +3,13 @@
 //  - demo build contains "works when you run the app locally" (DemoUnavailable); normal build does not
 //  - normal build contains the "Make a pick on the Picks page" CTA; demo build does not
 //  - both builds' index.html contain "Sports Live"
+//  - both builds lack the dev-only /dev/viz playground: no "/dev/viz", no playground heading or
+//    "Synthetic fixture" text, no VizPlayground asset (shared helper: demo-assertions.mjs)
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { absenceAssertions } from './demo-assertions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const viteBin = join(root, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -48,6 +51,9 @@ try {
   assert('demo build lacks the "Make a pick" CTA', !on.includes('Make a pick on the Picks page'));
   assert('demo index.html says Sports Live', readFileSync(join(dirs.on, 'index.html'), 'utf8').includes('Sports Live'));
   assert('normal index.html says Sports Live', readFileSync(join(dirs.off, 'index.html'), 'utf8').includes('Sports Live'));
+  for (const [name, dir, text] of [['demo', dirs.on, on], ['normal', dirs.off, off]]) {
+    for (const a of absenceAssertions(walk(dir), text)) assert(`${name} build: ${a.label}`, a.ok);
+  }
 } catch (e) {
   console.error(e.message);
   failed = true;

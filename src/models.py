@@ -910,6 +910,10 @@ class NflversePlay(Base):
     half_seconds_remaining = Column(Float, nullable=True)
     third_down_converted = Column(Integer, nullable=True)
     third_down_failed = Column(Integer, nullable=True)
+    pass_location = Column(String(10), nullable=True)
+    pass_length = Column(String(10), nullable=True)
+    run_location = Column(String(10), nullable=True)
+    run_gap = Column(String(10), nullable=True)
 
 
 class NflverseFtnPlay(Base):
@@ -926,6 +930,23 @@ class NflverseFtnPlay(Base):
     is_screen_pass = Column(Integer, nullable=True)
     is_rpo = Column(Integer, nullable=True)
     is_no_huddle = Column(Integer, nullable=True)
+    starting_hash = Column(String(20), nullable=True)
+    n_defense_box = Column(Integer, nullable=True)
+    qb_location = Column(String(20), nullable=True)
+
+
+class NflverseParticipation(Base):
+    # pbp_participation release. was_pressure is NGS-sourced through 2022 and FTN (CC BY-SA 4.0)
+    # from 2023: aggregates only, never raw rows in an API.
+    __tablename__ = "nflverse_participation"
+    __table_args__ = (Index("ix_nflverse_participation_season", "season"),)
+
+    nflverse_game_id = Column(String(20), primary_key=True)
+    play_id = Column(Integer, primary_key=True, autoincrement=False)
+    season = Column(Integer, nullable=False)
+    route = Column(String(40), nullable=True)
+    was_pressure = Column(Integer, nullable=True)
+    defense_coverage_type = Column(String(30), nullable=True)
 
 
 class NflversePlayerGame(Base):

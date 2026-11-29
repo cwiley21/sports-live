@@ -12,11 +12,17 @@ PBP_COLUMNS = (
     "passer_player_name", "rusher_player_name", "receiver_player_name",
     "shotgun", "no_huddle", "fixed_drive", "fixed_drive_result", "half_seconds_remaining",
     "third_down_converted", "third_down_failed",
+    "pass_location", "pass_length", "run_location", "run_gap",
 )
 
 FTN_COLUMNS = (
     "nflverse_game_id", "nflverse_play_id", "season", "week",
     "n_blitzers", "n_pass_rushers", "is_play_action", "is_screen_pass", "is_rpo", "is_no_huddle",
+    "starting_hash", "n_defense_box", "qb_location",
+)
+
+PARTICIPATION_COLUMNS = (
+    "nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type",
 )
 
 STATS_COLUMNS = (

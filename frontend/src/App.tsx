@@ -1,5 +1,5 @@
 import './App.css';
-import { Suspense, useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ScoresPage } from './pages/ScoresPage';
@@ -20,6 +20,16 @@ import { useAppStore } from './store/appStore';
 import { gamePath, isSportId, type SportId } from './config/sports';
 import { queryClient } from './config/queryClient';
 import { routeTitle, useDocumentTitle } from './hooks/useDocumentTitle';
+
+// Dev-only viz playground. With import.meta.env.DEV false the whole ternary folds to null in
+// production, so the path string, the dynamic import and the chunk never ship.
+const DEV_VIZ = import.meta.env.DEV
+  ? { path: '/dev/viz', Page: lazy(() => import('./pages/dev/VizPlayground').then((m) => ({ default: m.VizPlayground }))) }
+  : null;
+
+export function devRoutes(isDev: boolean, dev = DEV_VIZ) {
+  return isDev && dev ? <Route path={dev.path} element={<dev.Page />} /> : null;
+}
 
 function GameDetailRoute() {
   const { sport, id } = useParams();
@@ -107,6 +117,7 @@ function Shell() {
           <Route path="/teams/:sport/:teamId" element={<TeamRoute />} />
           <Route path="/login" element={PUBLIC_DEMO ? <DemoUnavailable /> : <LoginRoute />} />
           <Route path="/auth/callback" element={PUBLIC_DEMO ? <DemoUnavailable /> : <AuthCallbackPage />} />
+          {devRoutes(import.meta.env.DEV)}
           <Route path="*" element={<Navigate to="/scores" replace />} />
         </Routes>
         </Suspense>

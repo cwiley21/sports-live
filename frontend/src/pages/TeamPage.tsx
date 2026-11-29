@@ -20,6 +20,8 @@ import { AxQuadrant } from '../components/analytics/AxQuadrant';
 import { AxError, AxNotFound, AxSkeleton } from '../components/analytics/AxStates';
 import { AxWindowToggle } from '../components/analytics/AxWindowToggle';
 import { AxTendencies } from '../components/analytics/AxTendencies';
+import { PassRushTeamSection } from '../components/analytics/passRush/PassRushTeamSection';
+import { parsePrs, writePrs } from '../components/analytics/passRush/prsParam';
 import { TeamRoster } from '../components/analytics/TeamRoster';
 import { TeamGamesSections, earlyTeamName } from '../components/team/TeamGamesSections';
 import { NbaTeamAnalytics } from '../components/nba/NbaTeamAnalytics';
@@ -150,6 +152,8 @@ export function TeamPage({ sport, teamId }: { sport: string; teamId: string }) {
       onSeason: (s) => setParam('season', String(s)),
       onSeasonType: (t) => setParam('st', t === 'REG' ? null : t),
       pinError: setPins.isError,
+      prsParam: parsePrs(params),
+      onPrs: (year) => writePrs(params, setParams, year),
       sideParam: params.get('side'),
       grpParam: params.get('grp'),
       onTendencyParams: (side, grp) => setParams((prev) => {
@@ -225,6 +229,8 @@ interface Ctx {
   onSeason: (s: number) => void;
   onSeasonType: (t: SeasonType) => void;
   pinError: boolean;
+  prsParam: number | null;
+  onPrs: (season: number) => void;
   sideParam: string | null;
   grpParam: string | null;
   onTendencyParams: (side: 'off' | 'def' | null, grp: string | null) => void;
@@ -357,12 +363,23 @@ function buildSections(c: Ctx): Section[] {
     {
       id: 'style',
       title: 'How they play',
-      render: () => data.tendencies && tendencyRows.some(usableRow) ? (
-        <AxTendencies block={data.tendencies} teamNick={data.team.name.split(' ').slice(-1)[0] ?? data.team.name}
-          season={season} window={c.window} sideParam={c.sideParam} grpParam={c.grpParam}
-          onParams={c.onTendencyParams} pinned={c.pinned} canPin={c.canPin} onTogglePin={c.togglePin}
-          highlightKey={c.highlightKey} onHighlight={c.onHover} onSelect={c.onSelect} announce={c.announce} />
-      ) : null,
+      render: () => {
+        const passRush = (side: 'offense' | 'defense', onSide: (s: 'offense' | 'defense') => void) => (
+          <PassRushTeamSection teamId={String(data.team.id)} teamAbbr={data.team.abbr} side={side} onSide={onSide}
+            seasonParam={c.prsParam} onSeason={c.onPrs} />
+        );
+        if (!data.tendencies) {
+          const side = c.sideParam === 'off' ? 'offense' : 'defense';
+          return <div className="ax-pr">{passRush(side, (s) => c.onTendencyParams(s === 'offense' ? 'off' : 'def', c.grpParam))}</div>;
+        }
+        return (
+          <AxTendencies block={data.tendencies} teamNick={data.team.name.split(' ').slice(-1)[0] ?? data.team.name}
+            season={season} window={c.window} sideParam={c.sideParam} grpParam={c.grpParam}
+            onParams={c.onTendencyParams} pinned={c.pinned} canPin={c.canPin} onTogglePin={c.togglePin}
+            highlightKey={c.highlightKey} onHighlight={c.onHover} onSelect={c.onSelect} announce={c.announce}
+            renderPassRush={({ side, onSide }) => passRush(side, onSide)} />
+        );
+      },
     },
     {
       id: 'quadrant',

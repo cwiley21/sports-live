@@ -211,6 +211,9 @@ class Settings(BaseSettings):
 
     # Phase 11: optional providers, all off by default
     nflverse_enabled: bool = False
+    # Phase 22: participation is owner-gated; production enables it only as part of the approved
+    # backfill (runbook 22-08). While False the adapter neither lists nor classifies it.
+    nflverse_participation_enabled: bool = False
 
     # Phase 12: nflverse analytics (data dir lives outside the repo and OneDrive)
     nflverse_data_dir: str = _default_nflverse_dir()
