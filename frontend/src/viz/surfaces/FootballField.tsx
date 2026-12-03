@@ -37,13 +37,15 @@ export interface FootballFieldProps {
    * descendants presentational and would hide the focusable markers.
    */
   interactive?: boolean
+  /** id of a visible summary element; when set, aria-describedby points at it instead of the internal desc. */
+  summaryId?: string
   className?: string
   children?: ReactNode
 }
 
 export function FootballField({
   title, description, viewport = { kind: 'full' }, mirrorX = false, orientation = 'portrait', showNumbers = true,
-  losY, padding = 10, labelSize, interactive = false, className, children,
+  losY, padding = 10, labelSize, interactive = false, summaryId, className, children,
 }: FootballFieldProps) {
   const uid = sanitizeId(useId())
   const clipId = `${uid}-clip`
@@ -121,7 +123,7 @@ export function FootballField({
       preserveAspectRatio="xMidYMid meet"
       role={interactive ? 'group' : 'img'}
       aria-labelledby={titleId}
-      aria-describedby={descId}
+      aria-describedby={summaryId ?? descId}
     >
       <title id={titleId}>{title}</title>
       <desc id={descId}>{description}</desc>

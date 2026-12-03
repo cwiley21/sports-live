@@ -16,6 +16,8 @@ export interface MarkerProps {
   shape: MarkerShape
   tone?: Tone
   label?: string
+  /** Accessible description rendered as an SVG title (not drawn). */
+  description?: string
   layer?: RenderLayer
 }
 
@@ -40,12 +42,13 @@ export function MarkerShapeGlyph({ shape, cx, cy, r, tone = 'primary' }: {
   return <circle className={`${cls} viz-marker-circle`} data-shape="circle" cx={cx} cy={cy} r={r} />
 }
 
-export function Marker({ x, y, r, shape, tone = 'primary', label }: MarkerProps) {
+export function Marker({ x, y, r, shape, tone = 'primary', label, description }: MarkerProps) {
   const { project } = useFieldProjection()
   if (x === null || y === null || !Number.isFinite(x) || !Number.isFinite(y)) return null
   const { px, py } = project(x, y)
   return (
     <g className="viz-marker">
+      {description ? <title>{description}</title> : null}
       <MarkerShapeGlyph shape={shape} cx={px} cy={py} r={r} tone={tone} />
       {label ? (
         <text className="viz-marker-label" x={px} y={py - r - 3}>

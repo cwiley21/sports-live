@@ -2,16 +2,15 @@ import { useId, useState } from 'react';
 import type { SeasonType, ShotsBlock } from '../../api/nbaAnalytics';
 import { useNbaShots } from '../../hooks/useNbaAnalytics';
 import { formatDelta, formatValue } from '../analytics/axFormat';
-import { bestShotZone, totalAttempts } from './nbaCourt';
+import { MAX_DRAWN_POINTS, bestShotZone, sanitizeId, totalAttempts } from '../../viz';
 import { nbaSampleLine, sourceLine } from './nbaFormat';
 import { NbaShotChart } from './NbaShotChart';
-import type { ShotView } from './NbaShotChart';
+import type { ShotView } from '../../viz';
 import '../../styles/Analytics.css';
 import '../../styles/AnalyticsNba.css';
 
-/** UI-SPEC: above this many attempts the Makes and misses toggle is not rendered (performance guard). */
-export const MAX_POINT_ATTEMPTS = 2500;
 
+// UI-SPEC: above MAX_DRAWN_POINTS attempts the Makes and misses toggle is not rendered (performance guard).
 interface NbaShotProfileProps {
   /** `shots` from the player or team payload; null (or any status but usable) renders nothing at all. */
   shots: ShotsBlock | null | undefined;
@@ -42,6 +41,7 @@ export function NbaShotProfile({
   seasonType,
 }: NbaShotProfileProps) {
   const titleId = useId();
+  const takeawayId = `${sanitizeId(useId())}-takeaway`;
   const [view, setView] = useState<ShotView>('zones');
   // Latches true the first time Makes and misses is chosen; the points request waits for it.
   const [pointsRequested, setPointsRequested] = useState(false);
@@ -54,7 +54,7 @@ export function NbaShotProfile({
     entity === 'player' &&
     !!espnId &&
     shots.points_available &&
-    totalAttempts(shots.zones) <= MAX_POINT_ATTEMPTS;
+    totalAttempts(shots.zones) <= MAX_DRAWN_POINTS;
 
   // Always called (hooks cannot be conditional); `enabled` keeps it idle until the view is selected.
   const pointsQuery = useNbaShots('nba', espnId, { season: seasonYear, seasonType }, canToggle && pointsRequested);
@@ -62,12 +62,19 @@ export function NbaShotProfile({
   if (!usable) return null;
 
   const pointsFailed = pointsQuery.isError;
-  const shownView: ShotView = canToggle && view === 'points' && !pointsFailed ? 'points' : 'zones';
+  // The server answers 422 when the raw attempt count is over the cap. Only Hex reacts to it (hidden, no text).
+  const errStatus = (pointsQuery.error as { response?: { status?: number } } | null | undefined)?.response?.status;
+  const hexOverCap = pointsFailed && errStatus === 422;
+  const shownView: ShotView =
+    canToggle && !pointsFailed && (view === 'points' || (view === 'hex' && !hexOverCap)) ? view : 'zones';
   const loadingPoints = shownView === 'points' && pointsQuery.isPending;
+  const loadingHex = shownView === 'hex' && pointsQuery.isPending;
+  const hexFailed = view === 'hex' && pointsFailed && !hexOverCap;
 
   const choose = (next: ShotView) => {
     setView(next);
-    if (next === 'points') {
+    setHighlight(null);
+    if (next === 'points' || next === 'hex') {
       setPointsRequested(true);
       if (pointsQuery.isError) void pointsQuery.refetch();
     }
@@ -85,21 +92,35 @@ export function NbaShotProfile({
   const announce = pointsRequested
     ? shownView === 'points'
       ? 'Showing makes and misses'
-      : 'Showing zones'
+      : shownView === 'hex'
+        ? 'Showing shot hexes'
+        : 'Showing zones'
     : '';
 
   return (
-    <section className="ax-section axn-zones" aria-labelledby={titleId}>
+    <section
+      className="ax-section axn-zones"
+      aria-labelledby={titleId}
+      aria-describedby={line ? takeawayId : undefined}
+      onKeyDown={(e) => {
+        // Escape clears the cross-highlight whether it came from a table row or bubbled up from the chart.
+        if (e.key === 'Escape') setHighlight(null);
+      }}
+    >
       <h2 className="ax-section__title" id={titleId}>
         Shot profile
       </h2>
       <p className="axn-section-source">{sourceLine('nba_stats')}</p>
-      {line ? <p className="ax-takeaway">{line}</p> : null}
+      {line ? (
+        <p className="ax-takeaway" id={takeawayId}>
+          {line}
+        </p>
+      ) : null}
 
       <div className="ax-table-wrap">
         <p className="ax-note ax-swipe">Swipe sideways to see all columns.</p>
         <table className="ax-table axn-zones__table">
-          <caption className="ax-sr-only">Shooting by zone</caption>
+          <caption className="ax-sr-only">{`Shooting by zone, ${name}, ${season}`}</caption>
           <thead>
             <tr>
               <th scope="col">Zone</th>
@@ -150,7 +171,27 @@ export function NbaShotProfile({
             >
               Makes and misses
             </button>
+            {hexOverCap ? null : (
+              <button
+                type="button"
+                className="ax-toggle__btn"
+                aria-pressed={shownView === 'hex'}
+                onClick={() => choose('hex')}
+              >
+                Hex
+              </button>
+            )}
           </div>
+          {loadingHex ? (
+            <p className="axn-toggle-note" role="status">
+              Loading shot hexes
+            </p>
+          ) : null}
+          {hexFailed ? (
+            <p className="axn-toggle-note" role="status">
+              Could not load the hex view. Check your connection and try again.
+            </p>
+          ) : null}
           {loadingPoints ? (
             <p className="axn-toggle-note" role="status">
               Loading makes and misses
@@ -170,7 +211,7 @@ export function NbaShotProfile({
       <div className="axn-zones__chart">
         <NbaShotChart
           zones={shots.zones}
-          points={shownView === 'points' ? pointsQuery.data?.points : undefined}
+          points={shownView === 'points' || shownView === 'hex' ? pointsQuery.data?.points : undefined}
           view={shownView}
           accent={accent}
           highlightKey={highlight}

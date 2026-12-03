@@ -19,7 +19,8 @@ BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 OUT = Path(__file__).resolve().parent
 FTN_CAP = 60
 PART_CAP = 80
-PART_COLUMNS = ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type"]
+PART_COLUMNS = ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type",
+                "number_of_pass_rushers", "defense_man_zone_type"]
 _NULL = ("", "NA")
 
 ASSETS = {

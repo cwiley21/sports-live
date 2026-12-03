@@ -75,3 +75,36 @@ describe('useQbSearch', () => {
     expect(result.current.results.map((h) => h.position_abbr)).toEqual(['QB', 'QB']);
   });
 });
+
+describe('useMatchupCoverage', () => {
+  it('routes each side to the right coverage endpoint and leaves the unused one disabled', async () => {
+    const { useMatchupCoverage } = await import('./useMatchupData');
+    const { coverageFixtureFor } = await import('../dev-fixtures/coverageFixtures');
+    const calls: string[] = [];
+    const api = await import('../api/nflAnalytics');
+    const team = vi.spyOn(api.nflAnalyticsAPI, 'teamCoveragePassRush').mockImplementation(async (id, p) => {
+      calls.push(`team:${id}:${p?.side}:${p?.season}`);
+      return coverageFixtureFor('dense');
+    });
+    const player = vi.spyOn(api.nflAnalyticsAPI, 'playerCoveragePassRush').mockImplementation(async (id, p) => {
+      calls.push(`player:${id}:${p?.season}`);
+      return coverageFixtureFor('dense', { kind: 'qb' });
+    });
+    const base = { defenseId: '12', offenseId: '3', qbId: '77', season: 'total' as const };
+
+    const a = renderHook(() => useMatchupCoverage({ ...base, by: 'team' }), { wrapper });
+    await waitFor(() => expect(a.result.current.offense.resp).toBeDefined());
+    expect(calls.sort()).toEqual(['team:12:defense:total', 'team:3:offense:total']);
+    expect(player).not.toHaveBeenCalled();
+    cleanup();
+
+    calls.length = 0;
+    const b = renderHook(() => useMatchupCoverage({ ...base, by: 'qb' }), { wrapper });
+    await waitFor(() => expect(b.result.current.offense.resp).toBeDefined());
+    expect(calls.sort()).toEqual(['player:77:total', 'team:12:defense:total']);
+    expect(b.result.current.offense.isPlaceholderData).toBe(false);
+    expect(typeof b.result.current.defense.refetch).toBe('function');
+    team.mockRestore();
+    player.mockRestore();
+  });
+});

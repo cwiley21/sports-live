@@ -10,7 +10,7 @@ from tests.test_nflverse_team_queries import ESPN
 A, B = "DAL", "PHI"
 RAW = {"n_blitzers", "n_pass_rushers", "play_id", "game_id", "passer_player_id", "gsis_id", "ftn_play_id"}
 BODY_KEYS = {"subject", "season", "season_type", "seasons", "buckets", "total", "league", "league_total",
-             "source_note", "attribution", "available", "last_completed_season"}
+             "source_note", "attribution", "available", "last_completed_season", "charting"}
 BUCKET_KEYS = {"key", "label", "dropbacks", "attempts", "completions", "epa_sum", "epa_per_dropback",
                "pressure_dropbacks", "pressure_n"}
 TEAM = f"/analytics/nfl/teams/{ESPN[B]}/pass-rush"
@@ -72,7 +72,7 @@ def test_unplayed_season_is_unavailable_not_zero_200(env):
     r = client.get(QB, params={"season": 2023})  # Q1 never played 2023
     assert r.status_code == 200
     body = r.json()
-    assert body["available"] is False and body["last_completed_season"] == 2022
+    assert body["available"] is False and body["last_completed_season"] == 2021
     assert client.get(QB, params={"season": 2022}).json()["available"] is True
 
 
@@ -114,11 +114,12 @@ from tests.test_nfl_spatial_zones import G22, seed_zones  # noqa: E402
 
 ZONE_RAW = RAW | {"passer_player_id", "receiver_player_id", "rusher_player_id", "R1", "Q1", "B1"}
 THROW_KEYS = {"subject", "season", "season_type", "seasons", "available", "last_completed_season", "cells",
-              "total", "league", "league_total", "attribution"}
+              "total", "league", "league_total", "attribution", "season_in_progress", "season_games_scored"}
 CELL_KEYS = {"lane", "depth", "lane_label", "depth_label", "attempts", "completions", "completion_pct",
              "epa_sum", "epa_per_attempt"}
 GAP_KEYS = {"subject", "season", "season_type", "seasons", "available", "last_completed_season", "buckets",
-            "total", "league", "league_total", "attribution"}
+            "total", "league", "league_total", "attribution", "season_in_progress", "season_games_scored",
+            "charting"}
 BUCKET_KEYS_GAP = {"key", "label", "location", "gap", "carries", "yards", "ypc", "success_n", "success_pct"}
 ROUTE_KEYS = {"subject", "season", "season_type", "seasons", "available", "last_completed_season", "routes",
               "total", "source_note", "attribution"}
@@ -247,13 +248,16 @@ DRIVE_RAW = {"game_id", "play_id", "passer_player_id", "gsis_id", "n_blitzers", 
 
 class _Fetch:
     def __init__(self, fail=False):
-        self.calls, self.fail = [], fail
+        self.calls, self.fail, self.state = [], fail, None
 
     async def __call__(self, game_id):
         self.calls.append(game_id)
         if self.fail:
             raise RuntimeError("secret upstream text http://espn.example/x")
-        return _json.loads(_FIX.read_text(encoding="utf-8"))
+        data = _json.loads(_FIX.read_text(encoding="utf-8"))
+        if self.state is not None:  # override ESPN's header status (the fixture is a final game)
+            data["header"]["competitions"][0]["status"]["type"]["state"] = self.state
+        return data
 
 
 @pytest.fixture
@@ -285,12 +289,64 @@ def test_drives_pre_is_empty_and_never_calls_espn(denv):
 
 def test_drives_live_path(denv):
     _, client, fetch = denv
+    fetch.state = "in"
     r = client.get("/analytics/nfl/games/5002/drives")
     assert r.status_code == 200 and r.headers["Cache-Control"] == "public, max-age=15"
     body = r.json()
     assert body["source"] == "espn" and body["live"] is True and body["live_verified"] is False
     assert "drives.current" in body["source_note"] and fetch.calls == ["5002"]
     assert len(body["drives"]) == 2 and body["totals"]["source_plays"] == 16
+    assert all({"end_yardline_100", "start_clock"} <= set(d) for d in body["drives"])
+    assert body["drives"][0]["end_yardline_100"] == 88 and body["drives"][0]["start_clock"] == "3:42"
+
+
+def _stale_pre(db, eid="5005", hours_ago=2):
+    from datetime import datetime, timedelta, timezone
+    kick = (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).replace(tzinfo=None)
+    db.add(Game(espn_id=eid, sport="nfl", season=2026, state="pre", game_date=kick,
+                home_team_abbr="CLE", away_team_abbr="LV"))
+    db.commit()
+
+
+def test_drives_stale_pre_after_kickoff_uses_espn_live(denv):
+    db, client, fetch = denv
+    _stale_pre(db)
+    fetch.state = "in"
+    r = client.get("/analytics/nfl/games/5005/drives")
+    body = r.json()
+    assert r.status_code == 200 and fetch.calls == ["5005"]
+    assert body["source"] == "espn" and body["live"] is True and body["live_verified"] is False
+    assert len(body["drives"]) == 2 and r.headers["Cache-Control"] == "public, max-age=15"
+
+
+def test_drives_stale_pre_after_final_whistle_is_final(denv):
+    db, client, fetch = denv
+    _stale_pre(db, hours_ago=30)
+    r = client.get("/analytics/nfl/games/5005/drives")
+    body = r.json()
+    assert fetch.calls == ["5005"] and body["live"] is False and body["live_verified"] is True
+    assert len(body["drives"]) == 2 and r.headers["Cache-Control"] == "public, max-age=300"
+    assert body["source_note"] is None
+
+
+def test_drives_stale_pre_espn_not_started_is_empty(denv):
+    db, client, fetch = denv
+    _stale_pre(db, hours_ago=0.1)
+    fetch.state = "pre"
+    r = client.get("/analytics/nfl/games/5005/drives")
+    assert r.json()["drives"] == [] and r.headers["Cache-Control"] == "public, max-age=60"
+
+
+def test_drives_future_pre_never_calls_espn(denv):
+    db, client, fetch = denv
+    _stale_pre(db, hours_ago=-3)
+    assert client.get("/analytics/nfl/games/5005/drives").json()["drives"] == [] and fetch.calls == []
+
+
+def test_drives_stale_in_after_final_is_not_live(denv):
+    _, client, fetch = denv
+    body = client.get("/analytics/nfl/games/5002/drives").json()
+    assert fetch.calls == ["5002"] and body["live"] is False and len(body["drives"]) == 2
 
 
 def test_drives_final_stored(denv):
@@ -305,6 +361,10 @@ def test_drives_final_stored(denv):
     assert d1["start_yardline_100"] == 70.0 and d1["yards"] == 9.0 and d1["result"] == "Touchdown"
     assert d2["yards"] is None and d2["plays"][0]["play_type"] == "punt"
     assert not all_keys(body) & DRIVE_RAW and "2022_01_DAL_PHI" not in r.text
+    assert body["live"] is False and body["live_verified"] is True
+    assert all({"end_yardline_100", "start_clock"} <= set(d) for d in body["drives"])
+    assert d1["end_yardline_100"] == 0.0 and d2["end_yardline_100"] == 80.0
+    assert d1["start_clock"] is None and d2["start_clock"] is None  # seed has no game_seconds_remaining: null, not ""
 
 
 def test_drives_final_falls_back_to_espn(denv):

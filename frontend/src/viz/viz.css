@@ -4,17 +4,61 @@
    Things outside the SVG (cards, metrics, legend text, badges) keep the App.css theme tokens.
    Text sizes use --viz-label-size (set by FootballField from the viewBox width,
    see core/text.ts) so labels render >= 11 CSS px at 360 px width. */
-.viz-field {
-  --viz-turf: #2f6b2f;
-  --viz-endzone: #245424;
-  --viz-line: #f5f5f0;
-  --viz-los: #4fc3f7;
+/* Shared tokens: same values on every surface, so the primitives (Marker, Arrow, Annotation, Legend)
+   work unchanged. The chip classes let Legend swatches pick them up without a surface class. */
+.viz-field, .viz-court, .viz-diamond, .viz-strikezone,
+.viz-chip-football, .viz-chip-basketball, .viz-chip-baseball, .viz-chip-strike-zone {
   --viz-text: #f5f5f0;
   --viz-text-halo: #0b1020;
   --viz-ink: #0b1020;
   --viz-white: #ffffff;
   --viz-gold: #ffd54f;
+}
+.viz-field, .viz-chip-football {
+  --viz-turf: #2f6b2f;
+  --viz-endzone: #245424;
+  --viz-line: #f5f5f0;
+  --viz-los: #4fc3f7;
   --viz-alert: #ffab9f;
+  --viz-above-league: #4fc3f7;
+  --viz-below-league: #ffab9f;
+  --viz-result-other: #c9d3c4;
+  --viz-zone-neutral: #f5f5f0;
+  /* Neutral wash for coverage zones and deep-safety areas: no hue, encodes no value. */
+  --viz-zone-tint: rgba(245, 245, 240, 0.08);
+}
+/* Hardwood court tokens (theme independent). */
+.viz-court, .viz-chip-basketball {
+  --viz-wood: #e3c08d;
+  --viz-paint: #c28e4f;
+  --viz-court-line: #3b2a1a;
+  --viz-court-ink: #1a1208;
+  --viz-court-halo: #f6e7c8;
+  --viz-zone-above: #4a9bd1;
+  --viz-zone-below: #d9644f;
+  --viz-zone-above-edge: #0a3558;
+  --viz-zone-below-edge: #6b1a0d;
+  --viz-make: #0a3558;
+  --viz-miss: #6b1a0d;
+  --viz-mark-halo: #fff8e6;
+  --viz-chip: #e3c08d;
+  /* Density ramp: one ink hue, five alpha steps (shot concentration, not efficiency). */
+  --viz-density-1: rgba(26, 18, 8, 0.08);
+  --viz-density-2: rgba(26, 18, 8, 0.16);
+  --viz-density-3: rgba(26, 18, 8, 0.28);
+  --viz-density-4: rgba(26, 18, 8, 0.42);
+  --viz-density-5: rgba(26, 18, 8, 0.60);
+  /* Hex fill: one neutral brown, size carries shots; never encodes the sign of a gap. */
+  --viz-hex: #4a3520;
+}
+/* Baseball tokens (theme independent, playground only). */
+.viz-diamond, .viz-chip-baseball {
+  --viz-grass: #2f6b2f;
+  --viz-dirt: #8a5c33;
+}
+.viz-strikezone, .viz-chip-strike-zone {
+  --viz-sz-back: #4b5563;
+  --viz-sz-zone: #5b6677;
 }
 .viz-svg {
   display: block;
@@ -64,7 +108,12 @@
 .viz-decorative { pointer-events: none; }
 .viz-interactive { pointer-events: auto; }
 .viz-selectable { cursor: pointer; }
-.viz-selectable:focus-visible { outline: 2px solid var(--viz-white); outline-offset: 2px; }
+/* Focusable marks: LayerStack wraps them in .viz-selectable; usePlotSelection
+   marks (zones, hex bins, scatter points) carry data-mark-key + tabindex. */
+.viz-selectable:focus-visible,
+[data-mark-key][tabindex]:focus-visible { outline: 2px solid var(--viz-white); outline-offset: 2px; }
+.viz-court .viz-selectable:focus-visible,
+.viz-court [data-mark-key][tabindex]:focus-visible { outline-color: var(--viz-court-ink); }
 /* On turf: primary = gold highlight, secondary = white (offense, arrows), muted = ink (defense), alert = light red. */
 .viz-tone-primary { --viz-tone: var(--viz-gold); --viz-halo: var(--viz-ink); }
 .viz-tone-secondary { --viz-tone: var(--viz-white); --viz-halo: var(--viz-ink); }
@@ -80,11 +129,15 @@
 .viz-dashed { stroke-dasharray: 6 4; }
 .viz-polygon { fill: var(--viz-tone); fill-opacity: 0.18; stroke: var(--viz-tone); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .viz-annotation { fill: var(--viz-text); stroke: var(--viz-text-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: var(--viz-label-size, 17px); text-anchor: middle; pointer-events: none; }
-.viz-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; }
-.viz-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.viz-legend { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin: var(--space-sm) 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; }
+.viz-legend-item { display: inline-flex; align-items: center; gap: var(--space-xs); }
 /* Swatches sit on a turf chip so the marker colors read the same as on the field. */
 .viz-legend-swatch { width: 16px; height: 16px; background: var(--viz-turf); border-radius: 3px; flex: none; }
-.viz-badge { border: 1px solid var(--border-light); border-radius: 4px; padding: 0 6px; color: var(--text-primary); background: var(--bg-surface); font-size: 11px; }
+.viz-chip-football { background: var(--viz-turf); }
+.viz-chip-basketball { background: var(--viz-wood); }
+.viz-chip-baseball { background: var(--viz-grass); }
+.viz-chip-strike-zone { background: var(--viz-sz-back); }
+.viz-badge { border: 1px solid var(--border-light); border-radius: 4px; padding: 0 var(--space-sm); color: var(--text-primary); background: var(--bg-surface); font-size: 11px; }
 .viz-ring { fill: none; stroke: var(--viz-tone); stroke-width: 2; vector-effect: non-scaling-stroke; }
 
 /* Comparison layout: fixed 312px panels, never shrunk below 696px side by side. No overflow rules. */
@@ -97,3 +150,75 @@
 @media (min-width: 696px) {
   .viz-comparison { flex-direction: row; gap: var(--space-lg); }
 }
+
+/* Plots (shared zone and scatter renderers) */
+.viz-zone { pointer-events: auto; vector-effect: non-scaling-stroke; stroke-width: 1px; transition: fill-opacity 200ms; animation: viz-zone-in 240ms ease-out both; }
+.viz-zone--above { fill: var(--viz-zone-above); stroke: var(--viz-zone-above-edge); stroke-dasharray: none; }
+.viz-zone--below { fill: var(--viz-zone-below); stroke: var(--viz-zone-below-edge); stroke-dasharray: 4 3; }
+.viz-zone.is-highlighted { stroke: var(--viz-court-ink); stroke-width: 2px; stroke-dasharray: none; }
+@keyframes viz-zone-in { from { opacity: 0 } to { opacity: 1 } }
+.viz-zone-text { fill: var(--viz-court-ink); stroke: var(--viz-court-halo); paint-order: stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 700; }
+.viz-zone-text--name, .viz-zone-text--delta, .viz-zone-text--sample { text-transform: uppercase; letter-spacing: 0.04em; }
+.viz-zone-text--value { font-family: var(--font-body); }
+.viz-zone-text.is-italic { font-style: italic; }
+.viz-zone-leader, .viz-zone-leader-dot { stroke: var(--viz-court-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.viz-zone-leader-dot { fill: var(--viz-court-line); }
+.viz-scatter-filled { fill: var(--viz-make, var(--viz-white)); stroke: var(--viz-mark-halo, var(--viz-ink)); }
+.viz-scatter-cross { stroke: var(--viz-miss, var(--viz-ink)); stroke-width: 1.5px; fill: none; }
+.viz-scatter-cross line { vector-effect: non-scaling-stroke; }
+.viz-scatter-cross-halo { stroke: var(--viz-mark-halo, var(--viz-white)); stroke-width: 3px; }
+.viz-figure { position: relative; }
+.viz-tooltip { position: absolute; pointer-events: none; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: var(--space-sm); min-width: 120px; max-width: 240px; font-size: var(--fs-sm); line-height: 1.5; font-variant-numeric: tabular-nums; animation: viz-tooltip-in 120ms var(--ease-out) both; }
+.viz-tooltip--pinned { border-top: 2px solid var(--accent-blue); }
+.viz-tooltip__title { font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; }
+.viz-tooltip__line { font-size: var(--fs-sm); font-weight: 400; }
+@keyframes viz-tooltip-in { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .viz-zone, .viz-hex, .viz-density-band, .viz-comparison-panel, .viz-tooltip, .viz-svg *, .viz-svg *::before, .viz-svg *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* Hardwood court surface (theme independent). */
+.viz-court { display: block; max-width: 100%; min-width: 0; border: 1px solid var(--viz-court-line); border-radius: var(--radius-md); }
+.viz-court-wood { fill: var(--viz-wood); }
+.viz-density-band { stroke: none; pointer-events: none; }
+.viz-density-band--1 { fill: var(--viz-density-1); }
+.viz-density-band--2 { fill: var(--viz-density-2); }
+.viz-density-band--3 { fill: var(--viz-density-3); }
+.viz-density-band--4 { fill: var(--viz-density-4); }
+.viz-density-band--5 { fill: var(--viz-density-5); }
+.viz-density-band--active { stroke: var(--viz-court-ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.viz-density-swatch { display: inline-block; width: 16px; height: 16px; border-radius: 3px; flex: none; outline: 1px solid var(--viz-court-ink); outline-offset: -1px; background-color: var(--viz-wood); }
+.viz-density-swatch--1 { background-image: linear-gradient(var(--viz-density-1), var(--viz-density-1)); }
+.viz-density-swatch--2 { background-image: linear-gradient(var(--viz-density-2), var(--viz-density-2)); }
+.viz-density-swatch--3 { background-image: linear-gradient(var(--viz-density-3), var(--viz-density-3)); }
+.viz-density-swatch--4 { background-image: linear-gradient(var(--viz-density-4), var(--viz-density-4)); }
+.viz-density-swatch--5 { background-image: linear-gradient(var(--viz-density-5), var(--viz-density-5)); }
+.viz-density-empty { fill: var(--viz-court-ink); stroke: var(--viz-court-halo); paint-order: stroke; font-family: var(--font-body); font-size: var(--viz-label-size); pointer-events: none; }
+.viz-hex { fill: var(--viz-hex); stroke: none; pointer-events: auto; cursor: pointer; }
+.viz-hex--small { stroke: var(--viz-court-ink); stroke-width: 1.5px; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.viz-hex--active { stroke: var(--viz-court-ink); stroke-width: 2px; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
+.viz-hex-outline { fill: none; stroke: var(--viz-court-ink); stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.viz-legend-chip { display: inline-block; width: 16px; height: 16px; border-radius: 3px; flex: none; outline: 1px solid var(--viz-court-ink); outline-offset: -1px; }
+.viz-legend-swatch--size { background: var(--viz-wood); }
+.viz-legend-missing { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 3px; flex: none; background: none; outline: 1px solid var(--viz-court-ink); outline-offset: -1px; color: var(--viz-court-ink); font-weight: 700; line-height: 1; }
+.viz-legend-dashed { display: inline-block; width: 16px; height: 16px; border-radius: 3px; flex: none; background-color: var(--viz-hex); outline: 1.5px dashed var(--viz-court-ink); outline-offset: 1px; }
+.viz-court-paint { fill: var(--viz-paint); }
+.viz-court-line { fill: none; stroke: var(--viz-court-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.viz-court-line--dash { stroke-dasharray: 4 4; }
+.viz-legend--court { font-size: var(--fs-sm); color: var(--text-primary); }
+/* Baseball surfaces (theme independent, illustrative, playground only). No overflow rules. */
+.viz-baseball-frame { width: 100%; max-width: 440px; min-width: 0; }
+.viz-strikezone-frame { width: 100%; max-width: 312px; min-width: 0; }
+.viz-baseball-note { font-size: var(--fs-sm); color: var(--text-primary); line-height: 1.5; margin: var(--space-xs) 0 0; }
+.viz-diamond-grass { fill: var(--viz-grass); }
+.viz-diamond-dirt { fill: var(--viz-dirt); }
+.viz-diamond-path { stroke: var(--viz-dirt); stroke-linecap: butt; }
+.viz-diamond-base { fill: var(--viz-white); }
+.viz-diamond-foul { stroke: var(--viz-white); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.viz-sz-backdrop { fill: var(--viz-sz-back); }
+.viz-sz-zone { fill: var(--viz-sz-zone); stroke: var(--viz-white); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.viz-sz-grid { stroke: var(--viz-white); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.viz-sz-plate { fill: var(--viz-white); }
+.viz-diamond-label, .viz-sz-label { fill: var(--viz-text); stroke: var(--viz-text-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: var(--viz-label-size, 17px); text-anchor: middle; pointer-events: none; }

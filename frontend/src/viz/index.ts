@@ -41,6 +41,8 @@ export { Polygon } from './primitives/Polygon'
 export type { PolygonProps } from './primitives/Polygon'
 export { Annotation } from './primitives/Annotation'
 export type { AnnotationProps } from './primitives/Annotation'
+export { HexUnderlay, HexHighlight } from './plots/HexPlot'
+export type { HexUnderlayProps, HexHighlightProps } from './plots/HexPlot'
 export { Legend } from './primitives/Legend'
 export type { LegendEntry, LegendProps } from './primitives/Legend'
 export { LayerStack } from './primitives/LayerStack'
@@ -48,4 +50,102 @@ export type { LayerStackProps } from './primitives/LayerStack'
 
 export { ComparisonLayout, ComparisonPanel, panelLabelSize } from './layouts/ComparisonPanel'
 export type { ComparisonPanelProps } from './layouts/ComparisonPanel'
-export { buildPassRushScene, PASS_RUSH_VIEWPORT, PASS_RUSH_COUNTS, PASS_RUSH_LEGEND, PASS_RUSH_CAPTION_B } from './presets/passRushTemplate'
+export { buildPassRushScene, PASS_RUSH_VIEWPORT, PASS_RUSH_COUNTS, PASS_RUSH_LEGEND, PASS_RUSH_CAPTION_A, PASS_RUSH_CAPTION_B } from './presets/passRushTemplate'
+
+// Fixed geometry templates for the NFL field views (throw zones, run gaps, route tree).
+export {
+  THROW_ZONE_VIEWPORT, RUN_GAP_VIEWPORT, ROUTE_TREE_VIEWPORT, FIELD_VIEW_DEPTH_BANDS, FIELD_VIEW_LANES, ZONE_RECTS, zoneRect,
+  GAP_POINTS, RUN_GAP_ORIGIN, ROUTE_STEM, GENERIC_ROUTE, ROUTE_TEMPLATES, routeTemplateFor, ballSpotX, localLateral,
+  world as fieldViewWorld,
+} from './presets/fieldViewTemplates'
+export type { DepthBandKey, FieldViewDepthBand, LaneKey, FieldViewLane, ZoneRect, GapKey, Hash as FieldViewHash } from './presets/fieldViewTemplates'
+
+// Plots: shared, sport-neutral zone and scatter logic and renderers.
+export { assignZone, assignZones, aggregateZones, fromGroupedZones, isSmallSample } from './plots/zones'
+export type { ZoneRegion, ZoneStat } from './plots/zones'
+export { prepareScatter } from './plots/scatter'
+export {
+  hexbin, HEX_RADIUS_FT, HEX_ORIGIN, hexRadiusFor, sharedMaxShots, annotateHexZones, hexVertices, hexCenter, hexKey,
+} from './plots/hexbin'
+export type { HexPoint, HexBin, HexbinResult, AnnotatedHexBin } from './plots/hexbin'
+export { ZoneFills, ZoneLabels, ZonePlot } from './plots/ZonePlot'
+export type { ZoneCell, ZoneLabelSpec, ZoneLabelUnits, ZoneLineKind, ZoneFillsProps, ZoneLabelsProps, ZonePlotProps } from './plots/ZonePlot'
+export { ScatterPlot } from './plots/ScatterPlot'
+export type { ScatterPlotProps } from './plots/ScatterPlot'
+
+// Scene registry: plain-data scene specs, validation and the production layer renderers.
+export { SceneSpecError, validateSceneSpec, PRODUCTION_LAYER_TYPES, PRODUCTION_SURFACES } from './core/sceneSpec'
+export type { SceneSpec, LayerSpec, SpecSurface, ProductionLayerType, SceneSpecErrorDetail, ExtraLayerValidators } from './core/sceneSpec'
+export { renderScene, PRODUCTION_RENDERERS } from './plots/sceneRegistry'
+export type { SceneRenderContext, SceneSlots, LayerRenderer, LayerRendererMap } from './plots/sceneRegistry'
+export { buildNbaScene } from './presets/nbaShotScene'
+export type { ShotView, NbaSceneInput, ZoneLinesFor } from './presets/nbaShotScene'
+
+// Basketball court surface (verified NBA half-court geometry) and the width hook.
+export { BasketballCourt, COURT_PROVENANCE } from './surfaces/BasketballCourt'
+export type { BasketballCourtProps } from './surfaces/BasketballCourt'
+export { COURT, COURT_BOUNDS, COURT_LINES, COURT_ZONE_REGIONS, CORNER_JOIN_Y } from './surfaces/courtGeometry'
+export { useMeasuredWidth } from './core/useMeasuredWidth'
+
+// Shared scales (sequential, diverging, categorical) and the stability flag.
+export {
+  createSequentialScale, createDivergingScale, createCategoricalScale, MISSING, isUnstableRate, DEFAULT_SEQUENTIAL_FRACTIONS,
+} from './core/scales'
+export type {
+  ScaleStyle, ScaleLegendEntry, ScaleKind, SequentialScale, DivergingScale, CategoricalScale, CategoricalEntry,
+} from './core/scales'
+
+// Baseball surfaces (illustrative fixtures, playground only).
+export { StrikeZone, STRIKEZONE_PROVENANCE } from './surfaces/StrikeZone'
+export type { StrikeZoneProps } from './surfaces/StrikeZone'
+export { BaseballDiamond, DIAMOND_PROVENANCE } from './surfaces/BaseballDiamond'
+export type { BaseballDiamondProps } from './surfaces/BaseballDiamond'
+export { PLATE_WIDTH_FT, ZONE_BOX, STRIKEZONE_BOUNDS, STRIKEZONE_VIEWBOX } from './surfaces/strikeZoneGeometry'
+export { BASE_DISTANCE_FT, BASES, MOUND, FOUL_LINE_FT, DIAMOND_BOUNDS, DIAMOND_VIEWBOX } from './surfaces/diamondGeometry'
+
+// NBA shot chart adapter (source tenths of feet to canonical court feet, zone shapes and stats).
+export {
+  MAX_DRAWN_POINTS,
+  BEST_ZONE_MIN_ATTEMPTS,
+  NBA_SMALL_SAMPLE,
+  HOOP_FROM_BASELINE_FT,
+  NBA_ZONE_SHAPES,
+  nbaZoneShape,
+  sourceToCourt,
+  prepareNbaShots,
+  zoneOpacity,
+  zoneTone,
+  bestShotZone,
+  totalAttempts,
+  nbaZoneStats,
+  nbaShotsToZoneStats,
+} from './presets/nbaShotChart'
+export type { CourtShot, PreparedNbaShots, NbaZoneShape, NbaZoneLabelSpec } from './presets/nbaShotChart'
+
+// NFL depth-band adapter (headless; shares the zone code with the NBA chart).
+export { NFL_DEPTH_BANDS, NFL_DEPTH_FIXTURE, nflDepthBandStats } from './presets/nflPlayZones'
+export type { NflThrow } from './presets/nflPlayZones'
+
+// Text sizing helpers (label, value and halo sizes in CSS px).
+export { unitsForPx, renderedPx, LABEL_PX, VALUE_PX, HALO_PX, DEFAULT_RENDER_WIDTH_PX, REFERENCE_RENDER_WIDTH_PX } from './core/text'
+
+// Illustrative coverage shells (zones and man lines) for the coverage-aware pass-rush comparison.
+export { buildCoverageShell, COVERAGE_SHELL_KEYS, COVERAGE_SHELL_LABELS, isShellKey } from './presets/coverageShellTemplates'
+export type { CoverageShell, CoverageShellKey, CoverageShellOpts, ShellZone, ShellManLine } from './presets/coverageShellTemplates'
+
+// Shared plot interaction (selection hook, tooltip overlay, placement, dense rule) and summary text.
+export { usePlotSelection } from './interaction/usePlotSelection'
+export type { PlotSelection, MarkProps, Rect } from './interaction/usePlotSelection'
+export { PlotTooltip } from './interaction/PlotTooltip'
+export { placeTooltip } from './interaction/placeTooltip'
+export type { TooltipPlacement, TooltipSide } from './interaction/placeTooltip'
+export { DENSE_MARK_THRESHOLD, isDense } from './interaction/denseRule'
+export {
+  summarizeRate,
+  summarizeCount,
+  summarizeDelta,
+  illustrativeSummary,
+  smallSampleLine,
+  missingLine,
+} from './plotSummary'
+export type { RateSummary, CountSummary } from './plotSummary'

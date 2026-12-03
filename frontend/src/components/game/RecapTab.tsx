@@ -1,6 +1,7 @@
 import type { GameDetailData } from '../../api/client';
 import { periodBadge, type SportId } from '../../config/sports';
 import { TeamLogo } from '../TeamLogo';
+import { DriveChart } from './DriveChart';
 import { Linescore } from './Linescore';
 import { MyPicksPanel } from './MyPicksPanel';
 import { Leaders, StatCompare } from './PreviewTab';
@@ -14,6 +15,22 @@ export function RecapTab({ game, sport }: { game: GameDetailData; sport: SportId
   return (
     <>
       <Linescore game={game} sport={sport} />
+
+      {sport === 'nfl' && (
+        <section className="gd-card">
+          <DriveChart
+            gameId={game.id}
+            isLive={false}
+            awayAbbr={game.awayTeam?.abbreviation}
+            homeAbbr={game.homeTeam?.abbreviation}
+            scoreLine={
+              game.awayTeam?.score != null && game.homeTeam?.score != null
+                ? `${game.awayTeam.abbreviation ?? 'Away'} ${game.awayTeam.score}, ${game.homeTeam.abbreviation ?? 'Home'} ${game.homeTeam.score}`
+                : null
+            }
+          />
+        </section>
+      )}
 
       {plays.length > 0 && (
         <section className="gd-card">

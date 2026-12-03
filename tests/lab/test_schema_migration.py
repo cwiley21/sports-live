@@ -146,7 +146,8 @@ def test_alembic_chain_is_linear_and_chains_after_phase_14():
     script = ScriptDirectory.from_config(alembic_config())
     assert len(script.get_heads()) == 1, script.get_heads()
     assert script.get_revision("p15_wave_a").down_revision == "p14_nba_analytics"
-    assert script.get_heads() == ["p22_nfl_data"]
+    assert script.get_heads() == ["p25_1_cov"]
+    assert script.get_revision("p25_1_cov").down_revision == "p22_nfl_data"
     assert script.get_revision("p22_nfl_data").down_revision == "p15_1_lab"
     assert script.get_revision("p15_1_lab").down_revision == "p15_1_provisional"
     assert script.get_revision("p15_1_provisional").down_revision == "p15_wave_a"

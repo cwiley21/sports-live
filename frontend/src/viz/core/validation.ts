@@ -16,10 +16,10 @@ const LAYER_TYPES = ['markers', 'vectors', 'scatter', 'zones', 'hexbin', 'densit
 const SHAPES = ['circle', 'cross', 'dot']
 
 type Rec = Record<string, unknown>
-const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+export const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
+export const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isOptNum = (v: unknown): boolean => v === null || v === undefined || isFiniteNum(v)
-const nonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+export const nonEmptyStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 type Box = { xmin: number; xmax: number; ymin: number; ymax: number }
 

@@ -2,7 +2,15 @@ import type { GameDetailData } from '../../api/client';
 import { SPORTS, periodBadge, type SportId } from '../../config/sports';
 import { useGamePlays } from '../../hooks/useGamesQuery';
 import { MyPicksPanel } from './MyPicksPanel';
+import { DriveChart } from './DriveChart';
 import '../../styles/GameDetail.css';
+
+function scoreLine(game: GameDetailData): string | null {
+  const a = game.awayTeam;
+  const h = game.homeTeam;
+  if (a?.score == null || h?.score == null) return null;
+  return `${a.abbreviation ?? 'Away'} ${a.score}, ${h.abbreviation ?? 'Home'} ${h.score}`;
+}
 
 export function LiveTab({ game, sport }: { game: GameDetailData; sport: SportId }) {
   const cfg = SPORTS[sport];
@@ -43,6 +51,18 @@ export function LiveTab({ game, sport }: { game: GameDetailData; sport: SportId 
         )}
         {lastPlay && <p className="gd-last-play">{lastPlay}</p>}
       </section>
+
+      {sport === 'nfl' && (
+        <section className="gd-card">
+          <DriveChart
+            gameId={game.id}
+            isLive={status?.state === 'in'}
+            awayAbbr={game.awayTeam?.abbreviation}
+            homeAbbr={game.homeTeam?.abbreviation}
+            scoreLine={scoreLine(game)}
+          />
+        </section>
+      )}
 
       <section className="gd-card">
         <h3 className="gd-card-title">Play feed</h3>

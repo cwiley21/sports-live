@@ -88,6 +88,7 @@ The backend has more than 4,500 tests covering authentication, imports, settleme
 - [Deployment](docs/DEPLOYMENT.md)
 - [Releasing](docs/RELEASING.md)
 - [Demo walkthrough](docs/DEMO.md)
+- [Visualization engine README](frontend/src/viz/README.md): surfaces, primitives, plots, presets and known data limits
 
 ## Coding-agent assistance
 

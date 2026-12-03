@@ -3,6 +3,8 @@
 // the component static `vizLayer`, else 'marker'.
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { LAYER_ORDER, type RenderLayer } from '../core/types'
+import { isDense } from '../interaction/denseRule'
+import type { PlotSelection } from '../interaction/usePlotSelection'
 
 const RENDER_LAYERS: readonly RenderLayer[] = LAYER_ORDER.filter((l): l is RenderLayer => l !== 'surface')
 
@@ -17,6 +19,13 @@ export interface LayerStackProps {
    * is not role="img" (which would hide these buttons from assistive tech).
    */
   onSelect?: (event: React.MouseEvent<SVGGElement> | React.KeyboardEvent<SVGGElement>) => void
+  /**
+   * Shared selection. When given, marker layers become interactive through usePlotSelection
+   * (aria-pressed, tooltip, Escape). Above the dense threshold no mark is a tab stop.
+   */
+  selection?: PlotSelection
+  /** Stable selection key for a marker child; defaults to the child's React key or index. */
+  keyOf?: (child: ReactNode, index: number) => string
 }
 
 function labelOf(child: ReactNode): string {
@@ -42,7 +51,7 @@ function layerOf(child: ReactNode): RenderLayer {
   return 'marker'
 }
 
-export function LayerStack({ children, onSelect }: LayerStackProps) {
+export function LayerStack({ children, onSelect, selection, keyOf }: LayerStackProps) {
   const buckets = new Map<RenderLayer, ReactNode[]>()
   Children.toArray(children).forEach((child) => {
     const l = layerOf(child)
@@ -53,7 +62,8 @@ export function LayerStack({ children, onSelect }: LayerStackProps) {
   return (
     <>
       {RENDER_LAYERS.filter((l) => buckets.has(l)).map((l) => {
-        const interactive = l === 'marker' && onSelect !== undefined
+        const interactive = l === 'marker' && (onSelect !== undefined || selection !== undefined)
+        const dense = isDense(buckets.get(l)!.length)
         const decorative = DECORATIVE.has(l) || (l === 'marker' && !interactive)
         return (
           <g
@@ -62,24 +72,41 @@ export function LayerStack({ children, onSelect }: LayerStackProps) {
             className={decorative ? 'viz-decorative' : 'viz-interactive'}
           >
             {interactive
-              ? buckets.get(l)!.map((child, i) => (
-                  <g
-                    key={isValidElement(child) && child.key !== null ? child.key : i}
-                    className="viz-selectable"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={labelOf(child)}
-                    onClick={onSelect}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        onSelect(e)
-                      }
-                    }}
-                  >
-                    {child}
-                  </g>
-                ))
+              ? buckets.get(l)!.map((child, i) => {
+                  const reactKey = isValidElement(child) && child.key !== null ? child.key : i
+                  if (selection) {
+                    const markKey = keyOf ? keyOf(child, i) : String(reactKey)
+                    return (
+                      <g
+                        key={reactKey}
+                        className="viz-selectable"
+                        {...selection.markProps(markKey, { label: labelOf(child), focusable: !dense })}
+                      >
+                        {child}
+                      </g>
+                    )
+                  }
+                  return (
+                    <g
+                      key={reactKey}
+                      className="viz-selectable"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={labelOf(child)}
+                      onClick={onSelect}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          // Held-key auto-repeat must not re-fire the selection (WR-06).
+                          if (e.repeat) return
+                          onSelect?.(e)
+                        }
+                      }}
+                    >
+                      {child}
+                    </g>
+                  )
+                })
               : buckets.get(l)}
           </g>
         )

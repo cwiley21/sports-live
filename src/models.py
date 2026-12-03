@@ -937,7 +937,8 @@ class NflverseFtnPlay(Base):
 
 class NflverseParticipation(Base):
     # pbp_participation release. was_pressure is NGS-sourced through 2022 and FTN (CC BY-SA 4.0)
-    # from 2023: aggregates only, never raw rows in an API.
+    # from 2023: aggregates only, never raw rows in an API. number_of_pass_rushers and
+    # defense_man_zone_type are participation-sourced too: aggregates only, never raw rows.
     __tablename__ = "nflverse_participation"
     __table_args__ = (Index("ix_nflverse_participation_season", "season"),)
 
@@ -947,6 +948,8 @@ class NflverseParticipation(Base):
     route = Column(String(40), nullable=True)
     was_pressure = Column(Integer, nullable=True)
     defense_coverage_type = Column(String(30), nullable=True)
+    number_of_pass_rushers = Column(Integer, nullable=True)
+    defense_man_zone_type = Column(String(30), nullable=True)
 
 
 class NflversePlayerGame(Base):

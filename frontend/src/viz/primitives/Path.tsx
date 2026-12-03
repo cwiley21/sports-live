@@ -9,9 +9,11 @@ export interface PathProps {
   tone?: Tone
   dashed?: boolean
   layer?: RenderLayer
+  /** Stroke width in CSS px (inline; default from CSS). */
+  width?: number
 }
 
-export function Path({ points, tone = 'primary', dashed = false }: PathProps) {
+export function Path({ points, tone = 'primary', dashed = false, width }: PathProps) {
   const { project } = useFieldProjection()
   const runs: string[] = []
   let cur: string[] = []
@@ -29,7 +31,7 @@ export function Path({ points, tone = 'primary', dashed = false }: PathProps) {
   return (
     <g className={`viz-path viz-tone-${tone}`}>
       {runs.map((d, i) => (
-        <path key={i} className={dashed ? 'viz-path-line viz-dashed' : 'viz-path-line'} d={d} />
+        <path key={i} className={dashed ? 'viz-path-line viz-dashed' : 'viz-path-line'} d={d} style={width !== undefined ? { strokeWidth: width } : undefined} />
       ))}
     </g>
   )

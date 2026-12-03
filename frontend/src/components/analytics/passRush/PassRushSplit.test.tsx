@@ -23,14 +23,58 @@ const FIXTURES: Record<string, PassRushResponse> = {
   unavailablePast: fx.fixtureUnavailablePast,
 };
 
+describe('PassRushSplit showTitle', () => {
+  it('omits the heading when showTitle is false, keeps it by default', () => {
+    const { container, rerender } = render(<PassRushSplit view={view(fx.fixtureReady)} showTitle={false} />);
+    expect(container.querySelector('h3.ax-pr-heading')).toBeNull();
+    rerender(<PassRushSplit view={view(fx.fixtureReady)} />);
+    expect(container.querySelector('h3.ax-pr-heading')).toBeTruthy();
+  });
+});
+
+describe('PassRushSplit summary adjacency', () => {
+  it('summary sits right after the panels and both svgs describe by it', () => {
+    const v = view(fx.fixtureReady);
+    const { container } = render(<PassRushSplit view={v} />);
+    const cmp = container.querySelector('.viz-comparison') as HTMLElement;
+    const p = cmp.nextElementSibling as HTMLElement;
+    expect(p.tagName).toBe('P');
+    expect(p.classList.contains('ax-pr-body')).toBe(true);
+    expect(p.textContent).toBe(v.kind === 'ready' ? v.summary : null);
+    expect(p.id).toBeTruthy();
+    const svgs = cmp.querySelectorAll('svg[aria-describedby]');
+    expect(svgs.length).toBe(2);
+    svgs.forEach((s) => expect(s.getAttribute('aria-describedby')).toContain(p.id));
+  });
+
+  it('headline and hash note render after the summary', () => {
+    const { container } = render(<PassRushSplit view={view(fx.fixtureReady)} />);
+    const p = container.querySelector('p.ax-pr-body') as HTMLElement;
+    const head = container.querySelector('.ax-pr-headline') as HTMLElement;
+    expect(p.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Ball spot: most common charted hash (R).')).toBeTruthy();
+  });
+
+  it('no summary: no dangling describedby id', () => {
+    const v = view(fx.fixtureReady);
+    if (v.kind === 'ready') v.summary = null;
+    const { container } = render(<PassRushSplit view={v} />);
+    container.querySelectorAll('[aria-describedby]').forEach((el) => {
+      for (const id of (el.getAttribute('aria-describedby') ?? '').split(' ')) {
+        expect(container.querySelector(`[id="${id}"]`)).toBeTruthy();
+      }
+    });
+  });
+});
+
 describe('PassRushSplit', () => {
   it('ready: panels, badges, caption, headline, disclaimer', () => {
     render(<PassRushSplit view={view(fx.fixtureReady)} />);
     expect(screen.getByRole('heading', { name: 'Pass rush: 4 vs 5+' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /4 rushers, 7 in coverage/, level: 4 })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /5 rushers, 6 in coverage/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^4 rushers/, level: 4 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^5 or more rushers/ })).toBeTruthy();
     expect(screen.getAllByText('Illustrative').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Example of the 5+ rusher category, not a reconstruction of any play.')).toBeTruthy();
+    expect(screen.getByText('Example alignment: 5 rushers, 6 in coverage. An example of the 5+ rusher category, not a reconstruction of any play.')).toBeTruthy();
     expect(screen.getByText('5+ vs 4 rushers: -23.5 pts')).toBeTruthy();
     expect(screen.getByText('Observed splits. They do not show why the rates differ.')).toBeTruthy();
   });
@@ -151,5 +195,31 @@ describe('PassRushSplit', () => {
     cleanup();
     const { container } = render(<PassRushSplit view={view(fx.fixtureReady)} />);
     expect(container.textContent).not.toContain('Pressure source');
+  });
+
+  describe('hash and box', () => {
+    it('charted: box line once, ball spot offset shared by both panels', () => {
+      const { container } = render(<PassRushSplit view={view(fx.fixtureReady)} />);
+      expect(screen.getAllByText('Average defenders in box: 6.4 (212 plays charted).')).toHaveLength(1);
+      expect(screen.getByText('Ball spot: most common charted hash (R).')).toBeTruthy();
+      expect(screen.queryByText('Illustrative: hash/box not charted.')).toBeNull();
+      expect(container.querySelectorAll('.viz-comparison-panel')).toHaveLength(2);
+      expect(screen.getAllByText('Ball spot')).toHaveLength(2);
+    });
+
+    it('not charted: illustrative text, middle ball, badges stay, no extra attribution', () => {
+      const v = view({ ...fx.fixtureReady, charting: null, attribution: { ...fx.fixtureReady.attribution, ftn: false } });
+      const { container } = render(<PassRushSplit view={v} />);
+      expect(screen.getByText('Illustrative: hash/box not charted.')).toBeTruthy();
+      expect(screen.getByText(/Ball spot: not charted/)).toBeTruthy();
+      expect(container.querySelectorAll('.viz-comparison-title .viz-badge')).toHaveLength(2);
+      expect(container.querySelectorAll('footer')).toHaveLength(0);
+    });
+
+    it('renders the FTN attribution exactly once', () => {
+      const { container } = render(<PassRushSplit view={view(fx.fixtureReady)} />);
+      expect(container.querySelectorAll('footer')).toHaveLength(1);
+      expect(container.textContent ?? '').not.toContain('Charted fields: FTN Data');
+    });
   });
 });

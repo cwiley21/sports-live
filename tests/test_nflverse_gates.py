@@ -22,7 +22,11 @@ FTN_ALLOWED = {
 AGGREGATE_ONLY = {"src/analytics/nfl/spatial_queries.py"}
 SPATIAL = ROOT / "src/analytics/nfl/spatial_queries.py"
 # The only FTN / participation columns a SELECT list in spatial_queries may name, and why.
-FTN_SELECT_ALLOWED = {"f.n_pass_rushers", "pa.was_pressure", "pa.route"}
+# Phase 25 (NFLV-04): starting_hash / n_defense_box appear only inside SUM/AVG/COUNT in _charting.
+# Phase 25.1 (COV-01): pa.defense_coverage_type, pa.number_of_pass_rushers and pa.defense_man_zone_type
+# appear in the SELECT list only as GROUP BY keys next to COUNT/SUM aggregates (owner approved 2026-12-01, D-8).
+FTN_SELECT_ALLOWED = {"f.n_pass_rushers", "pa.was_pressure", "pa.route", "f.starting_hash", "f.n_defense_box",
+                      "pa.defense_coverage_type", "pa.number_of_pass_rushers", "pa.defense_man_zone_type"}
 _GUARDED_TABLES = ("nflverse_ftn_plays", "nflverse_participation")
 _AGG = re.compile(r"^\s*(COALESCE\(\s*)?(COUNT|SUM|MAX|MIN|AVG)\(", re.I)
 
@@ -76,6 +80,28 @@ def _split_top_level(select_list: str) -> list:
     return items + [cur]
 
 
+def _norm_sql(expr: str) -> str:
+    return re.sub(r"\s+", "", expr).lower()
+
+
+def _group_by_keys(stmt: str, cores: list, aliases: dict) -> set:
+    """Normalised GROUP BY keys of a statement, with ordinals and SELECT aliases resolved."""
+    m = re.search(r"\bGROUP BY\b(.*?)(?:\bORDER BY\b|\bHAVING\b|\bLIMIT\b|$)", stmt, re.I | re.S)
+    assert m, stmt
+    keys = set()
+    for raw in _split_top_level(m.group(1)):
+        raw = raw.strip()
+        if re.fullmatch(r"\d+", raw):
+            idx = int(raw)
+            assert 1 <= idx <= len(cores), f"GROUP BY ordinal {idx} out of range: {stmt}"
+            keys.add(_norm_sql(cores[idx - 1]))
+        elif raw.lower() in aliases:
+            keys.add(_norm_sql(aliases[raw.lower()]))
+        else:
+            keys.add(_norm_sql(raw))
+    return keys
+
+
 def test_spatial_queries_ftn_statements_are_aggregates():
     """Targeted replacement for the whole-file exemption: every SQL statement in spatial_queries that
     touches nflverse_ftn_plays / nflverse_participation (directly or through the _FROM join) is an
@@ -99,14 +125,22 @@ def test_spatial_queries_ftn_statements_are_aggregates():
         named = set(re.findall(r"\b(?:f|pa)\.\w+", select_list))
         assert named <= FTN_SELECT_ALLOWED, (stmt, named - FTN_SELECT_ALLOWED)
         assert not re.search(r"\b(?:f|pa)\.(?:play_id|game_id|nflverse_game_id)\b", select_list), stmt
+        cores, aliases = [], {}
         for item in items:
-            core = re.sub(r"\s+AS\s+\w+\s*$", "", item.strip(), flags=re.I)
+            m = re.match(r"^(.*?)(?:\s+AS\s+(\w+))?\s*$", item.strip(), re.I | re.S)
+            core = m.group(1).strip()
+            cores.append(core)
+            if m.group(2):
+                aliases[m.group(2).lower()] = core
+        group_keys = _group_by_keys(stmt, cores, aliases) if has_group else set()
+        for core in cores:
             if _AGG.match(core) or re.fullmatch(r"\d+", core):
                 continue
             # a bare expression: only legal as a GROUP BY key (rusher-count bucket, route label)
             assert has_group, f"non-aggregate SELECT item without GROUP BY: {core!r}"
+            assert _norm_sql(core) in group_keys, f"SELECT item is not a GROUP BY key: {core!r} in {stmt}"
         if has_group:
-            assert re.search(r"\bCOUNT\(", stmt) and re.search(r"\bSUM\(", stmt), stmt
+            assert any(_AGG.match(c) for c in cores), stmt
     assert checked >= 3  # pass-rush grouping, participation existence check, routes
 
 

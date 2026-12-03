@@ -60,6 +60,7 @@ function make(over: Partial<PassRushResponse> & { buckets: PassRushBucket[] }): 
 }
 
 export const fixtureReady: PassRushResponse = make({
+  charting: { hash_l: 40, hash_m: 60, hash_r: 112, most_common_hash: 'R', hash_tied: false, box_avg: 6.4, box_n: 212 },
   buckets: [
     bucket('3_or_fewer', 23, 20, 12),
     bucket('4', 210, 125, 81, 0.04),
@@ -69,6 +70,7 @@ export const fixtureReady: PassRushResponse = make({
 });
 
 export const fixtureSmallSample: PassRushResponse = make({
+  charting: null,
   buckets: [
     bucket('3_or_fewer', 0, 0, 0),
     bucket('4', 29, 25, 16),

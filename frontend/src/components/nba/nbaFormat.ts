@@ -93,3 +93,20 @@ export function nbaSampleLine(n: number | null | undefined, nUnit?: string | nul
   // sampleLine prints the raw count; swap it for the grouped one.
   return n >= 1000 ? base.replace(`n=${n}`, `n=${n.toLocaleString('en-US')}`) : base;
 }
+
+/** True when a finite points gap rounds to 0.0, the one case `formatPts` prints without an arrow (IN-04). */
+export function isLevelPts(pts: number | null | undefined): boolean {
+  return typeof pts === 'number' && Number.isFinite(pts) && Math.round(Math.abs(pts) * 10) / 10 === 0;
+}
+
+/**
+ * Hex-only gap text. The input is percentage POINTS (hexbin's deltaPts, already multiplied by 100), never a
+ * fraction, and this function never multiplies by 100. `formatDelta` in axFormat.ts stays for Phase 24 and takes
+ * fractions. Glyph plus ASCII sign carry the direction; one decimal; a gap that rounds to 0.0 has no arrow.
+ */
+export function formatPts(pts: number | null | undefined): string | null {
+  if (typeof pts !== 'number' || !Number.isFinite(pts)) return null;
+  if (isLevelPts(pts)) return '0.0 pts, level with league';
+  const rounded = Math.round(Math.abs(pts) * 10) / 10;
+  return pts > 0 ? `▲ +${rounded.toFixed(1)} pts` : `▼ -${rounded.toFixed(1)} pts`;
+}

@@ -31,6 +31,12 @@ export interface ProjectionOptions {
    * and unproject stay exact inverses. width/height are the OUTPUT viewBox size.
    */
   orientation?: 'portrait' | 'landscape'
+  /**
+   * Portrait only: world y grows downward on screen (baseline-at-top views such
+   * as the NBA half court, viewer looking from half court toward the basket).
+   * +x still runs left to right. Throws when combined with landscape.
+   */
+  flipY?: boolean
 }
 
 export interface Metric {

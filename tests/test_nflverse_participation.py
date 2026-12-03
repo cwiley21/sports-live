@@ -23,9 +23,10 @@ def db(tmp_path):
     engine.dispose()
 
 
-def _row(gid="2025_01_DAL_PHI", play="1", route="", wp="", cov=""):
+def _row(gid="2025_01_DAL_PHI", play="1", route="", wp="", cov="", rushers="", mz=""):
     return {"nflverse_game_id": gid, "play_id": play, "route": route, "was_pressure": wp,
-            "defense_coverage_type": cov}
+            "defense_coverage_type": cov, "number_of_pass_rushers": rushers,
+            "defense_man_zone_type": mz}
 
 
 def _parse(rows):
@@ -38,7 +39,8 @@ def _fixture_rows():
 
 def test_columns_pinned():
     assert C.PARTICIPATION_COLUMNS == ("nflverse_game_id", "play_id", "route", "was_pressure",
-                                       "defense_coverage_type")
+                                       "defense_coverage_type", "number_of_pass_rushers",
+                                       "defense_man_zone_type")
 
 
 def test_fixture_parses_with_nulls_kept():
@@ -49,7 +51,8 @@ def test_fixture_parses_with_nulls_kept():
     assert any(r["was_pressure"] is None for r in rows)
     assert any(r["was_pressure"] == 1 for r in rows) and any(r["was_pressure"] == 0 for r in rows)
     assert set(rows[0]) == {"nflverse_game_id", "play_id", "season", "route", "was_pressure",
-                            "defense_coverage_type"}
+                            "defense_coverage_type", "number_of_pass_rushers",
+                            "defense_man_zone_type"}
 
 
 def test_was_pressure_variants():
@@ -64,6 +67,28 @@ def test_null_text_stays_null_and_values_kept():
     r = _parse([_row(route="NA", cov=""), _row(play="2", route="GO", cov="COVER_3")])
     assert (r[0]["route"], r[0]["defense_coverage_type"]) == (None, None)
     assert (r[1]["route"], r[1]["defense_coverage_type"], r[1]["play_id"]) == ("GO", "COVER_3", 2)
+
+
+def test_rusher_count_guard():
+    vals = ["4", "4.0", "0", "11", "12", "-1", "", "NA", "x"]
+    got = [r["number_of_pass_rushers"] for r in _parse(
+        [_row(play=str(i), rushers=v) for i, v in enumerate(vals)])]
+    assert got == [4, 4, 0, 11, None, None, None, None, None]
+    rep = parse.ParseReport()
+    list(parse.parse_participation([_row(rushers="12"), _row(play="2", rushers="3")], rep))
+    assert rep.participation_rushers_out_of_range == 1
+
+
+def test_man_zone_kept_verbatim():
+    got = [r["defense_man_zone_type"] for r in _parse(
+        [_row(play=str(i), mz=v) for i, v in enumerate(["MAN_COVERAGE", "ZONE_COVERAGE", "", "NA"])])]
+    assert got == ["MAN_COVERAGE", "ZONE_COVERAGE", None, None]
+
+
+def test_missing_source_keys_parse_null():
+    r = {"nflverse_game_id": "2025_01_DAL_PHI", "play_id": "1"}
+    out = _parse([r])[0]
+    assert out["number_of_pass_rushers"] is None and out["defense_man_zone_type"] is None
 
 
 def test_duplicate_key():

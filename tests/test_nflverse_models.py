@@ -61,7 +61,8 @@ def test_play_columns_match_contract_and_ftn_is_separate():
     from src.models import NflverseParticipation
     part = NflverseParticipation.__table__
     assert [c.name for c in part.primary_key.columns] == ["nflverse_game_id", "play_id"]
-    assert {"season", "route", "was_pressure", "defense_coverage_type"} <= set(part.c.keys())
+    assert {"season", "route", "was_pressure", "defense_coverage_type",
+            "number_of_pass_rushers", "defense_man_zone_type"} <= set(part.c.keys())
 
 
 def test_duplicate_play_key_rejected(db):

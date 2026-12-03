@@ -210,6 +210,49 @@ describe('primitives', () => {
   })
 })
 
+describe('Arrow width/fill and Polygon fill/solid/dashed', () => {
+  it('Arrow width sets stroke-width; absent leaves the attribute off', () => {
+    const { container } = render(
+      <FootballField {...base}>
+        <Arrow from={{ x: 5, y: 30 }} to={{ x: 25, y: 60 }} width={7} />
+        <Arrow from={{ x: 5, y: 35 }} to={{ x: 25, y: 65 }} />
+        <Arrow from={{ x: 5, y: 35 }} to={{ x: 25, y: 65 }} width={NaN} />
+      </FootballField>,
+    )
+    const paths = container.querySelectorAll('path.viz-arrow-line')
+    expect(paths[0].getAttribute('stroke-width')).toBe('7')
+    expect(paths[1].hasAttribute('stroke-width')).toBe(false)
+    expect(paths[2].hasAttribute('stroke-width')).toBe(false)
+  })
+  it('Arrow fill sets --viz-tone on the group so line and head follow it', () => {
+    const { container } = render(
+      <FootballField {...base}>
+        <Arrow from={{ x: 5, y: 30 }} to={{ x: 25, y: 60 }} fill="#4fc3f7" />
+        <Arrow from={{ x: 5, y: 35 }} to={{ x: 25, y: 65 }} tone="alert" />
+      </FootballField>,
+    )
+    const gs = container.querySelectorAll('g.viz-arrow')
+    expect((gs[0] as SVGElement).style.getPropertyValue('--viz-tone')).toBe('#4fc3f7')
+    expect(gs[1].getAttribute('class')).toContain('viz-tone-alert')
+    expect((gs[1] as SVGElement).style.getPropertyValue('--viz-tone')).toBe('')
+  })
+  it('Polygon solid, dashed, fill and edge', () => {
+    const { container } = render(
+      <FootballField {...base}>
+        <Polygon points={sq} solid dashed fill="#f5f5f0" edge="#ffffff" />
+        <Polygon points={sq} />
+      </FootballField>,
+    )
+    const [a, b] = Array.from(container.querySelectorAll('polygon')) as SVGElement[]
+    expect(a.style.fillOpacity).toBe('1')
+    expect(a.getAttribute('class')).toContain('viz-dashed')
+    expect(a.style.getPropertyValue('--viz-tone')).toBe('#f5f5f0')
+    expect(a.style.stroke).toBe('rgb(255, 255, 255)')
+    expect(b.getAttribute('style')).toBeNull()
+    expect(b.getAttribute('class')).not.toContain('viz-dashed')
+  })
+})
+
 describe('integrated field', () => {
   const scene = (
     <LayerStack>
@@ -289,6 +332,63 @@ describe('integrated field', () => {
     expect(c2.textContent).not.toContain('Illustrative')
   })
 
+  it('legend renders chip, band, size-key, missing and dashed swatches with visible text', () => {
+    const { container } = render(
+      <Legend
+        surface="basketball"
+        entries={[
+          { kind: 'chip', label: 'Wood', cssVar: '--viz-wood' },
+          { kind: 'band', label: 'Most shots', step: 5 },
+          { kind: 'size-key', label: '40 shots', radiusFt: 1.9 },
+          { kind: 'missing', label: 'No value' },
+          { kind: 'dashed', label: 'Few shots' },
+          { label: 'Make', shape: 'dot' },
+        ]}
+      />,
+    )
+    const items = container.querySelectorAll('li.viz-legend-item')
+    expect(items).toHaveLength(6)
+    expect(Array.from(items).map((li) => li.querySelector('.viz-legend-label')!.textContent)).toEqual([
+      'Wood', 'Most shots', '40 shots', 'No value', 'Few shots', 'Make',
+    ])
+    expect(container.querySelector('.viz-legend-chip')!.getAttribute('style')).toContain('var(--viz-wood)')
+    expect(container.querySelector('.viz-density-swatch--5')).not.toBeNull()
+    const hex = container.querySelector('svg.viz-legend-swatch--size path.viz-hex')!
+    expect(hex.getAttribute('d')).not.toMatch(/NaN/)
+    expect(container.querySelector('.viz-legend-dashed')).not.toBeNull()
+    expect(container.querySelector('ul')!.getAttribute('aria-label')).toBe('Legend')
+  })
+
+  it('legend missing entry shows the dash glyph, the label and no band fill', () => {
+    const { container } = render(<Legend entries={[{ kind: 'missing', label: 'No value' }]} />)
+    const li = container.querySelector('li.viz-legend-item')!
+    const sw = li.querySelector('.viz-legend-missing')!
+    expect(sw.textContent).toBe('—')
+    expect(li.querySelector('.viz-legend-label')!.textContent).toBe('No value')
+    expect(sw.className).not.toMatch(/viz-density-swatch/)
+    expect(li.querySelector('[class*="viz-density-swatch"]')).toBeNull()
+  })
+
+  it('legend ignores an unsafe cssVar for a chip', () => {
+    const { container } = render(<Legend entries={[{ kind: 'chip', label: 'X', cssVar: 'red; x: y' }]} />)
+    expect(container.querySelector('.viz-legend-chip')!.getAttribute('style') ?? '').not.toContain('red')
+  })
+
+  it('legend swatch class follows the surface prop', () => {
+    const cases: [Parameters<typeof Legend>[0]['surface'], string[], string[]][] = [
+      [undefined, ['viz-field', 'viz-legend-swatch', 'viz-chip-football'], []],
+      ['basketball', ['viz-legend-swatch', 'viz-chip-basketball'], ['viz-court', 'viz-field']],
+      ['baseball', ['viz-legend-swatch', 'viz-chip-baseball'], ['viz-diamond', 'viz-field']],
+      ['strike-zone', ['viz-legend-swatch', 'viz-chip-strike-zone'], ['viz-strikezone', 'viz-field']],
+    ]
+    for (const [surface, has, hasNot] of cases) {
+      const { container } = render(<Legend surface={surface} entries={[{ label: 'A', shape: 'dot' }]} />)
+      const cls = container.querySelector('svg')!.classList
+      for (const c of has) expect(cls.contains(c)).toBe(true)
+      for (const c of hasNot) expect(cls.contains(c)).toBe(false)
+    }
+  })
+
   it('legend tolerates duplicate labels without duplicate-key warnings', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { container } = render(<Legend entries={[{ label: 'Pass', shape: 'circle' }, { label: 'Pass', shape: 'cross' }]} />)
@@ -313,5 +413,23 @@ describe('integrated field', () => {
     const ids = Array.from(container.querySelectorAll('[id]')).map((e) => e.id)
     expect(ids.length).toBeGreaterThanOrEqual(6)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('Polygon edgeWidth and Path width (phase 25.1)', () => {
+  const wrap = (n: React.ReactNode) => render(<FootballField {...base}>{n}</FootballField>).container
+  it('Polygon edgeWidth sets strokeWidth only when given', () => {
+    expect(wrap(<Polygon points={sq} edgeWidth={1.5} />).querySelector('polygon')!.style.strokeWidth).toBe('1.5')
+    cleanup()
+    expect(wrap(<Polygon points={sq} />).querySelector('polygon')!.style.strokeWidth).toBe('')
+  })
+  it('Path width sets strokeWidth only when given and keeps dashed', () => {
+    const pts = [{ x: 5, y: 30 }, { x: 6, y: 35 }]
+    const a = wrap(<Path points={pts} width={1} dashed />).querySelector('path.viz-path-line') as SVGPathElement
+    expect(a.style.strokeWidth).toBe('1')
+    expect(a.classList.contains('viz-dashed')).toBe(true)
+    cleanup()
+    const b = wrap(<Path points={pts} />).querySelector('path.viz-path-line') as SVGPathElement
+    expect(b.style.strokeWidth).toBe('')
   })
 })

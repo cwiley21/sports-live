@@ -1,0 +1,74 @@
+/* Scoped styles for the NFL field views. Tokens only; no animation; no horizontal scroll. */
+.fv-block {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.fv-frame { min-height: 164px; min-width: 0; }
+.fv-heading { margin: 0 0 var(--space-xs); font-size: var(--fs-md); font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.fv-error-text { margin: 0 0 var(--space-sm); font-size: var(--fs-sm); line-height: 1.5; color: var(--accent-red); }
+.fv-retry { font-size: var(--fs-sm); }
+
+.fv-panels { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+.fv-panel { min-width: 0; width: 312px; max-width: 100%; }
+.fv-panel-title { margin: 0 0 var(--space-xs); font-size: var(--fs-md); font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+@media (min-width: 696px) {
+  .fv-panels { flex-direction: row; align-items: flex-start; }
+}
+
+.fv-cell .viz-annotation { fill: var(--viz-text); stroke: none; }
+.fv-cell .viz-polygon { fill: transparent; stroke: var(--viz-line); pointer-events: all; }
+.fv-cell--selected .viz-polygon { stroke-width: 3px; }
+
+.fv-table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fv-table th, .fv-table td { padding: var(--space-xs); text-align: right; overflow-wrap: anywhere; }
+.fv-table th:first-child, .fv-table td:first-child { text-align: left; }
+.fv-table tr.fv-cell-selected { background: var(--bg-surface); font-weight: 700; }
+.fv-note { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+
+/* Run gaps and route tree */
+.fv-gap-label { fill: var(--viz-text); stroke: none; }
+.fv-gap-label--small { font-style: italic; }
+.fv-ball-spot .viz-marker-shape { --viz-tone: var(--viz-los); }
+.fv-ball-ring .viz-marker-circle { fill: none; stroke: var(--viz-gold); stroke-dasharray: 4 3; }
+.fv-route .viz-path-line { stroke: var(--viz-line); }
+.fv-route-label { fill: var(--viz-text); stroke: none; }
+.fv-dl { margin: 0; display: grid; gap: var(--space-xs); min-width: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fv-dl dt { font-weight: 700; color: var(--text-primary); }
+.fv-dl dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.fv-dl dd.fv-dd--small { font-style: italic; }
+
+/* Shared field view card */
+.fv-card {
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+}
+.fv-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.fv-card-heading { min-width: 0; flex: 1 1 160px; }
+.fv-card-title { margin: 0; font-size: var(--fs-md); font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.fv-card-subtitle { margin: var(--space-xs) 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+.fv-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); min-width: 0; max-width: 100%; }
+.fv-card-body { display: grid; gap: var(--space-md); min-width: 0; }
+.fv-card-footer {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+.fv-card-line { display: block; }

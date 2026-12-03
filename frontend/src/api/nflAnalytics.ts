@@ -59,6 +59,7 @@ export interface PassRushResponse {
   league: PassRushBucket[];
   league_total: PassRushTotals;
   source_note: string | null;
+  charting?: ChartingSummary | null;
   attribution: Attribution;
 }
 
@@ -73,6 +74,262 @@ function passRushQuery(p: PassRushParams, withSide: boolean) {
   if (p.season != null) out.season = p.season;
   if (p.seasonType) out.season_type = p.seasonType;
   if (withSide && p.side) out.side = p.side;
+  return out;
+}
+
+export type CoverageBucketKey = '3_or_fewer' | '4' | '5_plus' | 'not_charted';
+
+/** Matches src/api/nfl_spatial_schemas.py CoverageBucket. Nulls mean "not available", never 0. */
+export interface CoverageBucket {
+  key: CoverageBucketKey;
+  label: string;
+  dropbacks: number | null;
+  attempts: number | null;
+  completions: number | null;
+  sacks: number | null;
+  interceptions: number | null;
+  epa_sum: number | null;
+  epa_per_dropback: number | null;
+}
+
+export interface CoverageItem {
+  key: string;
+  label: string;
+  not_charted: number;
+  charted_dropbacks: number;
+  man_zone: 'man' | 'zone' | null;
+  man_dropbacks: number;
+  zone_dropbacks: number;
+  dropbacks: number;
+  usage_share: number | null;
+  buckets: CoverageBucket[];
+  league_buckets: CoverageBucket[];
+}
+
+export interface CoverageTotals {
+  dropbacks: number;
+  attempts: number;
+  completions: number;
+  sacks: number;
+  interceptions: number;
+  epa_sum: number;
+}
+
+/** season_range serialises as `from` / `to`. */
+export interface CoverageRange {
+  from: number;
+  to: number;
+}
+
+export interface CoverageRushResponse {
+  subject: { kind: string; key: string };
+  season: number;
+  requested_season: number | null;
+  fell_back: boolean;
+  scope: 'season' | 'total';
+  season_range: CoverageRange | null;
+  season_type: string;
+  seasons: number[];
+  coverage_seasons: number[];
+  last_coverage_season: number | null;
+  last_completed_season: number | null;
+  labels_charted: boolean;
+  available: boolean;
+  coverages: CoverageItem[];
+  unlabelled_dropbacks: number;
+  total: CoverageTotals;
+  league_total: CoverageTotals;
+  source_note: string | null;
+  charting: ChartingSummary | null;
+  attribution: Attribution;
+}
+
+export type CoverageSeasonValue = number | 'total';
+
+export interface CoverageParams {
+  season?: CoverageSeasonValue | null;
+  seasonType?: SeasonType;
+  side?: PassRushSide;
+}
+
+function coverageQuery(p: CoverageParams, withSide: boolean) {
+  const out: Record<string, string | number> = {};
+  if (p.season === 'total') out.scope = 'total';
+  else if (p.season != null) out.season = p.season;
+  if (p.seasonType) out.season_type = p.seasonType;
+  if (withSide && p.side) out.side = p.side;
+  return out;
+}
+
+/** Aggregate-only FTN charting summary (hash counts, average box). Nulls mean not charted. */
+export interface ChartingSummary {
+  hash_l: number | null;
+  hash_m: number | null;
+  hash_r: number | null;
+  most_common_hash: 'L' | 'M' | 'R' | null;
+  hash_tied: boolean;
+  box_avg: number | null;
+  box_n: number;
+}
+
+export type SpatialSide = 'offense' | 'defense';
+
+export interface FieldViewParams {
+  season?: number | null;
+  seasonType?: SeasonType;
+  side?: SpatialSide;
+  role?: 'passer' | 'receiver';
+}
+
+export type ThrowZoneLane = 'left' | 'middle' | 'right' | 'not_recorded';
+export type ThrowZoneDepth = 'behind_los' | 'short' | 'intermediate' | 'deep' | 'not_recorded';
+
+export interface ThrowCell {
+  lane: ThrowZoneLane;
+  depth: ThrowZoneDepth;
+  lane_label: string;
+  depth_label: string;
+  attempts: number;
+  completions: number;
+  completion_pct: number | null;
+  epa_sum: number;
+  epa_per_attempt: number | null;
+}
+
+export interface ThrowZoneTotals {
+  attempts: number;
+  completions: number;
+  epa_sum: number;
+}
+
+export interface ThrowZonesResponse {
+  subject: { kind: string; key: string };
+  season: number;
+  season_type: string;
+  seasons: number[];
+  available: boolean;
+  last_completed_season: number | null;
+  season_in_progress: boolean;
+  season_games_scored: number | null;
+  cells: ThrowCell[];
+  total: ThrowZoneTotals;
+  league: ThrowCell[];
+  league_total: ThrowZoneTotals;
+  source_note?: string | null;
+  attribution: Attribution;
+}
+
+export type GapBucketKey =
+  | 'left_end'
+  | 'left_tackle'
+  | 'left_guard'
+  | 'middle'
+  | 'right_guard'
+  | 'right_tackle'
+  | 'right_end'
+  | 'left_unknown_gap'
+  | 'right_unknown_gap'
+  | 'not_recorded';
+
+export interface GapBucket {
+  key: GapBucketKey;
+  label: string;
+  location: string | null;
+  gap: string | null;
+  carries: number;
+  yards: number;
+  ypc: number | null;
+  success_n: number;
+  success_pct: number | null;
+}
+
+export interface GapTotals {
+  carries: number;
+  yards: number;
+}
+
+export interface RunGapsResponse {
+  subject: { kind: string; key: string };
+  season: number;
+  season_type: string;
+  seasons: number[];
+  available: boolean;
+  last_completed_season: number | null;
+  season_in_progress: boolean;
+  season_games_scored: number | null;
+  buckets: GapBucket[];
+  total: GapTotals;
+  league: GapBucket[];
+  league_total: GapTotals;
+  charting: ChartingSummary | null;
+  attribution: Attribution;
+}
+
+export interface RouteRow {
+  route: string;
+  targets: number;
+  catches: number;
+  epa_sum: number;
+  epa_per_target: number | null;
+}
+
+export interface RoutesResponse {
+  subject: { kind: string; key: string };
+  season: number;
+  season_type?: string;
+  seasons: number[];
+  available: boolean;
+  last_completed_season: number | null;
+  routes: RouteRow[];
+  total: { targets: number; catches: number; epa_sum: number } | null;
+  source_note: string | null;
+  attribution: Attribution;
+}
+
+export interface DrivePlay {
+  seq: number | null;
+  play_type: string;
+  yards: number | null;
+  start_yardline_100: number | null;
+  down: number | null;
+  distance: number | null;
+  qtr: number | null;
+  is_penalty: boolean;
+  is_turnover: boolean;
+  scoring_play: boolean;
+}
+
+export interface DriveItem {
+  drive_id: string | null;
+  team: string | null;
+  start_yardline_100: number | null;
+  end_yardline_100: number | null;
+  start_qtr: number | null;
+  start_clock: string | null;
+  result: string | null;
+  plays_n: number;
+  yards: number | null;
+  is_score: boolean;
+  plays: DrivePlay[];
+}
+
+export interface DriveChartResponse {
+  espn_game_id: string;
+  source: string;
+  live: boolean;
+  live_verified: boolean;
+  teams: { home: string | null; away: string | null };
+  drives: DriveItem[];
+  totals: { drives: number; plays: number; unassigned_plays: number; source_plays: number };
+  source_note: string | null;
+}
+
+function fieldViewQuery(p: FieldViewParams, extra: 'side' | 'role' | 'none') {
+  const out: Record<string, string | number> = {};
+  if (p.season != null) out.season = p.season;
+  if (p.seasonType) out.season_type = p.seasonType;
+  if (extra === 'side' && p.side) out.side = p.side;
+  if (extra === 'role' && p.role) out.role = p.role;
   return out;
 }
 
@@ -695,6 +952,60 @@ export const nflAnalyticsAPI = {
       .get<PassRushResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/pass-rush`, {
         params: passRushQuery(p, false),
       })
+      .then((r) => r.data);
+  },
+  teamCoveragePassRush(teamId: string, p: CoverageParams = {}) {
+    return api
+      .get<CoverageRushResponse>(`${BASE}/teams/${encodeURIComponent(teamId)}/coverage-pass-rush`, {
+        params: coverageQuery(p, true),
+      })
+      .then((r) => r.data);
+  },
+  playerCoveragePassRush(espnId: string, p: CoverageParams = {}) {
+    return api
+      .get<CoverageRushResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/coverage-pass-rush`, {
+        params: coverageQuery(p, false),
+      })
+      .then((r) => r.data);
+  },
+  throwZonesTeam(teamId: string, p: FieldViewParams = {}) {
+    return api
+      .get<ThrowZonesResponse>(`${BASE}/teams/${encodeURIComponent(teamId)}/throw-zones`, {
+        params: fieldViewQuery(p, 'side'),
+      })
+      .then((r) => r.data);
+  },
+  throwZonesPlayer(espnId: string, p: FieldViewParams = {}) {
+    return api
+      .get<ThrowZonesResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/throw-zones`, {
+        params: fieldViewQuery(p, 'role'),
+      })
+      .then((r) => r.data);
+  },
+  runGapsTeam(teamId: string, p: FieldViewParams = {}) {
+    return api
+      .get<RunGapsResponse>(`${BASE}/teams/${encodeURIComponent(teamId)}/run-gaps`, {
+        params: fieldViewQuery(p, 'side'),
+      })
+      .then((r) => r.data);
+  },
+  runGapsPlayer(espnId: string, p: FieldViewParams = {}) {
+    return api
+      .get<RunGapsResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/run-gaps`, {
+        params: fieldViewQuery(p, 'none'),
+      })
+      .then((r) => r.data);
+  },
+  routesPlayer(espnId: string, p: FieldViewParams = {}) {
+    return api
+      .get<RoutesResponse>(`${BASE}/players/${encodeURIComponent(espnId)}/routes`, {
+        params: fieldViewQuery(p, 'none'),
+      })
+      .then((r) => r.data);
+  },
+  gameDrives(gameId: string) {
+    return api
+      .get<DriveChartResponse>(`${BASE}/games/${encodeURIComponent(gameId)}/drives`)
       .then((r) => r.data);
   },
   /** All 32 NFL teams (static display info) for team search. */

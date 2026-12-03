@@ -19,6 +19,7 @@ from src.nflverse.teams import HISTORICAL_ALIASES, normalise_abbr, resolve_team
 
 _NULLS = {"", "NA"}
 FTN_BLITZ_MAX = 11
+PARTICIPATION_RUSHERS_MAX = 11
 # nflverse publishes `gametime` as Eastern clock time for every game, whatever the venue.
 NFLVERSE_GAMETIME_TZ = "America/New_York"
 
@@ -36,6 +37,7 @@ class ParseReport:
     rows: int = 0
     nulls_by_column: dict[str, int] = field(default_factory=dict)
     ftn_out_of_range: int = 0
+    participation_rushers_out_of_range: int = 0
     skipped: int = 0
 
 
@@ -225,8 +227,18 @@ def _text_or_none(v) -> str | None:
     return None if v is None or v in _NULLS else v
 
 
+def _rusher_count(v, report: ParseReport | None) -> int | None:
+    n = _num(v, "int")
+    if n is not None and not 0 <= n <= PARTICIPATION_RUSHERS_MAX:
+        if report is not None:
+            report.participation_rushers_out_of_range += 1
+        return None
+    return n
+
+
 def parse_participation(rows, report: ParseReport | None = None) -> Iterator[dict]:
-    """Participation rows keyed by NflverseParticipation columns; null stays null."""
+    """Participation rows keyed by NflverseParticipation columns; null stays null;
+    rusher count outside 0..11 becomes null."""
     seen: set[tuple] = set()
     for r in rows:
         gid = r["nflverse_game_id"]
@@ -243,8 +255,11 @@ def parse_participation(rows, report: ParseReport | None = None) -> Iterator[dic
             "route": _text_or_none(r.get("route")),
             "was_pressure": _was_pressure(r.get("was_pressure")),
             "defense_coverage_type": _text_or_none(r.get("defense_coverage_type")),
+            "number_of_pass_rushers": _rusher_count(r.get("number_of_pass_rushers"), report),
+            "defense_man_zone_type": _text_or_none(r.get("defense_man_zone_type")),
         }
-        for col in ("route", "was_pressure", "defense_coverage_type"):
+        for col in ("route", "was_pressure", "defense_coverage_type",
+                    "number_of_pass_rushers", "defense_man_zone_type"):
             _count_nulls(report, col, out[col])
         key = (gid, play_id)
         if key in seen:

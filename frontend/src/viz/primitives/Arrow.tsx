@@ -1,7 +1,7 @@
 // Arrow primitive. from/to are WORLD coordinates. trimStart/trimEnd are in
 // viewBox units (projected SVG user units), NOT world yards and NOT CSS pixels.
 // Each instance owns a unique arrowhead <marker> id (sanitized useId).
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { sanitizeId, svgUrlRef } from '../core/ids'
 import type { Point, RenderLayer } from '../core/types'
 import { trimSegment } from './arrowMath'
@@ -20,9 +20,13 @@ export interface ArrowProps {
   tone?: Tone
   dashed?: boolean
   layer?: RenderLayer
+  /** Stroke width in display units (non-scaling). Non-finite or non-positive values are ignored. */
+  width?: number
+  /** CSS color overriding the tone color for both the line and the arrowhead. */
+  fill?: string
 }
 
-export function Arrow({ from, to, trimStart = 0, trimEnd = 0, tone = 'primary', dashed = false }: ArrowProps) {
+export function Arrow({ from, to, trimStart = 0, trimEnd = 0, tone = 'primary', dashed = false, width, fill }: ArrowProps) {
   const { project } = useFieldProjection()
   const headId = `${sanitizeId(useId())}-head`
   const finite = (p: Point | null): p is Point => p !== null && Number.isFinite(p.x) && Number.isFinite(p.y)
@@ -31,8 +35,10 @@ export function Arrow({ from, to, trimStart = 0, trimEnd = 0, tone = 'primary', 
   const b = project(to.x, to.y)
   const seg = trimSegment({ x: a.px, y: a.py }, { x: b.px, y: b.py }, trimStart, trimEnd)
   if (!seg) return null
+  const strokeWidth = typeof width === 'number' && Number.isFinite(width) && width > 0 ? width : undefined
+  const style = fill ? ({ '--viz-tone': fill } as CSSProperties) : undefined
   return (
-    <g className={`viz-arrow viz-tone-${tone}`}>
+    <g className={`viz-arrow viz-tone-${tone}`} style={style}>
       <defs>
         <marker id={headId} className="viz-arrowhead" viewBox="0 0 10 10" refX="9" refY="5"
           markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
@@ -42,6 +48,7 @@ export function Arrow({ from, to, trimStart = 0, trimEnd = 0, tone = 'primary', 
       <path
         className={dashed ? 'viz-arrow-line viz-dashed' : 'viz-arrow-line'}
         d={`M ${seg.a.x} ${seg.a.y} L ${seg.b.x} ${seg.b.y}`}
+        strokeWidth={strokeWidth}
         markerEnd={svgUrlRef(headId)}
       />
     </g>

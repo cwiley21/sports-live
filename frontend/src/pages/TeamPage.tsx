@@ -21,7 +21,10 @@ import { AxError, AxNotFound, AxSkeleton } from '../components/analytics/AxState
 import { AxWindowToggle } from '../components/analytics/AxWindowToggle';
 import { AxTendencies } from '../components/analytics/AxTendencies';
 import { PassRushTeamSection } from '../components/analytics/passRush/PassRushTeamSection';
-import { parsePrs, writePrs } from '../components/analytics/passRush/prsParam';
+import { parsePrs } from '../components/analytics/passRush/prsParam';
+import { parseCov, parseCsn, writeCov, writeCsn } from '../components/analytics/passRush/coverageParam';
+import { FieldViewTeamSection } from '../components/analytics/fieldViews/FieldViewTeamSection';
+import { parseGsn, parseZsn, writeGsn, writeZsn } from '../components/analytics/fieldViews/fieldViewParam';
 import { TeamRoster } from '../components/analytics/TeamRoster';
 import { TeamGamesSections, earlyTeamName } from '../components/team/TeamGamesSections';
 import { NbaTeamAnalytics } from '../components/nba/NbaTeamAnalytics';
@@ -153,7 +156,14 @@ export function TeamPage({ sport, teamId }: { sport: string; teamId: string }) {
       onSeasonType: (t) => setParam('st', t === 'REG' ? null : t),
       pinError: setPins.isError,
       prsParam: parsePrs(params),
-      onPrs: (year) => writePrs(params, setParams, year),
+      covParam: parseCov(params),
+      onCov: (id) => writeCov(params, setParams, id),
+      csnParam: parseCsn(params),
+      onCsn: (v) => writeCsn(params, setParams, v),
+      zsnParam: parseZsn(params),
+      onZsn: (year) => writeZsn(params, setParams, year),
+      gsnParam: parseGsn(params),
+      onGsn: (year) => writeGsn(params, setParams, year),
       sideParam: params.get('side'),
       grpParam: params.get('grp'),
       onTendencyParams: (side, grp) => setParams((prev) => {
@@ -230,7 +240,14 @@ interface Ctx {
   onSeasonType: (t: SeasonType) => void;
   pinError: boolean;
   prsParam: number | null;
-  onPrs: (season: number) => void;
+  covParam: string;
+  onCov: (id: string) => void;
+  csnParam: number | 'total' | null;
+  onCsn: (v: number | 'total') => void;
+  zsnParam: number | null;
+  onZsn: (season: number) => void;
+  gsnParam: number | null;
+  onGsn: (season: number) => void;
   sideParam: string | null;
   grpParam: string | null;
   onTendencyParams: (side: 'off' | 'def' | null, grp: string | null) => void;
@@ -366,18 +383,25 @@ function buildSections(c: Ctx): Section[] {
       render: () => {
         const passRush = (side: 'offense' | 'defense', onSide: (s: 'offense' | 'defense') => void) => (
           <PassRushTeamSection teamId={String(data.team.id)} teamAbbr={data.team.abbr} side={side} onSide={onSide}
-            seasonParam={c.prsParam} onSeason={c.onPrs} />
+            seasonParam={c.prsParam}
+            coverageParam={c.covParam} onCoverage={c.onCov} coverageSeason={c.csnParam} onCoverageSeason={c.onCsn} />
+        );
+        const fieldViews = (side: 'offense' | 'defense', onSide: (s: 'offense' | 'defense') => void) => (
+          <FieldViewTeamSection teamId={String(data.team.id)} teamAbbr={data.team.abbr} side={side} onSide={onSide}
+            zonesSeason={c.zsnParam} onZonesSeason={c.onZsn} gapsSeason={c.gsnParam} onGapsSeason={c.onGsn} />
         );
         if (!data.tendencies) {
           const side = c.sideParam === 'off' ? 'offense' : 'defense';
-          return <div className="ax-pr">{passRush(side, (s) => c.onTendencyParams(s === 'offense' ? 'off' : 'def', c.grpParam))}</div>;
+          const onSide = (s: 'offense' | 'defense') => c.onTendencyParams(s === 'offense' ? 'off' : 'def', c.grpParam);
+          return <><div className="ax-pr">{passRush(side, onSide)}</div><div className="ax-pr">{fieldViews(side, onSide)}</div></>;
         }
         return (
           <AxTendencies block={data.tendencies} teamNick={data.team.name.split(' ').slice(-1)[0] ?? data.team.name}
             season={season} window={c.window} sideParam={c.sideParam} grpParam={c.grpParam}
             onParams={c.onTendencyParams} pinned={c.pinned} canPin={c.canPin} onTogglePin={c.togglePin}
             highlightKey={c.highlightKey} onHighlight={c.onHover} onSelect={c.onSelect} announce={c.announce}
-            renderPassRush={({ side, onSide }) => passRush(side, onSide)} />
+            renderPassRush={({ side, onSide }) => passRush(side, onSide)}
+            renderFieldViews={({ side, onSide }) => fieldViews(side, onSide)} />
         );
       },
     },

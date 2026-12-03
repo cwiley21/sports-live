@@ -16,6 +16,7 @@ import { usePlayerAdvanced } from '../hooks/useNflAnalytics';
 import type { SeasonType, WindowId } from '../api/nflAnalytics';
 import { NbaAdvancedTab } from '../components/nba/NbaAdvancedTab';
 import { useNbaPlayerAdvanced } from '../hooks/useNbaAnalytics';
+import { useFieldViewAvailable } from '../components/player/FieldViewSection';
 
 type TabId = 'overview' | 'gamelog' | 'splits' | 'seasons' | 'advanced';
 const TABS: { id: TabId; label: string }[] = [
@@ -64,9 +65,13 @@ export function PlayerPage({ sport, espnId }: { sport: PlayerSport; espnId: stri
   const advancedDefault = usePlayerAdvanced(sport, espnId, { season: null, seasonType: 'REG', window: 'season' });
   const nbaAdvanced = useNbaPlayerAdvanced(sport, espnId, { season: advSeason, seasonType, window: advWindow });
   const nbaDefault = useNbaPlayerAdvanced(sport, espnId, { season: null, seasonType: 'REG', window: 'season' });
+  // Field view data (throw zones, run gaps, routes) also earns the NFL tab; NBA passes no id.
+  const fieldAvailable = useFieldViewAvailable(sport === 'nfl' ? espnId : undefined, profile?.position_abbr);
   const showAdvanced =
     sport === 'nfl' &&
-    (advancedDefault.data?.has_usable_group === true || advanced.data?.has_usable_group === true) ||
+    (advancedDefault.data?.has_usable_group === true ||
+      advanced.data?.has_usable_group === true ||
+      fieldAvailable) ||
     // NBA: same rule against the NBA queries (each hook is disabled for the other sport).
     (sport === 'nba' && (nbaDefault.data?.has_usable_group === true || nbaAdvanced.data?.has_usable_group === true));
   const tab: TabId =

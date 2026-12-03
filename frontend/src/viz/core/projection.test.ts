@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createProjection, clientToWorld } from './projection'
+import { createProjection, clientToWorld, worldMatrix } from './projection'
 
 const bounds = { xmin: 0, xmax: 53.333, ymin: 0, ymax: 120 }
 
@@ -149,3 +149,48 @@ describe('projection landscape', () => {
   })
 })
 
+
+describe('flipY and worldMatrix', () => {
+  const b = { xmin: -25, xmax: 25, ymin: -5, ymax: 42 }
+  const variants = [
+    { name: 'plain', o: {} },
+    { name: 'flipY', o: { flipY: true } },
+    { name: 'flipY+pad+mirror', o: { flipY: true, mirrorX: true, padding: 12 } },
+    { name: 'flipY+crop', o: { flipY: true, crop: { xmin: -20, xmax: 20, ymin: 0, ymax: 30 } } },
+  ]
+  for (const v of variants) {
+    it(`flipY round trip: ${v.name}`, () => {
+      const p = createProjection({ bounds: b, width: 500, height: 470, ...v.o })
+      for (let x = -20; x <= 20; x += 6.1) {
+        for (let y = 0; y <= 30; y += 4.7) {
+          const { px, py } = p.project(x, y)
+          const q = p.unproject(px, py)
+          expect(Math.abs(q.x - x)).toBeLessThan(1e-9)
+          expect(Math.abs(q.y - y)).toBeLessThan(1e-9)
+        }
+      }
+    })
+  }
+  it('flipY puts world ymin at the top and keeps +x to the right', () => {
+    const p = createProjection({ bounds: b, width: 500, height: 470, flipY: true })
+    expect(p.project(0, -5).py).toBeLessThan(p.project(0, 42).py)
+    expect(p.project(1, 0).px).toBeGreaterThan(p.project(0, 0).px)
+    expect(p.project(0, -5).py).toBeCloseTo(p.offsetY)
+  })
+  it('flipY with landscape throws', () => {
+    expect(() => createProjection({ bounds: b, width: 500, height: 470, flipY: true, orientation: 'landscape' })).toThrow(/flipY/)
+  })
+  it('worldMatrix equals project for all variants', () => {
+    const all = [...variants.map((v) => v.o), { orientation: 'landscape' as const }, { mirrorX: true }]
+    for (const o of all) {
+      const p = createProjection({ bounds: b, width: 500, height: 470, ...o })
+      const m = worldMatrix(p).match(/matrix\((.+)\)/)![1].split(' ').map(Number)
+      const [a, bb, c, d, e, f] = m
+      for (const [x, y] of [[0, 0], [3, 7], [-12, 30]]) {
+        const { px, py } = p.project(x, y)
+        expect(a * x + c * y + e).toBeCloseTo(px, 9)
+        expect(bb * x + d * y + f).toBeCloseTo(py, 9)
+      }
+    }
+  })
+})

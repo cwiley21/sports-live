@@ -1,3 +1,4 @@
+import '../../../styles/Analytics.css';
 export const RATE_AXIS_MIN = 0;
 export const RATE_AXIS_MAX = 100;
 /** Common symmetric span (percentage points) for every difference bar on both sides. */

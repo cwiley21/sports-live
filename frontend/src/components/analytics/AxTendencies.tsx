@@ -33,6 +33,7 @@ interface Props {
   announce: (text: string) => void;
   window: WindowId;
   renderPassRush?: (ctx: { side: 'offense' | 'defense'; onSide: (side: 'offense' | 'defense') => void }) => ReactNode;
+  renderFieldViews?: (ctx: { side: 'offense' | 'defense'; onSide: (side: 'offense' | 'defense') => void }) => ReactNode;
 }
 
 export function AxTendencies(p: Props) {
@@ -80,8 +81,12 @@ export function AxTendencies(p: Props) {
     return () => cancelAnimationFrame(frame);
   }, [side, grp, focusKey, available.length, activation]);
   if (!rows.length) {
-    if (!p.renderPassRush) return null;
-    return <div className="ax-pr">{p.renderPassRush({ side, onSide: (s) => p.onParams(token(s), p.grpParam) })}</div>;
+    if (!p.renderPassRush && !p.renderFieldViews) return null;
+    const onSide = (s: 'offense' | 'defense') => p.onParams(token(s), p.grpParam);
+    return <>
+      {p.renderPassRush ? <div className="ax-pr">{p.renderPassRush({ side, onSide })}</div> : null}
+      {p.renderFieldViews ? <div className="ax-pr">{p.renderFieldViews({ side, onSide })}</div> : null}
+    </>;
   }
   const change = (nextSide: string, nextGroup: string) => {
     pendingFocus.current = null;
@@ -131,7 +136,8 @@ export function AxTendencies(p: Props) {
       <AxMetricTable {...tableProps} variant="team" groups={['offense', 'defense'].flatMap((s) =>
         GROUPS.map((g) => ({ id: `${s}-${g.id}`, title: `${sideLabel(s)} · ${g.long}`, rows: rows.filter((r) => r.side === s && r.group === g.id) })))} />
     </details>
-    {/* Intentional coupling: the pass-rush side toggle shares the tendency Side param, so both blocks stay on the same side (and the table announcement fires). */}
+    {/* Intentional coupling: the pass-rush and field-view side toggles share the tendency Side param, so all blocks stay on the same side (and the table announcement fires). */}
     {p.renderPassRush ? <div className="ax-pr">{p.renderPassRush({ side, onSide: (s) => change(s, grp) })}</div> : null}
+    {p.renderFieldViews ? <div className="ax-pr">{p.renderFieldViews({ side, onSide: (s) => change(s, grp) })}</div> : null}
   </div>;
 }

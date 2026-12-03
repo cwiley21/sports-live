@@ -9,17 +9,24 @@ import { AnalyticsPage } from './AnalyticsPage';
 
 const mocks = vi.hoisted(() => ({
   useMatchupData: vi.fn(),
+  useMatchupCoverage: vi.fn(),
   useQbSearch: vi.fn(),
   useNflTeams: vi.fn(),
   usePlayerProfile: vi.fn(),
 }));
 vi.mock('../hooks/useMatchupData', () => ({
   useMatchupData: mocks.useMatchupData,
+  useMatchupCoverage: mocks.useMatchupCoverage,
   useQbSearch: mocks.useQbSearch,
 }));
 vi.mock('../hooks/useNflAnalytics', () => ({ useNflTeams: mocks.useNflTeams }));
 vi.mock('../hooks/usePlayerQueries', () => ({ usePlayerProfile: mocks.usePlayerProfile }));
-vi.mock('../hooks/useNflSpatial', () => ({ useTeamPassRush: vi.fn(), usePlayerPassRush: vi.fn() }));
+vi.mock('../hooks/useNflSpatial', () => ({
+  useTeamPassRush: vi.fn(),
+  usePlayerPassRush: vi.fn(),
+  useTeamCoverageRush: vi.fn(),
+  usePlayerCoverageRush: vi.fn(),
+}));
 vi.mock('../components/analytics/league/NflLeagueView', () => ({ NflLeagueView: () => <div>league-view</div> }));
 vi.mock('../components/analytics/league/NbaLeagueView', () => ({ NbaLeagueView: () => <div>nba-league</div> }));
 vi.mock('../components/analytics/public/NflPublicView', () => ({ NflPublicView: () => <div>slate-view</div> }));
@@ -69,6 +76,8 @@ const flush = () => act(async () => { await Promise.resolve(); });
 beforeEach(() => {
   seen.length = 0;
   mocks.useMatchupData.mockReturnValue({ defense: side(fx.fixtureReady), offense: side(fx.fixtureDense) });
+  const idle = { resp: undefined, isPlaceholderData: false, isError: false, refetch: () => {} };
+  mocks.useMatchupCoverage.mockReturnValue({ defense: { ...idle }, offense: { ...idle } });
   mocks.useQbSearch.mockReturnValue({ results: [], isFetching: false });
   mocks.useNflTeams.mockReturnValue({ data: TEAMS });
   mocks.usePlayerProfile.mockReturnValue({ data: undefined });
@@ -129,9 +138,9 @@ describe('Matchups tab URL stability (711b443 rule)', () => {
   });
 
   it('other tabs never carry matchup keys, and coming back starts clean', async () => {
-    mountMemory('/analytics?section=matchup&defense=12&offense=3&by=qb&qb=5&mseason=2024');
+    mountMemory('/analytics?section=matchup&defense=12&offense=3&by=qb&qb=5&mseason=2024&mcov=cover-1&mcsn=total');
     await flush();
-    const keys = ['defense', 'offense', 'qb', 'by', 'mseason'];
+    const keys = ['defense', 'offense', 'qb', 'by', 'mseason', 'mcov', 'mcsn'];
     fireEvent.click(screen.getByRole('tab', { name: 'League' }));
     await flush();
     expect(params().get('section')).toBe('league');

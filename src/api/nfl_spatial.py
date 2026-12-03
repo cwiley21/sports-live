@@ -2,6 +2,8 @@
 
 GET /analytics/nfl/teams/{espn_team_id}/pass-rush?side=defense|offense  dropbacks by rusher count
 GET /analytics/nfl/players/{espn_id}/pass-rush                           QB dropbacks by rusher count
+GET /analytics/nfl/teams/{espn_team_id}/coverage-pass-rush?side=...      coverage x rusher-bucket cells
+GET /analytics/nfl/players/{espn_id}/coverage-pass-rush                  QB coverage x rusher-bucket cells
 
 Aggregates only, no per-viewer data and no auth read, so a shared public cache is safe (T-22-14).
 """
@@ -13,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from src.analytics.nfl import drive_queries, spatial_queries, team_queries
 from src.api.nfl_players import SeasonType, check_season
-from src.api.nfl_spatial_schemas import DriveChartResponse, PassRushResponse, RoutesResponse, RunGapsResponse, ThrowZonesResponse
+from src.api.nfl_spatial_schemas import CoverageRushResponse, DriveChartResponse, PassRushResponse, RoutesResponse, RunGapsResponse, ThrowZonesResponse
 from src.core.database import get_db
 from src.data import nfl as nfl_data
 from src.nflverse import identity
@@ -55,6 +57,47 @@ def player_pass_rush(
     gsis = identity.gsis_for_espn_player(db, espn_id)
     payload = spatial_queries.build_pass_rush(
         db, "qb", gsis, season, season_type, display_key=espn_id) if gsis else None
+    if payload is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    response.headers["Cache-Control"] = CACHE
+    return payload
+
+
+@router.get("/teams/{espn_team_id}/coverage-pass-rush", response_model=CoverageRushResponse,
+            response_model_by_alias=True)
+def team_coverage_pass_rush(
+    response: Response,
+    espn_team_id: str = Path(..., pattern=r"^[0-9]{1,6}$"),
+    season: Optional[int] = Query(None, ge=2016, le=2100),
+    scope: Literal["season", "total"] = "season",
+    season_type: SeasonType = "REG",
+    side: Literal["defense", "offense"] = "defense",
+    db: Session = Depends(get_db),
+):
+    check_season(season)
+    code = team_queries.team_code(db, espn_team_id)
+    payload = (spatial_queries.build_coverage_pass_rush(db, side, code, season, scope, season_type)
+               if code else None)
+    if payload is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    response.headers["Cache-Control"] = CACHE
+    return payload
+
+
+@router.get("/players/{espn_id}/coverage-pass-rush", response_model=CoverageRushResponse,
+            response_model_by_alias=True)
+def player_coverage_pass_rush(
+    response: Response,
+    espn_id: str = Path(..., pattern=r"^[0-9]{1,12}$"),
+    season: Optional[int] = Query(None, ge=2016, le=2100),
+    scope: Literal["season", "total"] = "season",
+    season_type: SeasonType = "REG",
+    db: Session = Depends(get_db),
+):
+    check_season(season)
+    gsis = identity.gsis_for_espn_player(db, espn_id)
+    payload = (spatial_queries.build_coverage_pass_rush(db, "qb", gsis, season, scope, season_type,
+                                                        display_key=espn_id) if gsis else None)
     if payload is None:
         raise HTTPException(status_code=404, detail="not_found")
     response.headers["Cache-Control"] = CACHE

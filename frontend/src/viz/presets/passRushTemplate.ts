@@ -20,7 +20,9 @@ export const PASS_RUSH_LEGEND: LegendEntry[] = [
   { label: 'Extra rusher', shape: 'cross', tone: 'primary' },
 ]
 
-export const PASS_RUSH_CAPTION_B = 'Example of the 5+ rusher category, not a reconstruction of any play.'
+export const PASS_RUSH_CAPTION_A = 'Example alignment: 4 rushers, 7 in coverage.'
+export const PASS_RUSH_CAPTION_B =
+  'Example alignment: 5 rushers, 6 in coverage. An example of the 5+ rusher category, not a reconstruction of any play.'
 
 export const PASS_RUSH_COUNTS = {
   four: { rushers: 4, coverage: 7 },
@@ -28,11 +30,24 @@ export const PASS_RUSH_COUNTS = {
 } as const
 
 type Shape = 'circle' | 'cross'
-interface Spot { id: string; x: number; y: number; shape: Shape; group: string }
+export interface Spot { id: string; x: number; y: number; shape: Shape; group: string }
 
-const world = (x: number, y: number): Point => ({ x: FIELD_WIDTH_YD / 2 + x, y: LOS_Y + y })
+export const world = (x: number, y: number, shift = 0): Point => ({
+  x: FIELD_WIDTH_YD / 2 + Math.max(-EDGE_YD, Math.min(EDGE_YD, x + shift)),
+  y: LOS_Y + y,
+})
 
-const OFFENSE: Spot[] = [
+/** Widest lateral offset a marker may take, so a hash shift never pushes a wide player off the +/-20 yd crop. */
+export const EDGE_YD = 19.5
+/** The ball marker sits just behind the center OL so it is not hidden under a player. */
+export const BALL_Y = -1.5
+
+export interface PassRushSceneOpts {
+  /** Lateral yards from field center for the ball (and the formation). Non-finite or absent keeps the center. */
+  ballLateral?: number | null
+}
+
+export const OFFENSE: Spot[] = [
   { id: 'O-QB', x: 0, y: -5 },
   { id: 'O-RB', x: -3, y: -6 },
   ...[-5, -2.5, 0, 2.5, 5].map((x, i) => ({ id: `O-OL${i + 1}`, x, y: 0 })),
@@ -40,9 +55,9 @@ const OFFENSE: Spot[] = [
 ].map((s) => ({ ...s, shape: 'circle' as const, group: 'offense' }))
 
 // DL line up over the gaps between the five OL (OL at -5, -2.5, 0, 2.5, 5).
-const DL_X = [-3.75, -1.25, 1.25, 3.75]
+export const DL_X = [-3.75, -1.25, 1.25, 3.75]
 
-const COVERAGE: Spot[] = [
+export const COVERAGE: Spot[] = [
   { id: 'D-LB1', x: -7.5, y: 5 },
   { id: 'D-LB2', x: 7.5, y: 5 },
   { id: 'D-CB1', x: -18, y: 2.5 },
@@ -51,20 +66,26 @@ const COVERAGE: Spot[] = [
   { id: 'D-S2', x: 9, y: 11 },
 ].map((s) => ({ ...s, shape: 'cross' as const, group: 'defense' }))
 
-export function buildPassRushScene(variant: PassRushVariant): Scene {
+/** The slot defender when he stays in coverage (the 4-rusher alignment). */
+export const SLOT_COVERAGE: Spot = { id: 'D-SLOT', x: -12, y: 4.5, shape: 'cross', group: 'defense' }
+
+export function buildPassRushScene(variant: PassRushVariant, opts?: PassRushSceneOpts): Scene {
+  const raw = opts?.ballLateral
+  const hasBall = typeof raw === 'number' && Number.isFinite(raw)
+  const shift = hasBall ? raw : 0
   const five = variant === 'five_plus'
   const counts = PASS_RUSH_COUNTS[variant]
   const dl: Spot[] = DL_X.map((x, i) => ({ id: `D-DL${i + 1}`, x, y: 2.5, shape: 'cross', group: 'defense' }))
   const slot: Spot = five
     ? { id: 'D-SLOT', x: -6.25, y: 2.5, shape: 'cross', group: 'extra-rusher' }
-    : { id: 'D-SLOT', x: -12, y: 4.5, shape: 'cross', group: 'defense' }
+    : SLOT_COVERAGE
 
   const spots = [...OFFENSE, ...dl, slot, ...COVERAGE]
   const markers: MarkersLayer = {
     id: 'markers',
     type: 'markers',
     provenance: 'illustrative',
-    items: spots.map((s) => ({ id: s.id, at: world(s.x, s.y), shape: s.shape, group: s.group })),
+    items: spots.map((s) => ({ id: s.id, at: world(s.x, s.y, shift), shape: s.shape, group: s.group })),
   }
   const rushers = five ? [...dl, slot] : dl
   const vectors: VectorsLayer = {
@@ -73,10 +94,20 @@ export function buildPassRushScene(variant: PassRushVariant): Scene {
     provenance: 'illustrative',
     items: rushers.map((s) => ({
       id: `R-${s.id}`,
-      from: world(s.x, s.y),
-      to: world(s.x, -2),
+      from: world(s.x, s.y, shift),
+      to: world(s.x, -2, shift),
       group: s.group === 'extra-rusher' ? 'extra-rusher' : 'defense',
     })),
+  }
+
+  const layers: Scene['layers'] = [markers, vectors]
+  if (hasBall) {
+    layers.push({
+      id: 'ball',
+      type: 'markers',
+      provenance: 'illustrative',
+      items: [{ id: 'BALL', at: world(shift, BALL_Y), shape: 'dot', group: 'ball', label: 'Ball spot' }],
+    })
   }
 
   return {
@@ -87,6 +118,6 @@ export function buildPassRushScene(variant: PassRushVariant): Scene {
     description: `${counts.rushers} rushers, ${counts.coverage} in coverage: illustrative alignment`,
     bounds: fieldBounds({ kind: 'full' }),
     viewport: fieldBounds(PASS_RUSH_VIEWPORT),
-    layers: [markers, vectors],
+    layers,
   }
 }

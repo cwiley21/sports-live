@@ -1,7 +1,8 @@
 import { sameParams, withSection } from '../public/publicShared';
+import { parseCov, parseCsn, type CoverageSeasonParam } from '../passRush/coverageParam';
 
 /** URL keys owned by the Matchups tab. `mseason` (not `season`) because the slate view owns `season`. */
-export const MATCHUP_KEYS = ['defense', 'offense', 'qb', 'by', 'mseason'] as const;
+export const MATCHUP_KEYS = ['defense', 'offense', 'qb', 'by', 'mseason', 'mcov', 'mcsn'] as const;
 export type MatchupKey = (typeof MATCHUP_KEYS)[number];
 
 export interface MatchupParams {
@@ -10,6 +11,10 @@ export interface MatchupParams {
   qb: string | null;
   by: 'team' | 'qb';
   mseason: number | null;
+  /** Coverage tab: 'all' by default or a validated coverage id. */
+  mcov: string;
+  /** Coverage season: null (latest), 'total' or a year. */
+  mcsn: CoverageSeasonParam;
 }
 
 const digits = (raw: string | null, max: number): string | null =>
@@ -29,6 +34,8 @@ export function parseMatchupParams(params: URLSearchParams): MatchupParams {
     qb: digits(params.get('qb'), 12),
     by: params.get('by') === 'qb' ? 'qb' : 'team',
     mseason,
+    mcov: parseCov(params, 'mcov'),
+    mcsn: parseCsn(params, 'mcsn'),
   };
 }
 

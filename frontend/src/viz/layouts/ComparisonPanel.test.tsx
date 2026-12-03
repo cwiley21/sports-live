@@ -7,6 +7,9 @@ import { FootballField } from '../surfaces/FootballField'
 import { buildPassRushScene, PASS_RUSH_VIEWPORT } from '../presets/passRushTemplate'
 import { renderedPx } from '../core/text'
 import type { LegendEntry } from '../primitives/Legend'
+import { Polygon } from '../primitives/Polygon'
+import { Path } from '../primitives/Path'
+import { Annotation } from '../primitives/Annotation'
 
 afterEach(cleanup)
 
@@ -104,3 +107,69 @@ describe('ComparisonPanel', () => {
     for (const l of ['Offense', 'Defense', 'Rush', 'Extra rusher']) getByText(l)
   })
 })
+
+describe('ComparisonPanel shell and legendExtra slots (phase 25.1)', () => {
+  const shell = (
+    <>
+      <Polygon points={[{ x: -5, y: 40 }, { x: 5, y: 40 }, { x: 5, y: 50 }, { x: -5, y: 50 }]} />
+      <Path points={[{ x: 0, y: 40 }, { x: 3, y: 48 }]} />
+      <Annotation x={0} y={45} text="Zone" />
+    </>
+  )
+  it('renders shell layers inside the svg, zone and path before markers, decorative', () => {
+    const { container } = render(panel('four', { shell }))
+    const svg = container.querySelector('svg')!
+    const order = Array.from(svg.querySelectorAll('[data-layer]')).map((g) => g.getAttribute('data-layer'))
+    expect(order).toContain('zone')
+    expect(order).toContain('path')
+    expect(order).toContain('annotation')
+    expect(order.indexOf('zone')).toBeLessThan(order.indexOf('marker'))
+    expect(order.indexOf('path')).toBeLessThan(order.indexOf('marker'))
+    for (const l of ['zone', 'path', 'annotation']) {
+      expect(svg.querySelector(`[data-layer="${l}"]`)!.classList.contains('viz-decorative')).toBe(true)
+    }
+  })
+  it('without the props the markup is unchanged', () => {
+    const norm = (h: string) => h.replace(/viz-[^"]*?_3a_r[0-9a-z]+_3a_/g, 'viz-ID')
+    const a = norm(render(panel('four')).container.innerHTML)
+    cleanup()
+    const b = norm(render(panel('four', { shell: undefined, legendExtra: undefined })).container.innerHTML)
+    expect(b).toBe(a)
+  })
+  it('legendExtra renders after the legend and before the caption, outside the svg', () => {
+    const { container } = render(panel('four', { caption: 'CAP', legendExtra: <p data-testid="lx">extra</p> }))
+    const lx = container.querySelector('[data-testid="lx"]')!
+    expect(lx.closest('svg')).toBeNull()
+    const legendEl = container.querySelector('.viz-legend')!
+    const cap = Array.from(container.querySelectorAll('.viz-comparison-caption')).find((e) => e.textContent === 'CAP')!
+    expect(legendEl.compareDocumentPosition(lx) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(lx.compareDocumentPosition(cap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('keeps the panel label size with a shell present', () => {
+    const { container } = render(panel('four', { shell }))
+    expect(container.querySelector('svg')!.style.getPropertyValue('--viz-label-size')).toBe(`${panelLabelSize(
+      Number(container.querySelector('svg')!.getAttribute('viewBox')!.split(/\s+/)[2]),
+    )}px`)
+  })
+})
+
+describe('ComparisonPanel summaryId', () => {
+  it('forwards summaryId to the svg aria-describedby', () => {
+    const { container } = render(panel('four', { summaryId: 'sum' }))
+    expect(container.querySelector('svg')!.getAttribute('aria-describedby')).toBe('sum')
+  })
+
+  it('falls back to the internal desc without summaryId', () => {
+    const { container } = render(panel('four'))
+    const svg = container.querySelector('svg')!
+    const target = container.querySelector(`#${svg.getAttribute('aria-describedby')}`)
+    expect(target?.tagName.toLowerCase()).toBe('desc')
+    expect(svg.contains(target)).toBe(true)
+  })
+
+  it('keeps the illustrative badge text', () => {
+    const { container } = render(panel('four', { summaryId: 'sum' }))
+    expect(container.querySelector('.viz-badge')?.textContent).toBe('Illustrative')
+  })
+})
+

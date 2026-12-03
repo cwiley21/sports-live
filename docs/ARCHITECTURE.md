@@ -31,6 +31,8 @@ providers, stores what it needs in PostgreSQL, and runs background jobs in the s
 
 ## Frontend (`frontend/src`)
 
+See the [Visualization engine README](../frontend/src/viz/README.md) for the SVG viz engine (surfaces, primitives, plots, presets).
+
 | Area | Notes |
 |---|---|
 | `config/sports.ts` | Sport registry (NFL, NBA, MLB): API prefix, period labels, overtime style, pick rules, and `gamePath()` for shareable URLs |

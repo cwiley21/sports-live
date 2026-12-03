@@ -78,7 +78,7 @@ python scripts/nflverse_backfill.py --reset --participation \
     --confirm-remote-host <production-host-typed-by-owner>
 ```
 
-`--reset` clears the pbp/ftn digests so the existing files re-parse with the new columns.
+`--reset` clears the pbp/ftn/participation digests (participation when it is requested) so the existing files re-parse with the new columns.
 Expected duration: about 15 minutes against a local database (15 min 17 s, 16 digests reset, about 45
 jobs, from 22-05); budget 30-60 minutes against a remote database. Exit code 0 means every expected
 partition (pbp 2016-2026, ftn 2022-2026, participation 2016-2025) is active.
@@ -132,3 +132,77 @@ Then spot check one public endpoint, for example
 
 Do not run `scripts/nflverse_backfill.py` against a production host without the owner approval in
 section 1, and do not put the production URL or password in this file, shell history helpers or logs.
+
+## 8. Executed 2026-11-28 (in-place variant)
+
+The production Postgres is private-network only and `scripts/` is not in the image, so the backfill ran in place:
+1. Backup: `railway ssh --service Postgres-wuoW -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -t nflverse_plays -t nflverse_ftn_plays -t nflverse_assets -t nflverse_team_game -t nflverse_player_game -f "$RAILWAY_VOLUME_MOUNT_PATH/pre_p22_backfill.dump"'`. Restore: `pg_restore --clean -U "$POSTGRES_USER" -d "$POSTGRES_DB" <dump>` in the same container.
+2. `railway variables --service sportslive --set NFLVERSE_PARTICIPATION_ENABLED=true`, then wait for the redeploy.
+3. `MSYS_NO_PATHCONV=1 railway ssh --service sportslive -- /app/.venv/bin/python -c "...reset_digests(db); db.commit(); enqueue_nflverse_check(SessionLocal)"`. The normal job loop does the re-import (about 45 min).
+Result: all jobs succeeded; see .planning/phases/23-pass-rush-comparison/23-06-SUMMARY.md.
+
+## 9. Phase 25.1 re-import (local)
+
+Migration `p25_1_cov` adds the participation rusher and man/zone columns. Local run (2026-12-01, target host 127.0.0.1, dry run read first):
+
+```bash
+python scripts/nflverse_backfill.py --migrate --reset --participation --datasets participation
+```
+
+Exit 0, all participation 2016-2025 active. Measured rows with coverage / rushers / man-zone filled:
+
+| Season | Rows | Coverage | Rushers | Man/zone |
+|---|---|---|---|---|
+| 2016 | 48434 | 0 | 20280 | 0 |
+| 2017 | 47998 | 0 | 19575 | 0 |
+| 2018 | 47875 | 18394 | 20681 | 18394 |
+| 2019 | 48034 | 18490 | 20800 | 18490 |
+| 2020 | 48513 | 18927 | 21127 | 18927 |
+| 2021 | 50714 | 19610 | 21976 | 19610 |
+| 2022 | 50150 | 18975 | 21408 | 18975 |
+| 2023 | 46168 | 22916 | 44873 | 22916 |
+| 2024 | 45919 | 22408 | 45904 | 22408 |
+| 2025 | 45184 | 22055 | 45175 | 22055 |
+
+Coverage-labelled rows carry rushers and man/zone at 100% (2023: 22909 of 22916 rushers, 2024: 22407 of 22408). The production procedure for this migration is left to plan 13.
+
+## 10. Phase 25.1: participation re-import for coverage (production, owner-run)
+
+Status: NOT RUN. Nothing in this section is run by the executor of plan 25.1-13 (no railway command, no push, no remote database access). Every step needs the owner's explicit approval at the moment it runs. This section uses variable names and Railway commands only; no credentials.
+
+What it does: migration `p25_1_cov` adds two nullable columns to `nflverse_participation` (rusher count and man/zone type) and re-imports nothing. The participation digests must be reset so the existing files re-parse into the new columns. Until then production shows coverage tabs with "Coverage labels are charted from 2018." or an empty coverage list; the app degrades without errors.
+
+1. Backup (table-level, to the Postgres volume), then check the dump is readable:
+   ```bash
+   railway ssh --service Postgres-wuoW -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -t nflverse_participation -t nflverse_assets -f "$RAILWAY_VOLUME_MOUNT_PATH/pre_p25_1_participation.dump"'
+   railway ssh --service Postgres-wuoW -- sh -c 'pg_restore -l "$RAILWAY_VOLUME_MOUNT_PATH/pre_p25_1_participation.dump" | head'
+   ```
+2. Deploy the code containing the `p25_1_cov` migration (the owner pushes). The migration only adds two nullable columns.
+3. Confirm `NFLVERSE_PARTICIPATION_ENABLED` is true: `railway variables --service sportslive` (it was set true in section 8).
+4. Reset the participation digests and queue the check (on Git Bash keep `MSYS_NO_PATHCONV=1`):
+   ```bash
+   MSYS_NO_PATHCONV=1 railway ssh --service sportslive -- /app/.venv/bin/python -c "
+   from src.core.database import SessionLocal
+   from src.nflverse.reparse import reset_digests
+   from src.nflverse.jobs import enqueue_nflverse_check
+   db = SessionLocal()
+   reset_digests(db, ['participation'])
+   db.commit()
+   enqueue_nflverse_check(SessionLocal)
+   "
+   ```
+5. Wait for the normal job loop (participation is about 21 MB across seasons; allow up to about 45 minutes).
+6. Verification SQL (read-only):
+   ```sql
+   SELECT season, COUNT(*) AS rows,
+     COUNT(number_of_pass_rushers) AS rushers,
+     COUNT(defense_man_zone_type) AS man_zone
+   FROM nflverse_participation GROUP BY season ORDER BY season;
+   -- expect rushers populated 2016-2025 (about 100% from 2023), man/zone populated 2018-2025 and 0 for 2016-2017 (local numbers: section 9)
+
+   SELECT dataset, partition, state FROM nflverse_assets
+   WHERE dataset = 'participation' AND state <> 'active';
+   -- expect zero rows
+   ```
+7. Endpoint spot check: `GET /analytics/nfl/teams/<espn_team_id>/coverage-pass-rush?season=2025` for one team returns `labels_charted: true`.
+8. Rollback: restore the dump table-level (`pg_restore --clean -t nflverse_participation -t nflverse_assets -U "$POSTGRES_USER" -d "$POSTGRES_DB" <dump>` in the Postgres container) or run `alembic downgrade p22_nfl_data`, which drops only the two columns. Reset digests are undone by the daily check, which re-detects and re-imports the partitions.

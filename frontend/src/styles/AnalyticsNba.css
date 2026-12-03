@@ -9,50 +9,10 @@
 }
 
 /* ------------------------------------------------------------------------------------------------
-   Shot court (plan 14-16). Inline SVG in feet (viewBox -25 -5.25 50 47); strokes that must stay
-   hairlines use non-scaling-stroke, marker sizes stay in feet. */
+   Shot court. The hardwood surface, zone fills, labels and marks come from the viz engine (viz.css);
+   this wrapper only sizes the court (52 x 49 ft viewBox). */
 .axn-court {
-  width: 100%; max-width: 480px; min-height: 260px; aspect-ratio: 50 / 47;
-  background: var(--bg-elevated); border-radius: var(--radius-md);
-}
-.axn-court__svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.axn-court__line {
-  fill: none; stroke: var(--text-muted); stroke-width: 1; vector-effect: non-scaling-stroke;
-}
-.axn-court__line--dash { stroke-dasharray: 4 4; }
-
-/* Zone fills: team accent above league, muted below. Opacity is set inline from the gap. */
-.axn-court__zone {
-  stroke: none; transition: fill-opacity 200ms var(--ease-out);
-  animation: axn-zone-in 240ms var(--ease-out) both;
-}
-.axn-court__zone.is-above { fill: var(--ax-accent, var(--accent-blue)); }
-.axn-court__zone.is-below { fill: var(--text-muted); }
-.axn-court__zone.is-highlighted {
-  stroke: var(--ax-accent, var(--accent-blue)); stroke-width: 2; vector-effect: non-scaling-stroke;
-}
-@keyframes axn-zone-in { from { opacity: 0; } to { opacity: 1; } }
-
-/* Labels: zone name is the Label role, the value Body 700. The halo keeps text legible over fills. */
-.axn-court__text {
-  pointer-events: none; fill: var(--text-primary); stroke: var(--bg-elevated);
-  paint-order: stroke; stroke-linejoin: round; font-variant-numeric: tabular-nums;
-  font-family: var(--font-display); font-weight: 700;
-}
-.axn-court__text--name, .axn-court__text--delta { text-transform: uppercase; letter-spacing: 0.04em; }
-.axn-court__text--delta { fill: var(--text-secondary); }
-.axn-court__text--value { font-family: var(--font-body); }
-.axn-court__leader {
-  stroke: var(--text-secondary); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none;
-}
-.axn-court__leader-dot { fill: var(--text-secondary); pointer-events: none; }
-
-/* Makes and misses (sizes in feet: radius 0.6; the make ring is 0.15, the miss stroke 0.1). */
-.axn-court__make { fill: var(--ax-accent, var(--accent-blue)); stroke: var(--bg-card); stroke-width: 0.15; }
-.axn-court__miss { fill: none; stroke: var(--text-muted); stroke-width: 0.1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .axn-court__zone { animation: none; transition: none; }
+  width: 100%; max-width: 480px; min-width: 0; min-height: 260px; aspect-ratio: 52 / 49;
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -109,3 +69,17 @@
   .axn-quad__link { min-height: 44px; }
   .axn-roster__row { min-height: 44px; }
 }
+
+/* Hex view (Phase 26). Spacing tokens only; the table wrapper is the only horizontal scroller. */
+.axn-hex__chart { margin-top: var(--space-md); }
+.axn-hex__readout {
+  min-height: 64px;
+  margin-top: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-card);
+}
+.axn-hex__readout p { margin: 0; }
+.axn-hex__readout-value { font-size: 15px; font-weight: 700; }
+.axn-hex__glyphs { margin: var(--space-sm) 0; }
+.axn-hex__table tbody tr:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.axn-hex__small { font-style: italic; }

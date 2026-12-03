@@ -163,3 +163,91 @@ def test_stored_scoring_play_follows_is_score():
     assert d["is_score"] is True and [p["scoring_play"] for p in d["plays"]] == [False, True]
     punt = dq.drives_from_plays([play(1, fixed_drive_result="Punt")])[0][0]
     assert punt["is_score"] is False and punt["plays"][0]["scoring_play"] is False
+
+
+# ---- plan 25-02: end_yardline_100 and start_clock ----------------------------------------------------
+
+def _one(rows):
+    return dq.drives_from_plays(rows)[0][0]
+
+
+def test_stored_end_yardline_rules():
+    d = _one([play(1, fixed_drive_result="Punt", yardline_100=40.0, yards_gained=12.0)])
+    assert d["end_yardline_100"] == 28.0
+    td = _one([play(1, yardline_100=40.0, yards_gained=12.0), play(2, yardline_100=28.0, yards_gained=28.0, touchdown=1)])
+    assert td["end_yardline_100"] == 0.0
+    td_short = _one([play(1, yardline_100=5.0, yards_gained=2.0, fixed_drive_result="Touchdown")])
+    assert td_short["end_yardline_100"] == 0.0
+    nogain = _one([play(1, fixed_drive_result="Punt", yardline_100=60.0, yards_gained=None)])
+    assert nogain["end_yardline_100"] == 60.0
+    assert _one([play(1, fixed_drive_result="Punt", yardline_100=5.0, yards_gained=20.0)])["end_yardline_100"] == 0.0
+    assert _one([play(1, fixed_drive_result="Punt", yardline_100=95.0, yards_gained=-20.0)])["end_yardline_100"] == 100.0
+    assert _one([play(1, fixed_drive_result="Punt", yardline_100=None)])["end_yardline_100"] is None
+
+
+def test_stored_start_clock():
+    q = dq._quarter_clock
+    assert q(3, 1380) == "8:00" and q(4, 900) == "15:00" and q(1, 3600) == "15:00" and q(2, 1800 + 59) == "0:59"
+    assert q(5, 300) is None and q(1, None) is None and q(None, 100) is None and q(4, 1000) is None
+    d = _one([play(1, qtr=3, game_seconds_remaining=1380)])
+    assert d["start_clock"] == "8:00"
+    assert _one([play(1)])["start_clock"] is None  # no game_seconds_remaining attribute
+
+
+def test_espn_end_and_clock_on_final_fixture():
+    summ = summary()
+    drives, _ = dq.drives_from_espn_summary(summ)
+    for raw, d in zip(summ["drives"]["previous"], drives):
+        assert d["end_yardline_100"] == d["plays"][-1]["end_yardline_100"]
+        assert d["start_clock"] == d["plays"][0]["start_clock"] == raw["start"]["clock"]["displayValue"]
+    assert drives[0]["start_clock"] == "3:42" and drives[1]["start_clock"] == "1:16"
+    # drive-level end has no yardsToEndzone: the value comes from the last play, not the drive end
+    assert drives[0]["end_yardline_100"] == 88 and drives[1]["end_yardline_100"] == 70
+
+
+def test_espn_drive_without_plays_has_none():
+    summ = summary()
+    del summ["drives"]["previous"][0]["start"]
+    summ["drives"]["previous"][0]["plays"] = []
+    drives, _ = dq.drives_from_espn_summary(summ)
+    assert drives[0]["end_yardline_100"] is None and drives[0]["start_clock"] is None
+
+
+def test_espn_defensive_end_and_clock():
+    summ = summary()
+    plays = summ["drives"]["previous"][0]["plays"]
+    for p in plays:
+        p["end"] = "oops"
+        p["clock"] = 222
+        p.get("start", {}).pop("clock", None)
+    summ["drives"]["previous"][0]["start"] = "bad"
+    drives, _ = dq.drives_from_espn_summary(summ)
+    assert drives[0]["end_yardline_100"] is None and drives[0]["start_clock"] is None
+    assert len(drives) == 2
+
+
+def test_opp_touchdown_is_not_a_score():
+    assert "opp touchdown" not in dq.SCORING_RESULTS
+    d = _one([play(1, fixed_drive_result="Opp touchdown", yardline_100=30.0, yards_gained=0.0, interception=1)])
+    assert d["result"] == "Opp touchdown" and d["is_score"] is False and d["end_yardline_100"] == 30.0
+
+
+def test_stored_team_codes_are_normalised_to_espn_display_codes():
+    assert _one([play(1, posteam="LA")])["team"] == "LAR"
+    assert _one([play(1, posteam="WAS")])["team"] == "WSH"
+    assert _one([play(1, posteam="DAL")])["team"] == "DAL"
+    assert _one([play(1, posteam=None)])["team"] is None
+
+
+def test_defensive_touchdown_is_not_a_scoring_play():
+    d = _one([play(1, interception=1), play(2, fixed_drive_result="Opp touchdown", interception=1, touchdown=1)])
+    assert d["is_score"] is False and not any(p["scoring_play"] for p in d["plays"])
+
+
+def test_espn_yard_lines_are_clamped_to_the_field():
+    summ = summary()
+    p = summ["drives"]["previous"][0]["plays"][0]
+    p["start"]["yardsToEndzone"] = 140
+    p["end"] = {"yardsToEndzone": -7}
+    play0 = dq.drives_from_espn_summary(summ)[0][0]["plays"][0]
+    assert play0["start_yardline_100"] == 100 and play0["end_yardline_100"] == 0

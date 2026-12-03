@@ -99,4 +99,50 @@ describe('passRushTemplate', () => {
       for (const a of parts(v).r.items) expect(a.to.y).toBeLessThan(a.from.y)
     }
   })
+
+  describe('ballLateral option', () => {
+    const OFF = 3.083
+    const playersOf = (v: 'four' | 'five_plus', o?: { ballLateral?: number | null }) =>
+      (buildPassRushScene(v, o).layers.find((l) => l.id === 'markers') as MarkersLayer).items
+
+    it('shifts the formation and adds one Ball spot marker', () => {
+      const base = playersOf('four')
+      const moved = playersOf('four', { ballLateral: OFF })
+      for (const b of base) {
+        const m = moved.find((i) => i.id === b.id)!
+        if (b.at.x - FIELD_WIDTH_YD / 2 + OFF <= 19.5) expect(m.at.x).toBeCloseTo(b.at.x + OFF, 9)
+        else expect(m.at.x).toBeCloseTo(FIELD_WIDTH_YD / 2 + 19.5, 9)
+        expect(m.at.y).toBe(b.at.y)
+      }
+      const ball = buildPassRushScene('four', { ballLateral: OFF }).layers.find((l) => l.id === 'ball') as MarkersLayer
+      expect(ball.items).toHaveLength(1)
+      expect(ball.items[0].label).toBe('Ball spot')
+      expect(ball.items[0].at.x).toBeCloseTo(FIELD_WIDTH_YD / 2 + OFF, 9)
+    })
+
+    it('keeps 4v7 and 5v6 counts, validity and spacing', () => {
+      for (const v of ['four', 'five_plus'] as const) {
+        for (const lat of [-OFF, 0, OFF]) {
+          const s = buildPassRushScene(v, { ballLateral: lat })
+          const res = validateScene(s)
+          expect(res.ok).toBe(true)
+          expect(res.exclusions).toHaveLength(0)
+          const items = playersOf(v, { ballLateral: lat })
+          expect(items.filter((i) => i.group === 'offense')).toHaveLength(11)
+          expect(items.filter((i) => i.shape === 'cross')).toHaveLength(11)
+          for (let i = 0; i < items.length; i++)
+            for (let j = i + 1; j < items.length; j++)
+              expect(Math.hypot(items[i].at.x - items[j].at.x, items[i].at.y - items[j].at.y) * 10).toBeGreaterThanOrEqual(25 - 1e-9)
+        }
+      }
+    })
+
+    it('ignores absent and non-finite offsets (no ball marker, center geometry)', () => {
+      const base = JSON.stringify(buildPassRushScene('four'))
+      for (const o of [undefined, {}, { ballLateral: null }, { ballLateral: NaN }, { ballLateral: Infinity }]) {
+        expect(JSON.stringify(buildPassRushScene('four', o))).toBe(base)
+      }
+      expect(buildPassRushScene('four').layers.some((l) => l.id === 'ball')).toBe(false)
+    })
+  })
 })

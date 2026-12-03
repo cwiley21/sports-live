@@ -23,6 +23,7 @@ FTN_COLUMNS = (
 
 PARTICIPATION_COLUMNS = (
     "nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type",
+    "number_of_pass_rushers", "defense_man_zone_type",
 )
 
 STATS_COLUMNS = (

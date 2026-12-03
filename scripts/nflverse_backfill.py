@@ -117,6 +117,11 @@ def exit_status(assets: dict, datasets, seasons, first: int, pub) -> tuple:
     return missing, bool(known) and not missing
 
 
+def reset_targets(datasets) -> tuple:
+    """Requested datasets whose digests --reset clears, in a fixed order."""
+    return tuple(d for d in ("pbp", "ftn", "participation") if d in datasets)
+
+
 def _dir_bytes(path: Path) -> dict:
     sizes: dict = {}
     if path.exists():
@@ -139,7 +144,7 @@ def main(argv=None) -> int:
     p.add_argument("--datasets", nargs="+", default=["pbp", "ftn", "participation"])
     p.add_argument("--participation", action="store_true", help="enable participation for this process only")
     p.add_argument("--seasons", nargs="+", type=int)
-    p.add_argument("--reset", action="store_true", help="clear pbp/ftn digests so they re-parse")
+    p.add_argument("--reset", action="store_true", help="clear pbp/ftn/participation digests so they re-parse")
     p.add_argument("--migrate", action="store_true", help="alembic upgrade head on the target first")
     p.add_argument("--max-jobs", type=int, default=5)
     p.add_argument("--dry-run", action="store_true")
@@ -166,7 +171,7 @@ def main(argv=None) -> int:
                                             int(settings.nflverse_first_season), published):
             print(f"would import {ds}:{part}")
         if args.reset:
-            print("would reset digests for pbp/ftn")
+            print("would reset digests for " + "/".join(reset_targets(planned)))
         return 0
 
     if args.migrate:
@@ -198,7 +203,7 @@ def main(argv=None) -> int:
     before = _dir_bytes(data_dir)
     if args.reset:
         with SessionLocal() as db:
-            n = reset_digests(db, tuple(d for d in ("pbp", "ftn") if d in datasets), seasons)
+            n = reset_digests(db, reset_targets(datasets), seasons)
             db.commit()
         print(f"reset digests: {n}")
 

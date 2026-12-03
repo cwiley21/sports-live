@@ -280,3 +280,34 @@ describe('FootballField landscape', () => {
   })
 })
 
+describe('FootballField summaryId', () => {
+  it('points aria-describedby at the internal desc by default', () => {
+    const { container } = render(<FootballField {...base} />)
+    const svg = container.querySelector('svg')!
+    const desc = container.querySelector('desc')!
+    expect(svg.getAttribute('aria-describedby')).toBe(desc.id)
+  })
+
+  it('points at a visible summary when summaryId is given and keeps desc', () => {
+    const { container } = render(
+      <div>
+        <FootballField {...base} summaryId="s1" />
+        <p id="s1">Summary text</p>
+      </div>,
+    )
+    expect(container.querySelector('svg')!.getAttribute('aria-describedby')).toBe('s1')
+    const el = document.getElementById('s1')!
+    expect(el.tagName).toBe('P')
+    expect(el.textContent).toBe('Summary text')
+    expect(container.querySelector('desc')).not.toBeNull()
+  })
+
+  it('role is group when interactive and img otherwise', () => {
+    const a = render(<FootballField {...base} summaryId="s1" />)
+    expect(a.container.querySelector('svg')!.getAttribute('role')).toBe('img')
+    a.unmount()
+    const b = render(<FootballField {...base} interactive summaryId="s1" />)
+    expect(b.container.querySelector('svg')!.getAttribute('role')).toBe('group')
+  })
+})
+

@@ -59,7 +59,11 @@ def test_ftn_excerpt_is_tiny_with_blitz():
 
 def test_participation_excerpt_shape():
     rows = _rows("pbp_participation_2025_excerpt.csv")
-    assert list(rows[0]) == ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type"]
+    assert list(rows[0]) == ["nflverse_game_id", "play_id", "route", "was_pressure", "defense_coverage_type",
+                             "number_of_pass_rushers", "defense_man_zone_type"]
+    assert any(r["number_of_pass_rushers"] != "" for r in rows)
+    assert any(r["defense_man_zone_type"] == "MAN_COVERAGE" for r in rows)
+    assert any(r["defense_man_zone_type"] == "ZONE_COVERAGE" for r in rows)
     assert 1 <= len(rows) <= 80
     pbp = {(r["game_id"], r["play_id"]) for r in _rows("pbp_2025_excerpt.csv.gz")}
     assert sum((r["nflverse_game_id"], r["play_id"]) in pbp for r in rows) >= 20

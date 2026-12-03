@@ -33,8 +33,9 @@ function normPadding(p: number | Padding | undefined): Padding {
 }
 
 export function createProjection(opts: ProjectionOptions): Projection {
-  const { bounds, width, height, crop, mirrorX = false, orientation = 'portrait' } = opts
+  const { bounds, width, height, crop, mirrorX = false, orientation = 'portrait', flipY = false } = opts
   const landscape = orientation === 'landscape'
+  if (flipY && landscape) throw new Error('flipY is only supported for portrait orientation')
   checkBounds(bounds, 'bounds')
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     throw new Error(`width and height must be finite and > 0 (got ${width} x ${height})`)
@@ -71,7 +72,10 @@ export function createProjection(opts: ProjectionOptions): Projection {
     project(x, y) {
       const xx = mirrorX ? flipSum - x : x
       if (landscape) return { px: offsetX + scale * (y - eff.ymin), py: offsetY + scale * (xx - eff.xmin) }
-      return { px: offsetX + scale * (xx - eff.xmin), py: offsetY + scale * (eff.ymax - y) }
+      return {
+        px: offsetX + scale * (xx - eff.xmin),
+        py: offsetY + scale * (flipY ? y - eff.ymin : eff.ymax - y),
+      }
     },
     unproject(px, py) {
       if (landscape) {
@@ -79,9 +83,21 @@ export function createProjection(opts: ProjectionOptions): Projection {
         return { x: mirrorX ? flipSum - xl : xl, y: eff.ymin + (px - offsetX) / scale }
       }
       const xx = eff.xmin + (px - offsetX) / scale
-      return { x: mirrorX ? flipSum - xx : xx, y: eff.ymax - (py - offsetY) / scale }
+      const yy = flipY ? eff.ymin + (py - offsetY) / scale : eff.ymax - (py - offsetY) / scale
+      return { x: mirrorX ? flipSum - xx : xx, y: yy }
     },
   }
+}
+
+/**
+ * SVG `matrix(a b c d e f)` equal to the projection's (affine) world -> viewBox
+ * map, so world-space path strings (feet) can be drawn inside one `<g transform>`.
+ */
+export function worldMatrix(p: Pick<Projection, 'project'>): string {
+  const o = p.project(0, 0)
+  const ex = p.project(1, 0)
+  const ey = p.project(0, 1)
+  return `matrix(${ex.px - o.px} ${ex.py - o.py} ${ey.px - o.px} ${ey.py - o.py} ${o.px} ${o.py})`
 }
 
 /** Convert pointer client coordinates to world coordinates; null if the SVG has no screen CTM. */

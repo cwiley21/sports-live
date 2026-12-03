@@ -1,18 +1,43 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import '../../../styles/Analytics.css';
 import { useSearchParams } from 'react-router-dom';
 import {
+  sanitizeId,
+  illustrativeSummary,
   ComparisonLayout,
   ComparisonPanel,
   buildPassRushScene,
   PASS_RUSH_VIEWPORT,
   PASS_RUSH_LEGEND,
+  PASS_RUSH_CAPTION_A,
   PASS_RUSH_CAPTION_B,
 } from '../../../viz';
 import type { PlayerSearchHit } from '../../../api/client';
-import { useMatchupData, useQbSearch, type MatchupSideData } from '../../../hooks/useMatchupData';
+import type { CoverageRushResponse } from '../../../api/nflAnalytics';
+import {
+  useMatchupCoverage,
+  useMatchupData,
+  useQbSearch,
+  type CoverageSideData,
+  type MatchupSideData,
+} from '../../../hooks/useMatchupData';
 import { useNflTeams } from '../../../hooks/useNflAnalytics';
 import { usePlayerProfile } from '../../../hooks/usePlayerQueries';
 import { AxSegment } from '../AxSegment';
+import { FieldViewCard } from '../fieldViews/FieldViewCard';
+import { CoverageTabs } from '../fieldViews/CoverageTabs';
+import { CoverageSeasonSelect } from '../fieldViews/CoverageSeasonSelect';
+import { CoverageBlock, CoverageResultsPair, type CoverageBlockView } from '../fieldViews/CoverageBlock';
+import {
+  buildCoverageTabs,
+  buildCoverageView,
+  buildMatchupSentence,
+  buildTabsNote,
+  coverageSelectValue,
+  buildQbSeasonTotalLine,
+  otherKeysOf,
+  resolveCoverageTab,
+} from '../passRush/coverageModel';
 import { PassRushSeasonSelect } from '../passRush/PassRushSeasonSelect';
 import { buildPassRushView, ftnSeasons, type PassRushKind, type PassRushView } from '../passRush/passRushModel';
 import { sameParams } from '../public/publicShared';
@@ -37,6 +62,7 @@ function sideView(data: MatchupSideData, subjectLabel: string, kind: PassRushKin
 export function MatchupView() {
   const [params, setParams] = useSearchParams();
   const picks = parseMatchupParams(params);
+  const summaryBase = useId();
   const [qbText, setQbText] = useState('');
   const [pickedQb, setPickedQb] = useState<{ id: string; name: string } | null>(null);
 
@@ -53,6 +79,13 @@ export function MatchupView() {
     qbId: picks.qb,
     by: picks.by,
     season: picks.mseason,
+  });
+  const cov = useMatchupCoverage({
+    defenseId: picks.defense,
+    offenseId: picks.offense,
+    qbId: picks.qb,
+    by: picks.by,
+    season: picks.mcsn,
   });
   const search = useQbSearch(qbText);
   const profile = usePlayerProfile('nfl', picks.by === 'qb' ? (picks.qb ?? undefined) : undefined);
@@ -81,6 +114,42 @@ export function MatchupView() {
   const offenseLabel = picks.by === 'qb' ? (qbName ?? 'QB') : abbrOf(picks.offense);
   const offenseView = offensePicked ? sideView(data.offense, offenseLabel, offenseKind) : null;
 
+  // Coverage tabs exist only with a defense picked. keepPreviousData responses are never rendered.
+  const covLive = (d: CoverageSideData) => (d.isPlaceholderData ? undefined : d.resp);
+  const defCov = picks.defense ? covLive(cov.defense) : undefined;
+  const offCov = offensePicked ? covLive(cov.offense) : undefined;
+  const tabs = buildCoverageTabs(defCov);
+  const allOnly = tabs.length ? tabs : [{ id: 'all', label: 'All coverages', usageText: null, usageShare: null }];
+  // Until the defense payload lands a deep-linked tab cannot be validated; hold it so loading or
+  // error shows instead of flashing All. Once data arrives an unknown id resolves to All.
+  const selected = defCov ? resolveCoverageTab(picks.mcov, allOnly) : picks.mcov;
+  const onAll = selected === 'all';
+  const defenseAbbr = abbrOf(picks.defense);
+
+  const covView = (
+    d: CoverageSideData,
+    resp: CoverageRushResponse | undefined,
+    build: (r: CoverageRushResponse) => CoverageBlockView,
+  ): CoverageBlockView => (resp ? build(resp) : d.isError ? { kind: 'error' } : { kind: 'loading' });
+  const defenseCovView = covView(cov.defense, defCov, (r) =>
+    buildCoverageView(r, selected, { subjectLabel: defenseAbbr }),
+  );
+  const offenseCovView = covView(cov.offense, offCov, (r) =>
+    buildCoverageView(r, selected, {
+      subjectLabel: offenseLabel,
+      otherKeys: defCov ? otherKeysOf(defCov) : undefined,
+    }),
+  );
+  const coverageLabel =
+    defenseCovView.kind === 'ready'
+      ? defenseCovView.coverageLabel
+      : (allOnly.find((t) => t.id === selected)?.label ?? '');
+  const qbLine = picks.by === 'qb' && offCov ? buildQbSeasonTotalLine(offCov, offenseLabel) : null;
+  const sentence =
+    defCov && offCov
+      ? buildMatchupSentence({ defense: defCov, offense: offCov, defenseLabel: defenseAbbr, subjectLabel: offenseLabel })
+      : null;
+
   const teamSelect = (id: string, label: string, value: string | null, key: 'defense' | 'offense') => (
     <label className="ax-pr-field" htmlFor={id}>
       {label}
@@ -98,6 +167,55 @@ export function MatchupView() {
         ))}
       </select>
     </label>
+  );
+
+  const allSummaryId = `${sanitizeId(summaryBase)}-all-summary`;
+  const allBody = (
+    <>
+      <ComparisonLayout>
+        <ComparisonPanel
+          scene={buildPassRushScene('four')}
+          viewport={PASS_RUSH_VIEWPORT}
+          title="4 rushers"
+          badge="Illustrative"
+          caption={PASS_RUSH_CAPTION_A}
+          legend={PASS_RUSH_LEGEND}
+          summaryId={allSummaryId}
+        />
+        <ComparisonPanel
+          scene={buildPassRushScene('five_plus')}
+          viewport={PASS_RUSH_VIEWPORT}
+          title="5 or more rushers"
+          badge="Illustrative"
+          caption={PASS_RUSH_CAPTION_B}
+          legend={PASS_RUSH_LEGEND}
+          summaryId={allSummaryId}
+        />
+      </ComparisonLayout>
+      <p className="ax-pr-body" id={allSummaryId}>
+        {illustrativeSummary('Example alignments for 4 rushers and for 5 or more rushers.')}
+      </p>
+      {defenseView || offenseView ? (
+        <div className="ax-mu-sides">
+          {defenseView ? (
+            <MatchupSide
+              title={`${abbrOf(picks.defense)} defense`}
+              view={defenseView}
+              summaryId={`${sanitizeId(summaryBase)}-def-summary`}
+              onRetry={data.defense.refetch}
+            />
+          ) : null}
+          {offenseView ? (
+            <MatchupSide
+              title={picks.by === 'qb' ? offenseLabel : `${offenseLabel} offense`}
+              view={offenseView}
+              summaryId={`${sanitizeId(summaryBase)}-off-summary`}
+              onRetry={data.offense.refetch}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 
   return (
@@ -129,48 +247,55 @@ export function MatchupView() {
         ) : (
           teamSelect('ax-mu-offense', 'Offense', picks.offense, 'offense')
         )}
-        <PassRushSeasonSelect
-          id="ax-mu-season"
-          seasons={seasons}
-          value={seasonValue}
-          onChange={(y) => update({ mseason: String(y) })}
-        />
+        {picks.defense && !onAll ? null : (
+          <PassRushSeasonSelect
+            id="ax-mu-season"
+            seasons={seasons}
+            value={seasonValue}
+            onChange={(y) => update({ mseason: String(y) })}
+          />
+        )}
       </div>
-      <ComparisonLayout>
-        <ComparisonPanel
-          scene={buildPassRushScene('four')}
-          viewport={PASS_RUSH_VIEWPORT}
-          title="4 rushers, 7 in coverage"
-          badge="Illustrative"
-          legend={PASS_RUSH_LEGEND}
-        />
-        <ComparisonPanel
-          scene={buildPassRushScene('five_plus')}
-          viewport={PASS_RUSH_VIEWPORT}
-          title="5 rushers, 6 in coverage"
-          badge="Illustrative"
-          caption={PASS_RUSH_CAPTION_B}
-          legend={PASS_RUSH_LEGEND}
-        />
-      </ComparisonLayout>
-      {defenseView || offenseView ? (
-        <div className="ax-mu-sides">
-          {defenseView ? (
-            <MatchupSide
-              title={`${abbrOf(picks.defense)} defense`}
-              view={defenseView}
-              onRetry={data.defense.refetch}
-            />
-          ) : null}
-          {offenseView ? (
-            <MatchupSide
-              title={picks.by === 'qb' ? offenseLabel : `${offenseLabel} offense`}
-              view={offenseView}
-              onRetry={data.offense.refetch}
-            />
-          ) : null}
-        </div>
-      ) : null}
+      {picks.defense ? (
+        <FieldViewCard
+          title="Pass rush by coverage"
+          actions={
+            !onAll && defCov ? (
+              <CoverageSeasonSelect
+                id="ax-mu-cov-season"
+                seasons={defCov.coverage_seasons}
+                value={coverageSelectValue(defCov)}
+                onChange={(v) => update({ mcsn: String(v) })}
+              />
+            ) : undefined
+          }
+        >
+          <CoverageTabs
+            tabs={allOnly}
+            selected={selected}
+            onSelect={(id) => update({ mcov: id === 'all' ? null : id })}
+          />
+          {buildTabsNote(defCov) ? <p className="ax-note">{buildTabsNote(defCov)}</p> : null}
+          {onAll ? (
+            allBody
+          ) : (
+            <div className="ax-pr-section">
+              {qbLine ? <p className="ax-pr-body">{qbLine}</p> : null}
+              {sentence ? <p className="ax-pr-body">{sentence}</p> : null}
+              <CoverageBlock view={defenseCovView} coverageKey={selected} onRetry={cov.defense.refetch} />
+              {offensePicked ? (
+                <CoverageResultsPair
+                  view={offenseCovView}
+                  heading={`${offenseLabel} against ${coverageLabel}`}
+                  onRetry={cov.offense.refetch}
+                />
+              ) : null}
+            </div>
+          )}
+        </FieldViewCard>
+      ) : (
+        allBody
+      )}
     </div>
   );
 }

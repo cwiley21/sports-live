@@ -45,8 +45,8 @@ describe('passRushModel', () => {
     expect(v.headline?.text).toBe('5+ vs 4 rushers: -23.5 pts');
     expect(v.four.vsLeaguePts).toBe('+3.8 pts');
     expect(v.fivePlus.vsLeaguePts).toBe('-14.7 pts');
-    expect(v.four.titleText).toBe('4 rushers, 7 in coverage');
-    expect(v.fivePlus.titleText).toBe('5 rushers, 6 in coverage');
+    expect(v.four.titleText).toBe('4 rushers');
+    expect(v.fivePlus.titleText).toBe('5 or more rushers');
   });
 
   it('4a: sparse and dense fixtures', () => {
@@ -196,5 +196,45 @@ describe('passRushModel', () => {
     expect(ready(buildPassRushView(fx.fixtureReady, team)).sourceNote).toBeNull();
     const withNote = { ...fx.fixtureReady, source_note: 'Pressure is not charted.' };
     expect(ready(buildPassRushView(withNote, team)).sourceNote).toBe('Pressure is not charted.');
+  });
+});
+
+describe('hash and box passthrough', () => {
+  const rd = (r: typeof fx.fixtureReady) => {
+    const v = buildPassRushView(r, { subjectLabel: 'KC', kind: 'defense' });
+    if (v.kind !== 'ready') throw new Error('not ready');
+    return v;
+  };
+  const base = { hash_l: null, hash_m: null, hash_r: null, most_common_hash: null, hash_tied: false, box_avg: null, box_n: 0 };
+
+  it('charted R hash with box average', () => {
+    const v = rd({ ...fx.fixtureReady, charting: { ...base, most_common_hash: 'R', box_avg: 6.4, box_n: 212 } });
+    expect(v.hash).toMatchObject({ ballHash: 'R', charted: true, boxText: 'Average defenders in box: 6.4 (212 plays charted).' });
+    expect(v.ballLateral).toBeCloseTo(3.083, 2);
+  });
+
+  it('null or missing charting is not charted', () => {
+    for (const charting of [null, undefined]) {
+      const v = rd({ ...fx.fixtureReady, charting });
+      expect(v.hash.charted).toBe(false);
+      expect(v.hash.label).toBe('Illustrative: hash/box not charted.');
+      expect(v.hash.ballLabel).toBe('Ball spot: not charted');
+      expect(v.ballLateral).toBe(0);
+    }
+  });
+
+  it('tied hashes show the middle with the split label', () => {
+    const v = rd({ ...fx.fixtureReady, charting: { ...base, most_common_hash: 'M', hash_tied: true } });
+    expect(v.hash.tied).toBe(true);
+    expect(v.ballLateral).toBe(0);
+    expect(v.hash.label).toBe('Ball spot: hashes evenly split (middle shown).');
+  });
+
+  it('ftn is true from attribution or from non-empty charting', () => {
+    const noFtn = { ...fx.fixtureReady.attribution, ftn: false };
+    expect(rd({ ...fx.fixtureReady, attribution: noFtn, charting: null }).ftn).toBe(false);
+    expect(rd({ ...fx.fixtureReady, attribution: noFtn, charting: { ...base, box_avg: 6, box_n: 3 } }).ftn).toBe(true);
+    expect(rd({ ...fx.fixtureReady, attribution: noFtn, charting: { ...base, hash_l: 4, most_common_hash: 'L' } }).ftn).toBe(true);
+    expect(rd({ ...fx.fixtureReady, attribution: { ...noFtn, ftn: true }, charting: null }).ftn).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import '../../../styles/Analytics.css';
 import type { PassRushPanel } from './passRushModel';
 
 function Value({ text, className }: { text: string | null; className?: string }) {

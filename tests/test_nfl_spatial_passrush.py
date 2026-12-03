@@ -174,7 +174,7 @@ def test_qb_kind(db):
     assert r["attribution"]["ftn"] is True
     # max release_updated_at over pbp/ftn/participation for the season; stats (T0 + 30d) is excluded
     assert r["attribution"]["source_as_of"] == T0.isoformat()
-    assert r["available"] is True and r["last_completed_season"] == 2022
+    assert r["available"] is True and r["last_completed_season"] == 2021  # 2022 has an unscored game
 
 
 def test_unknown_subject_and_bad_inputs(db):
@@ -190,6 +190,52 @@ def test_unknown_subject_and_bad_inputs(db):
 def test_season_without_subject_plays_is_unavailable(db):
     seed_pass_rush(db)
     r = sq.build_pass_rush(db, "qb", "Q2", 2021, "REG")  # Q2 only played 2022
-    assert r["available"] is False and r["last_completed_season"] == 2022
+    assert r["available"] is False and r["last_completed_season"] == 2021
     assert r["total"]["dropbacks"] == 0
     assert sq.build_pass_rush(db, "qb", "Q2", 2022, "REG")["available"] is True
+
+
+def _set_ftn(db, pid, hash_, box, game="2022_01_AAA_BBB"):
+    row = db.get(NflverseFtnPlay, (game, pid))
+    row.starting_hash, row.n_defense_box = hash_, box
+    db.commit()
+
+
+def test_charting_pass_rush_subject_only(db):
+    seed_pass_rush(db)
+    for pid, h, box in ((1, "L", 6), (2, "L", 8), (3, "0", None), (8, "R", 4)):
+        _set_ftn(db, pid, h, box)
+    r = sq.build_pass_rush(db, "qb", "Q1", 2022, "REG")
+    c = r["charting"]
+    assert (c["hash_l"], c["hash_m"], c["hash_r"]) == (2, 0, 0)   # play 8 belongs to Q2; '0' ignored
+    assert c["most_common_hash"] == "L" and c["hash_tied"] is False
+    assert c["box_avg"] == pytest.approx(7.0) and c["box_n"] == 2
+    assert r["attribution"]["ftn"] is True
+    assert set(c) == {"hash_l", "hash_m", "hash_r", "most_common_hash", "hash_tied", "box_avg", "box_n"}
+
+
+def test_charting_pass_rush_not_charted_pre_2022(db):
+    seed_pass_rush(db)
+    r = sq.build_pass_rush(db, "qb", "Q1", 2021, "REG")
+    c = r["charting"]
+    assert c["hash_l"] is None and c["most_common_hash"] is None and c["hash_tied"] is False
+    assert c["box_avg"] is None and c["box_n"] == 0
+    assert r["attribution"]["ftn"] is False
+
+
+def test_charting_pass_rush_ftn_true_with_only_zero_hash(db):
+    seed_pass_rush(db)
+    r = sq.build_pass_rush(db, "qb", "Q1", 2022, "REG")
+    c = r["charting"]   # seeded FTN rows carry rushers only: hash counts 0, box_n 0, but rows matched
+    assert (c["hash_l"], c["hash_m"], c["hash_r"]) == (0, 0, 0) and c["box_n"] == 0
+    assert c["most_common_hash"] is None and c["box_avg"] is None
+    assert r["attribution"]["ftn"] is True
+
+
+def test_charting_pass_rush_suppressed_below_minimum_matched_plays(db):
+    seed_pass_rush(db)
+    _set_ftn(db, 8, "L", 6)
+    _set_ftn(db, 9, "L", 8)
+    c = sq.build_pass_rush(db, "qb", "Q2", 2022, "REG")["charting"]   # Q2 has two matched plays
+    assert c == {"hash_l": None, "hash_m": None, "hash_r": None, "most_common_hash": None,
+                 "hash_tied": False, "box_avg": None, "box_n": 0}

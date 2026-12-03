@@ -7,6 +7,8 @@ interface Props {
   title: string;
   view: PassRushView | { kind: 'loading' } | { kind: 'error' };
   onRetry?: () => void;
+  /** id placed on the visible summary paragraph so callers can reference it. */
+  summaryId?: string;
 }
 
 function Bucket({ heading, panel }: { heading: string; panel: PassRushPanel }) {
@@ -26,7 +28,7 @@ function Bucket({ heading, panel }: { heading: string; panel: PassRushPanel }) {
 }
 
 /** One side of the matchup (312px column). Props only: MatchupView owns all data access. */
-export function MatchupSide({ title, view, onRetry }: Props) {
+export function MatchupSide({ title, view, onRetry, summaryId }: Props) {
   return (
     <div className="ax-mu-side">
       <h3 className="ax-pr-heading">{title}</h3>
@@ -34,7 +36,7 @@ export function MatchupSide({ title, view, onRetry }: Props) {
         <PassRushStateNotice state={view} onRetry={onRetry} />
       ) : (
         <>
-          {view.summary ? <p className="ax-pr-body">{view.summary}</p> : null}
+          {view.summary ? <p className="ax-pr-body" id={summaryId}>{view.summary}</p> : null}
           <Bucket heading="4 rushers" panel={view.four} />
           <Bucket heading="5+ rushers" panel={view.fivePlus} />
           {view.headline ? (

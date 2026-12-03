@@ -1,7 +1,7 @@
 """Response models for the NFL spatial endpoints. Allowlist of aggregate fields only (D-09)."""
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.api.nfl_schemas import Attribution
 
@@ -31,6 +31,17 @@ class PassRushTotals(BaseModel):
     epa_sum: float
 
 
+class ChartingSummary(BaseModel):
+    """Aggregate-only FTN charting summary for the subject (counts and an average, never per play)."""
+    hash_l: Optional[int] = None
+    hash_m: Optional[int] = None
+    hash_r: Optional[int] = None
+    most_common_hash: Optional[str] = None
+    hash_tied: bool = False
+    box_avg: Optional[float] = None
+    box_n: int = 0
+
+
 class PassRushResponse(BaseModel):
     subject: PassRushSubject
     season: int
@@ -43,6 +54,7 @@ class PassRushResponse(BaseModel):
     league: list[PassRushBucket]
     league_total: PassRushTotals
     source_note: Optional[str] = None
+    charting: Optional[ChartingSummary] = None
     attribution: Attribution
 
 
@@ -80,6 +92,8 @@ class ThrowZonesResponse(BaseModel):
     total: ZoneTotals
     league: list[ThrowCell]
     league_total: ZoneTotals
+    season_in_progress: bool = False
+    season_games_scored: Optional[int] = None
     attribution: Attribution
 
 
@@ -111,6 +125,9 @@ class RunGapsResponse(BaseModel):
     total: GapTotals
     league: list[GapBucket]
     league_total: GapTotals
+    season_in_progress: bool = False
+    season_games_scored: Optional[int] = None
+    charting: Optional[ChartingSummary] = None
     attribution: Attribution
 
 
@@ -164,6 +181,13 @@ class DriveItem(BaseModel):
     yards: Optional[float] = None
     is_score: bool = False
     plays: list[DrivePlay]
+    end_yardline_100: Optional[float] = Field(
+        default=None,
+        description=("Yards to the opponent end zone where the drive ended. Stored: 0 for an offensive "
+                     "touchdown, else last snap yardline_100 minus yards_gained, clamped 0..100. ESPN: last "
+                     "play end.yardsToEndzone. Kicks and turnover returns end at the last snap line, not the "
+                     "return spot. Null when unknown."))
+    start_clock: Optional[str] = Field(default=None, description="m:ss left in the quarter at the first snap; null when unknown.")
 
 
 class DriveTeams(BaseModel):
@@ -187,3 +211,68 @@ class DriveChartResponse(BaseModel):
     drives: list[DriveItem]
     totals: DriveTotals
     source_note: Optional[str] = None
+
+
+class CoverageBucket(BaseModel):
+    key: str
+    label: str
+    # None for the rusher buckets of a coverage with no charted rows.
+    dropbacks: Optional[int] = None
+    attempts: Optional[int] = None
+    completions: Optional[int] = None
+    sacks: Optional[int] = None
+    interceptions: Optional[int] = None
+    epa_sum: Optional[float] = None
+    epa_per_dropback: Optional[float] = None
+
+
+class CoverageItem(BaseModel):
+    key: str
+    label: str
+    not_charted: int
+    charted_dropbacks: int
+    man_zone: Optional[Literal["man", "zone"]] = None
+    man_dropbacks: int
+    zone_dropbacks: int
+    dropbacks: int
+    usage_share: Optional[float] = None
+    buckets: list[CoverageBucket]
+    league_buckets: list[CoverageBucket]
+
+
+class CoverageTotals(BaseModel):
+    dropbacks: int
+    attempts: int
+    completions: int
+    sacks: int
+    interceptions: int
+    epa_sum: float
+
+
+class CoverageRange(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    from_: int = Field(alias="from")
+    to: int
+
+
+class CoverageRushResponse(BaseModel):
+    subject: PassRushSubject
+    season: int
+    requested_season: Optional[int] = None
+    fell_back: bool
+    scope: Literal["season", "total"]
+    season_range: Optional[CoverageRange] = None
+    season_type: str
+    seasons: list[int]
+    coverage_seasons: list[int]
+    last_coverage_season: Optional[int] = None
+    last_completed_season: Optional[int] = None
+    labels_charted: bool
+    available: bool
+    coverages: list[CoverageItem]
+    unlabelled_dropbacks: int
+    total: CoverageTotals
+    league_total: CoverageTotals
+    source_note: Optional[str] = None
+    charting: Optional[ChartingSummary] = None
+    attribution: Attribution

@@ -156,3 +156,10 @@ def test_dry_run_never_migrates_or_writes(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert rc == 0 and "would migrate" in out and "would import participation:2025" in out
     assert "would reset digests" in out
+    assert "participation" in [l for l in out.splitlines() if "would reset digests" in l][0]
+
+
+def test_reset_targets_order_and_filter():
+    assert backfill.reset_targets({"participation", "ftn", "pbp", "stats"}) == ("pbp", "ftn", "participation")
+    assert backfill.reset_targets({"participation"}) == ("participation",)
+    assert backfill.reset_targets({"stats", "ngs"}) == ()

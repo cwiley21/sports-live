@@ -1,6 +1,6 @@
 // Comparison layout: a fixed-scale schematic panel plus a metrics slot.
 // The metrics slot never feeds geometry; both panels share one scale (312px wide).
-import { useId, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useId, type ReactElement, type ReactNode } from 'react'
 import { FootballField } from '../surfaces/FootballField'
 import { fieldBounds, type FieldViewport } from '../surfaces/footballGeometry'
 import { LayerStack } from '../primitives/LayerStack'
@@ -41,6 +41,19 @@ export interface ComparisonPanelProps {
   losY?: number
   /** Heading level of the panel title. Default 3; use 4 when the panels sit under an h3. */
   titleLevel?: 3 | 4
+  /** Extra field layers (Polygon, Path, Annotation) rendered in the layer stack before vectors and markers. */
+  shell?: ReactNode
+  /** Extra legend content rendered after the legend and before the caption. */
+  legendExtra?: ReactNode
+  /** id of a visible summary element rendered by the consumer; forwarded to the FootballField aria-describedby. */
+  summaryId?: string
+}
+
+/** LayerStack classifies direct children only, so unwrap fragments to let each shell node find its layer. */
+function flattenFragments(node: ReactNode): ReactNode[] {
+  return Children.toArray(node).flatMap((c) =>
+    isValidElement(c) && c.type === Fragment ? flattenFragments((c as ReactElement<{ children?: ReactNode }>).props.children) : [c],
+  )
 }
 
 function DashedRing({ x, y, r }: { x: number; y: number; r: number }) {
@@ -49,7 +62,7 @@ function DashedRing({ x, y, r }: { x: number; y: number; r: number }) {
   return <circle className="viz-ring viz-dashed viz-tone-primary" cx={px} cy={py} r={r} />
 }
 
-export function ComparisonPanel({ scene, viewport, title, caption, badge, metrics, legend, losY, titleLevel = 3 }: ComparisonPanelProps) {
+export function ComparisonPanel({ scene, viewport, title, caption, badge, metrics, legend, losY, titleLevel = 3, shell, legendExtra, summaryId }: ComparisonPanelProps) {
   const Title = titleLevel === 4 ? 'h4' : 'h3'
   const headingId = `${sanitizeId(useId())}-heading`
   const result = validateScene(scene)
@@ -65,7 +78,7 @@ export function ComparisonPanel({ scene, viewport, title, caption, badge, metric
   const vectorLayers = layers.filter((l): l is VectorsLayer => l.type === 'vectors')
 
   const toneOf = (shape: string, group?: string): Tone =>
-    group === EXTRA_GROUP ? 'primary' : shape === 'circle' ? 'secondary' : 'muted'
+    group === EXTRA_GROUP ? 'primary' : group === 'ball' ? 'alert' : shape === 'circle' ? 'secondary' : 'muted'
 
   return (
     <section className="viz-comparison-panel" aria-labelledby={headingId}>
@@ -82,8 +95,10 @@ export function ComparisonPanel({ scene, viewport, title, caption, badge, metric
         padding={0}
         labelSize={panelLabelSize(viewBoxWidth)}
         className="viz-comparison-svg"
+        summaryId={summaryId}
       >
         <LayerStack>
+          {shell ? flattenFragments(shell) : null}
           {vectorLayers.flatMap((l) =>
             l.items.filter((i) => ok(l.id, i.id)).map((i) => (
               <Arrow
@@ -122,6 +137,7 @@ export function ComparisonPanel({ scene, viewport, title, caption, badge, metric
       </FootballField>
       {badge ? <p className="viz-comparison-caption">Illustrative alignment</p> : null}
       {legend ? <Legend entries={legend} provenance={badge ? undefined : 'illustrative'} /> : null}
+      {legendExtra}
       {caption ? <p className="viz-comparison-caption">{caption}</p> : null}
       {metrics ? <div className="viz-comparison-metrics">{metrics}</div> : null}
     </section>

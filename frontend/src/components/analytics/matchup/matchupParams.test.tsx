@@ -27,9 +27,11 @@ describe('parseMatchupParams', () => {
       qb: '3139477',
       by: 'qb',
       mseason: 2024,
+      mcov: 'all',
+      mcsn: null,
     });
     const bad = parseMatchupParams(P('defense=abc&offense=1234567&qb=../x&by=zzz&mseason=2015'));
-    expect(bad).toEqual({ defense: null, offense: null, qb: null, by: 'team', mseason: null });
+    expect(bad).toEqual({ defense: null, offense: null, qb: null, by: 'team', mseason: null, mcov: 'all', mcsn: null });
     expect(parseMatchupParams(P('mseason=21000')).mseason).toBeNull();
     expect(parseMatchupParams(P('')).by).toBe('team');
   });
@@ -57,6 +59,36 @@ describe('buildMatchupSearch', () => {
     const next = buildMatchupSearch({ defense: '12', offense: '3' }, params);
     expect(sameParams(next, params)).toBe(true);
     expect(MATCHUP_KEYS).toContain('mseason');
+  });
+});
+
+describe('mcov and mcsn', () => {
+  it('are matchup keys and parse by allow-list', () => {
+    expect(MATCHUP_KEYS).toContain('mcov');
+    expect(MATCHUP_KEYS).toContain('mcsn');
+    expect(parseMatchupParams(P('mcov=cover-1&mcsn=total'))).toMatchObject({ mcov: 'cover-1', mcsn: 'total' });
+    expect(parseMatchupParams(P('mcov=other&mcsn=2024'))).toMatchObject({ mcov: 'other', mcsn: 2024 });
+    expect(parseMatchupParams(P('mcov=top2')).mcov).toBe('top2');
+  });
+
+  it('invalid values fall back to the defaults and are never echoed', () => {
+    const bad = parseMatchupParams(P('mcov=../x&mcsn=20245'));
+    expect(bad.mcov).toBe('all');
+    expect(bad.mcsn).toBeNull();
+    expect(parseMatchupParams(P('mcov=ALL')).mcov).toBe('all');
+    expect(parseMatchupParams(P('mcov=aaaaaaaaaaaaaaaaaaaaaaaa')).mcov).toBe('all');
+    expect(parseMatchupParams(P('mcsn=2015')).mcsn).toBeNull();
+  });
+
+  it('buildMatchupSearch sets and clears mcov, keeps section and the rest', () => {
+    const cur = P('section=matchup&defense=12&offense=3');
+    const set = buildMatchupSearch({ mcov: 'cover-1' }, cur);
+    expect(set).toMatchObject({ section: 'matchup', defense: '12', offense: '3', mcov: 'cover-1' });
+    const cleared = buildMatchupSearch({ mcov: null }, P('section=matchup&defense=12&mcov=cover-1'));
+    expect(cleared.mcov).toBeUndefined();
+    expect(cleared.defense).toBe('12');
+    const same = P('section=matchup&defense=12&mcov=cover-1');
+    expect(sameParams(buildMatchupSearch({ mcov: 'cover-1' }, same), same)).toBe(true);
   });
 });
 

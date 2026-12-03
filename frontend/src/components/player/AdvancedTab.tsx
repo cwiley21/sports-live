@@ -15,6 +15,7 @@ import { AxPercentBar } from '../analytics/AxPercentBar';
 import { AxError, AxSkeleton } from '../analytics/AxStates';
 import { MAX_PINS } from '../analytics/AxPinButton';
 import { AxWindowToggle } from '../analytics/AxWindowToggle';
+import { FieldViewSection, useFieldViewAvailable } from './FieldViewSection';
 import { formatDelta, formatValue, ordinal, sampleLine } from '../analytics/axFormat';
 import '../../styles/Analytics.css';
 
@@ -43,7 +44,27 @@ const initials = (name: string) =>
 
 const isUsable = (r: MetricRow) => r.status === 'usable' && r.value != null;
 
+/**
+ * The Field view sits beside the advanced metric groups, not inside them, so it stays visible
+ * while those are loading, errored or empty. Its Escape handling (zone cells) only acts on a
+ * selected cell, and the metric Escape listener only clears the metric highlight.
+ */
 export function AdvancedTab(props: AdvancedTabProps) {
+  const { profile } = props;
+  const fieldAvailable = useFieldViewAvailable(profile.espn_id, profile.position_abbr);
+  return (
+    <>
+      <AdvancedMetrics {...props} />
+      {fieldAvailable ? (
+        <div className="ax-root">
+          <FieldViewSection espnId={profile.espn_id} positionAbbr={profile.position_abbr} subjectName={profile.name} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function AdvancedMetrics(props: AdvancedTabProps) {
   const { advanced, isLoading, isError, isFetching, onRetry } = props;
   const theme = useDataTheme();
   const authed = useAppStore((s) => s.authStatus === 'authenticated');

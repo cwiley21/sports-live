@@ -1,4 +1,6 @@
 import type { PassRushBucket, PassRushBucketKey, PassRushResponse } from '../../../api/nflAnalytics';
+import { hashNote, type HashNote } from '../fieldViews/fieldViewModel';
+import { ballSpotLateral } from '../fieldViews/HashBoxNote';
 
 export const SMALL_SAMPLE_DROPBACKS = 30;
 export const FTN_FIRST_SEASON = 2022;
@@ -35,7 +37,7 @@ export function formatRatePct(rate: number | null | undefined): string | null {
   return `${(rate * 100).toFixed(1)}%`;
 }
 
-function formatEpa(v: number | null | undefined): string | null {
+export function formatEpa(v: number | null | undefined): string | null {
   if (v == null || !Number.isFinite(v)) return null;
   const fixed = Math.abs(v).toFixed(2);
   if (Number(fixed) === 0) return '0.00';
@@ -80,6 +82,8 @@ export type PassRushView =
       disclaimer: string;
       summary: string | null;
       ftn: boolean;
+      hash: HashNote;
+      ballLateral: number;
     };
 
 const find = (list: PassRushBucket[], key: PassRushBucketKey) => list.find((b) => b.key === key);
@@ -138,8 +142,8 @@ export function buildPassRushView(
     };
   }
 
-  const four = panel('4', '4 rushers, 7 in coverage', resp);
-  const fivePlus = panel('5_plus', '5 rushers, 6 in coverage', resp);
+  const four = panel('4', '4 rushers', resp);
+  const fivePlus = panel('5_plus', '5 or more rushers', resp);
 
   let headline: PassRushHeadline | null = null;
   if (four.rate != null && fivePlus.rate != null) {
@@ -172,6 +176,9 @@ export function buildPassRushView(
         : `${label} against 5+ rushers: ${fivePlus.rateText} completions (league ${fivePlus.leagueRateText}), ${fivePlus.vsLeaguePts}.`;
   }
 
+  const hash = hashNote(resp.charting);
+  const ch = resp.charting;
+  const chartingFtn = !!ch && (ch.box_n > 0 || [ch.hash_l, ch.hash_m, ch.hash_r].some((c) => c != null && c > 0));
   return {
     kind: 'ready',
     four,
@@ -182,6 +189,8 @@ export function buildPassRushView(
     smallSampleFootnote: four.small || fivePlus.small ? SMALL_SAMPLE_FOOTNOTE : null,
     disclaimer: DISCLAIMER,
     summary,
-    ftn: resp.attribution.ftn,
+    ftn: resp.attribution.ftn || chartingFtn,
+    hash,
+    ballLateral: ballSpotLateral(hash.ballHash),
   };
 }

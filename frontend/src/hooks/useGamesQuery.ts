@@ -13,7 +13,7 @@ export type { Game, GamesResponse, GameDetailData } from '../api/client';
 
 const IMMINENT_MS = 15 * 60 * 1000;
 const POLL_MS = 30_000;
-const DETAIL_POLL_MS = 15_000;
+export const DETAIL_POLL_MS = 15_000;
 
 // Shared by useScoreboard (and anything prefetching the slate): both use the [sport,'games'] cache key.
 export const scoreboardQueryOptions = (sport: SportId) =>
