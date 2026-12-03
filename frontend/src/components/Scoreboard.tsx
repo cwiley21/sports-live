@@ -5,6 +5,7 @@ import type { Game } from '../api/client';
 import { SPORTS, type SportId } from '../config/sports';
 import { GameCard } from './GameCard';
 import { sortGamesForDisplay } from '../utils/gameOrder';
+import axios from 'axios';
 
 interface ScoreboardProps {
   sport: SportId;
@@ -78,7 +79,9 @@ export function Scoreboard({ sport, query, onGameSelect }: ScoreboardProps) {
         <div className="scoreboard">
           {header}
           <div className="error" role="alert">
-            Couldn't load {cfg.label} games. The scores service may be waking up or unreachable.{' '}
+            {axios.isAxiosError(query.error) && query.error.response?.status === 503
+              ? `Live ${cfg.label} scores are unavailable from our data provider right now.`
+              : `Couldn't load ${cfg.label} games. The scores service may be waking up or unreachable.`}{' '}
             <button type="button" className="link-btn" onClick={() => query.refetch()} disabled={query.isFetching}>
               {query.isFetching ? 'Retrying…' : 'Try again'}
             </button>

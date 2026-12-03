@@ -24,7 +24,9 @@ from src.core import sgp
 from src.core import live_odds
 from src.data import live_quotes
 from src.core.upstream import http_pool
-from src.core.resilience import redact_secrets
+import httpx
+from src.core.resilience import CircuitBreakerOpenError, redact_secrets
+from src.data.schemas_espn import ESPNDataError
 from src.core.text_limits import COLUMN_LIMITS, clip
 from src.core.streams import SharedStreams
 from src.core.database import init_db, get_db
@@ -1053,6 +1055,24 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     )
 
 
+UPSTREAM_ERRORS = (CircuitBreakerOpenError, httpx.HTTPError, ESPNDataError)
+
+
+async def upstream_exception_handler(request: Request, exc: Exception):
+    """An upstream data source (ESPN and the like) refused, failed or is tripped open, and there
+    is no cached copy to serve. That is a 503 the client can retry, not a server bug."""
+    logger.warning("upstream unavailable for %s: %s", request.url.path, redact_secrets(str(exc)))
+    return JSONResponse(
+        status_code=503,
+        content={"error": "The live data source is unavailable right now.", "code": "UPSTREAM_UNAVAILABLE"},
+        headers={"Retry-After": "60", "Cache-Control": "no-store"},
+    )
+
+
+for _exc in UPSTREAM_ERRORS:
+    app.add_exception_handler(_exc, upstream_exception_handler)
+
+
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -1241,6 +1261,10 @@ async def add_cache_headers(request: Request, call_next):
         return response
 
     if request.method != "GET":
+        return response
+
+    # Server errors (an upstream 503 included) keep their own headers and are never made cacheable.
+    if response.status_code >= 500:
         return response
 
     if path == "/health" or path in ("/bankroll", "/my-stats") or path.startswith("/my-")             or (path.startswith(("/games/", "/nba/games/", "/mlb/games/")) and path.endswith(("/predictions", "/odds", "/live-odds"))):
