@@ -91,7 +91,7 @@ export function GameDetail({ gameId, onBack, sport = 'nfl' }: GameDetailProps) {
 
       {sport === 'nfl' && game.status?.state === 'pre' && <GameOutlook gameId={game.id} />}
 
-      {sport === 'nba' && game.status?.state === 'pre' && <NbaGameOutlook gameId={game.id} />}
+      {sport === 'nba' && game.status?.state === 'pre' && <NbaGameOutlook gameId={game.id} awayTeam={game.awayTeam} homeTeam={game.homeTeam} />}
 
       {tabs.length > 1 && (
         <div className="tabs" role="tablist">
