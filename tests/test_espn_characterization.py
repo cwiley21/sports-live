@@ -89,14 +89,12 @@ def _t(url):
 
 ESPN_CASES = [
     # (case id, async callable factory, expected requests)
-    ("features.fetch_team_form", lambda: features.fetch_team_form("7", "nfl"),
-     _t(f"{SP}/football/nfl/teams/7/schedule")),
+    ("features.fetch_team_form", lambda: features.fetch_team_form("7", "nba"),
+     _t(f"{SP}/basketball/nba/teams/7/schedule")),
     ("features.fetch_team_roster_summary", lambda: features.fetch_team_roster_summary("7", "nba"),
      _t(f"{SP}/basketball/nba/teams/7/roster")),
     ("mlb._fetch_summary_raw", lambda: mlb.get_game_summary(G, require_fresh=True),
      _t(f"{MLB_SUM}?event={G}")),
-    ("mlb.get_player_gamelog", lambda: mlb.get_player_gamelog("55"),
-     _t(f"{GL}/baseball/mlb/athletes/55/gamelog")),
     ("mlb.get_team_roster", lambda: mlb.get_team_roster("9"),
      _t(f"{SP}/baseball/mlb/teams/9/roster")),
     ("mlb.get_news", lambda: mlb.get_news(),
@@ -105,8 +103,6 @@ ESPN_CASES = [
      _t(f"{NBA_SUM}?event={G}")),
     ("nba._get_previous_game_leaders", lambda: nba._get_previous_game_leaders.uncached("9", "AAA", None),
      _t(f"{SP}/basketball/nba/teams/9/schedule")),
-    ("nba.get_player_gamelog", lambda: nba.get_player_gamelog("56"),
-     _t(f"{GL}/basketball/nba/athletes/56/gamelog")),
     ("nba.get_team_roster", lambda: nba.get_team_roster("9"),
      _t(f"{SP}/basketball/nba/teams/9/roster")),
     ("nba.get_news", lambda: nba.get_news(),
@@ -115,8 +111,6 @@ ESPN_CASES = [
      _t(f"{NFL_SUM}?event={G}")),
     ("nfl._get_previous_game_leaders", lambda: nfl._get_previous_game_leaders.uncached("9", "AAA", None),
      _t(f"{SP}/football/nfl/teams/9/schedule")),
-    ("nfl.get_player_gamelog", lambda: nfl.get_player_gamelog("57"),
-     _t(f"{GL}/football/nfl/athletes/57/gamelog")),
     ("nfl.get_team_roster", lambda: nfl.get_team_roster("9"),
      _t(f"{SP}/football/nfl/teams/9/roster")),
     ("nfl.get_news", lambda: nfl.get_news(),
@@ -132,7 +126,7 @@ ESPN_CASES = [
 
 
 def test_case_table_has_one_entry_per_espn_call_site():
-    assert len(ESPN_CASES) == 19
+    assert len(ESPN_CASES) == 16
 
 
 @pytest.mark.parametrize("case_id, call, expected", ESPN_CASES, ids=[c[0] for c in ESPN_CASES])

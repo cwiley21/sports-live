@@ -98,7 +98,7 @@ SYMBOLS: dict[str, list[str]] = {
     "src/data/odds.py": ["fetch_game_odds", "fetch_espn_game_odds"],
     "src/data/scoreboards.py": ["fetch_scoreboard", "raw_scoreboards"],
     "src/data/nfl.py": [
-        "get_game_summary", "get_team_roster", "get_news", "get_player_gamelog",
+        "get_game_summary", "get_team_roster", "get_news",
     ],
     "src/data/player_queries.py": ["match_players_by_names", "match_player_by_name"],
     "src/config/settings.py": ["Settings"],

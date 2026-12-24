@@ -136,3 +136,65 @@ def test_routes_are_read_only(env, monkeypatch):
     db.rollback()
     assert db.execute(select(func.count()).select_from(NflverseGame)).scalar_one() == before
     assert client.post(WEEKS).status_code == 405
+
+
+@pytest.fixture
+def espn_poisoned(monkeypatch):
+    """Replace every ESPN/httpx egress point with a recorder (an AssertionError could be swallowed by a
+    broad except, so the tests assert on the recorded `calls` list instead)."""
+    import httpx
+    from src.providers.espn import transport
+
+    calls = []
+
+    async def _async_rec(*a, **k):
+        calls.append(("async", a, k))
+        raise RuntimeError("ESPN forbidden")
+
+    def _sync_rec(*a, **k):
+        calls.append(("sync", a, k))
+        raise RuntimeError("ESPN forbidden")
+
+    monkeypatch.setattr(transport, "get_json", _async_rec)
+    monkeypatch.setattr(transport, "upstream_client", _sync_rec)
+    real_sync_send = httpx.Client.send
+    real_async_send = httpx.AsyncClient.send
+
+    def _sync_send(self, request, *a, **k):          # the in-process TestClient itself goes through send
+        if request.url.host == "testserver":
+            return real_sync_send(self, request, *a, **k)
+        return _sync_rec(request)
+
+    async def _async_send(self, request, *a, **k):
+        if request.url.host == "testserver":
+            return await real_async_send(self, request, *a, **k)
+        return await _async_rec(request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", _async_send)
+    monkeypatch.setattr(httpx.Client, "send", _sync_send)
+    return calls
+
+
+def test_schedule_routes_never_call_espn(env, monkeypatch, espn_poisoned):
+    _, client = env
+    _pin_now(monkeypatch, "2024-09-08T12:00:00")
+    assert client.get(WEEKS).status_code == 200
+    r = client.get(f"{GAMES}?season=2024&week=1")
+    assert r.status_code == 200
+    a = r.json()["games"][0]
+    assert (a["status"], a["home_score"], a["away_score"]) == ("final", 27, 20)
+    assert client.get(f"{LOOKUP}?espn_id=401").status_code == 200
+    assert espn_poisoned == []
+
+
+def test_schedule_module_has_no_espn_imports():
+    import ast
+    tree = ast.parse(open(nfl_schedule.__file__, encoding="utf-8").read())
+    mods = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            mods += [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            mods.append(n.module or "")
+    bad = [m for m in mods if any(w in m.lower() for w in ("espn", "httpx", "providers"))]
+    assert bad == []

@@ -635,6 +635,18 @@ class ProviderIdLink(Base):
                 "AND status IN ('auto','confirmed','created')"
             ),
         ),
+        Index(
+            "uq_provider_game_team_target", "provider", "sport", "entity_type", "internal_key",
+            unique=True,
+            sqlite_where=text(
+                "entity_type IN ('game','team') AND internal_key IS NOT NULL "
+                "AND status IN ('auto','confirmed','created')"
+            ),
+            postgresql_where=text(
+                "entity_type IN ('game','team') AND internal_key IS NOT NULL "
+                "AND status IN ('auto','confirmed','created')"
+            ),
+        ),
     )
 
     id = Column(Integer, primary_key=True)

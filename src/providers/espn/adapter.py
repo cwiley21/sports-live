@@ -7,11 +7,12 @@ ProviderTransientError; validation/parse errors propagate.
 from __future__ import annotations
 
 import importlib
+import json
 from typing import Optional
 
 import httpx
 
-from src.providers.base import FinalScore, ProviderTransientError
+from src.providers.base import FinalScore, ProviderRefused, ProviderThrottled, ProviderTransientError
 
 _MODULES = {"nfl": "src.data.nfl", "nba": "src.data.nba", "mlb": "src.data.mlb"}
 _TRANSIENT = (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError)
@@ -42,6 +43,41 @@ async def _call(coro_factory):
         if exc.response.status_code >= 500:
             raise _wrap(exc) from exc
         raise
+
+
+async def _call_live(coro_factory):
+    """Live-path classifier: every ESPN outage class becomes a ProviderTransientError subclass.
+
+    Outages: any httpx.TransportError, breaker open, ESPNDataError, a non-JSON 200 body, and HTTP
+    401/403/429/5xx. Other 4xx and reader validation errors (ValueError/KeyError) propagate raw.
+    """
+    from src.core.resilience import CircuitBreakerOpenError
+    from src.data.schemas_espn import ESPNDataError
+
+    try:
+        return await coro_factory()
+    except _TRANSIENT as exc:
+        raise _wrap(exc) from exc
+    except CircuitBreakerOpenError as exc:
+        raise ProviderTransientError("ESPN breaker open") from exc
+    except ESPNDataError as exc:
+        raise ProviderTransientError("ESPN payload malformed") from exc
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        if code in (401, 403):
+            raise ProviderRefused(f"ESPN refused: HTTP {code}") from exc
+        if code == 429:
+            raise ProviderThrottled("ESPN throttled") from exc
+        if code >= 500:
+            raise _wrap(exc) from exc
+        raise  # other 4xx (e.g. 404 unknown game) stay raw: a fallback provider cannot fix them
+    except httpx.TransportError as exc:
+        # RemoteProtocolError, ProxyError, UnsupportedProtocol, ...: outage modes not in _TRANSIENT.
+        raise _wrap(exc) from exc
+    except json.JSONDecodeError as exc:
+        # A 200 HTML/maintenance page is an outage, not a bad request. Other ValueError/KeyError
+        # (reader validation) still propagate, per the plan 29-02 classification contract.
+        raise ProviderTransientError("ESPN payload not JSON") from exc
 
 
 def _label(team: Optional[dict]) -> str:
@@ -94,3 +130,27 @@ class EspnAdapter:
         _require(team_key, "team_key")
         await request_context.before_request(0)
         return await _call(lambda: reader.get_team_roster(team_key))
+
+    async def fetch_live_scoreboard(self, sport: str, *, request_context) -> dict:
+        reader = _reader(sport)
+        await request_context.before_request(0)
+        return await _call_live(lambda: reader.get_scoreboard(fresh_only=True))
+
+    async def fetch_game_summary(self, sport: str, game_key: str, *, request_context) -> dict:
+        reader = _reader(sport)
+        _require(game_key, "game_key")
+        await request_context.before_request(0)
+        return await _call_live(lambda: reader.get_game_summary(game_key, fresh_only=True))
+
+    async def fetch_live_plays(self, sport: str, game_key: str, limit: int = 50, offset: int = 0, *,
+                               request_context) -> dict:
+        reader = _reader(sport)
+        _require(game_key, "game_key")
+        await request_context.before_request(0)
+        return await _call_live(lambda: reader.get_plays(game_key, limit, offset, fresh_only=True))
+
+    async def fetch_live_boxscore(self, sport: str, game_key: str, *, request_context) -> dict:
+        reader = _reader(sport)
+        _require(game_key, "game_key")
+        await request_context.before_request(0)
+        return await _call_live(lambda: reader.get_boxscore(game_key, fresh_only=True))

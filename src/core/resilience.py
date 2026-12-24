@@ -99,6 +99,10 @@ def raise_for_status_redacted(response: httpx.Response) -> None:
     raise httpx.HTTPStatusError(message, request=request, response=safe_response) from None
 
 
+class NoStaleCopyError(LookupError):
+    """A reader was asked for its saved copy only (stale_only=True) and holds none."""
+
+
 class CircuitBreakerOpenError(Exception):
     """Raised when a call is skipped because the circuit breaker is open."""
 
@@ -115,26 +119,35 @@ class CircuitBreaker:
     elsewhere in this codebase (e.g. the TTLCache instances in main.py).
     """
 
-    def __init__(self, name: str, failure_threshold: int, cooldown_seconds: int):
+    def __init__(
+        self, name: str, failure_threshold: int, cooldown_seconds: int,
+        refusal_cooldown_seconds: Optional[int] = None,
+    ):
         self.name = name
         self.failure_threshold = failure_threshold
         self.cooldown = timedelta(seconds=cooldown_seconds)
+        self.refusal_cooldown = (
+            timedelta(seconds=refusal_cooldown_seconds) if refusal_cooldown_seconds is not None else None
+        )
+        self._trip_cooldown = self.cooldown
         self._failures = 0
         self._tripped_at: Optional[datetime] = None
 
     def is_open(self) -> bool:
         if self._tripped_at is None:
             return False
-        if datetime.now(timezone.utc) - self._tripped_at < self.cooldown:
+        if datetime.now(timezone.utc) - self._tripped_at < self._trip_cooldown:
             return True
         # Cooldown expired - reset and allow a new attempt through.
         self._failures = 0
         self._tripped_at = None
+        self._trip_cooldown = self.cooldown
         return False
 
     def record_success(self) -> None:
         self._failures = 0
         self._tripped_at = None
+        self._trip_cooldown = self.cooldown
 
     def record_failure(self) -> None:
         self._failures += 1
@@ -144,6 +157,16 @@ class CircuitBreaker:
                 "Circuit breaker OPEN for '%s' after %d consecutive failures (cooldown %ds)",
                 self.name, self._failures, self.cooldown.total_seconds(),
             )
+
+    def record_refusal(self) -> None:
+        """Open immediately for the (longer) refusal cooldown; used for upstream 401/403."""
+        self._tripped_at = datetime.now(timezone.utc)
+        self._trip_cooldown = self.refusal_cooldown or self.cooldown
+        self._failures = self.failure_threshold
+        logger.warning(
+            "Circuit breaker OPEN for '%s' after upstream refusal (cooldown %ds)",
+            self.name, self._trip_cooldown.total_seconds(),
+        )
 
 
 @dataclass
@@ -196,6 +219,7 @@ def odds_background_policy() -> RetryPolicy:
 # new CircuitBreaker instances per call site, or failures won't accumulate correctly.
 espn_circuit_breaker = CircuitBreaker(
     "espn", settings.espn_circuit_breaker_threshold, settings.espn_circuit_breaker_cooldown_seconds,
+    refusal_cooldown_seconds=settings.espn_refusal_cooldown_seconds,
 )
 odds_circuit_breaker = CircuitBreaker(
     "odds_api", settings.odds_circuit_breaker_threshold, settings.odds_circuit_breaker_cooldown_seconds,
@@ -242,7 +266,15 @@ async def retry_with_backoff(
             continue
 
         if breaker is not None:
-            breaker.record_failure()
+            if (
+                breaker.refusal_cooldown is not None
+                and settings.live_fallback_enabled
+                and isinstance(exc, httpx.HTTPStatusError)
+                and exc.response.status_code in (401, 403)
+            ):
+                breaker.record_refusal()
+            else:
+                breaker.record_failure()
         logger.error("'%s' call failed permanently: %s", source, redact_secrets(str(exc)))
         raise exc
 
@@ -273,6 +305,11 @@ class FreshOrStaleCache(Generic[T]):
             oldest = next(iter(self._last_known))
             self._last_known.pop(oldest)
             self._fresh.pop(oldest, None)
+
+    def discard(self, key: str) -> None:
+        """Drop `key` from both tiers (no-op if absent)."""
+        self._fresh.pop(key, None)
+        self._last_known.pop(key, None)
 
     def get_fresh(self, key: str) -> Optional[T]:
         entry = self._fresh.get(key)

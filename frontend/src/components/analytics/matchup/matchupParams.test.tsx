@@ -132,6 +132,6 @@ describe('changeSection', () => {
         <AnalyticsPage />
       </MemoryRouter>,
     );
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['League', 'Model slate', 'Matchups']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['League', 'Model slate', 'Matchups', 'Model Lab']);
   });
 });

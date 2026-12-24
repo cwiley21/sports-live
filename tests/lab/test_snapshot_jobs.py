@@ -1,6 +1,6 @@
 """The snapshot jobs end to end on Postgres with fake ESPN and Odds API callables (15-03).
 
-No network: `get_summary` and `fetch_odds` are injected, and the autouse network blocker stays on.
+No network: `fetch_odds` is injected (candidates and names come from nflverse rows), and the autouse network blocker stays on.
 """
 import logging
 from datetime import datetime, timedelta, timezone
@@ -12,7 +12,7 @@ from src.config import settings
 from src.core import odds_history
 from src.lab import snapshots
 from src.lab.snapshots import snapshot_nfl_odds, snapshot_player_status
-from src.models import GameOdds, GameOddsHistory, PlayerStatusSnapshot
+from src.models import GameOdds, GameOddsHistory, NflverseGame, PlayerStatusSnapshot
 from tests.lab._league import seed_league
 from tests.lab._snapshot_helpers import (
     GAME_1, GAME_2, KICKOFF, PAYLOAD, add_players, add_upcoming_games, factory_for,
@@ -56,24 +56,25 @@ def factory(pg_db_engine):
     return factory_for(pg_db_engine)
 
 
+@pytest.fixture(autouse=True)
+def _fake_names(monkeypatch):
+    # seed_league uses made-up team codes, so name resolution is replaced by "Team <code>".
+    monkeypatch.setattr(snapshots, "_full_name", lambda code: f"Team {code}")
+
+
 class Fakes:
-    """Fake ESPN summary and Odds API. Records calls; payloads can differ per home team name."""
+    """Fake Odds API. Records calls; payloads can differ per game (found via the home team code)."""
 
     def __init__(self):
-        self.summary_calls = []
+        self.home_to_id = {}
         self.fetch_calls = []
         self.payload = dict(PAYLOAD)
         self.raise_for = {}      # espn_id -> exception to raise from fetch_odds
         self.none_for = set()    # espn_ids for which fetch_odds returns None
         self.stale = False
 
-    async def get_summary(self, espn_id):
-        self.summary_calls.append(espn_id)
-        return {"homeTeam": {"name": f"Home {espn_id}"}, "awayTeam": {"name": f"Away {espn_id}"},
-                "startTime": "2024-09-22T17:00:00Z"}
-
     async def fetch_odds(self, home, away, sport, *, start_time=None, force_refresh=False):
-        espn_id = home.split()[-1]
+        espn_id = self.home_to_id[home.split()[-1]]
         self.fetch_calls.append((espn_id, sport, force_refresh))
         if espn_id in self.raise_for:
             raise self.raise_for[espn_id]
@@ -83,7 +84,13 @@ class Fakes:
 
 
 def run(factory, fakes, now):
-    return snapshot_nfl_odds(factory, fakes.get_summary, fakes.fetch_odds, now)
+    db = factory()
+    try:
+        fakes.home_to_id = {h: e for h, e in db.execute(
+            select(NflverseGame.home_team, NflverseGame.espn)).all()}
+    finally:
+        db.close()
+    return snapshot_nfl_odds(factory, fakes.fetch_odds, now)
 
 
 def history_count(db):
@@ -158,7 +165,6 @@ async def test_call_cap_is_honoured_and_serves_the_nearest_kickoffs_first(lab_db
     counts = await run(factory, fakes, T0)
     assert (counts["due"], counts["attempted"], counts["fetched"]) == (5, 3, 3)
     assert [c[0] for c in fakes.fetch_calls] == ["93", "91", "92"]  # 1, 2 and 4 days out
-    assert fakes.summary_calls == ["93", "91", "92"]
 
     # the next tick serves the remaining two, not the same three again
     clock.at = T0 + timedelta(minutes=30)
@@ -232,14 +238,14 @@ async def test_disabled_flag_does_nothing(lab_db, factory, clock, monkeypatch):
     seed_league(lab_db)
     fakes = Fakes()
     counts = await run(factory, fakes, T0)
-    assert counts["due"] == 0 and fakes.summary_calls == [] and fakes.fetch_calls == []
+    assert counts["due"] == 0 and fakes.fetch_calls == []
 
 
 async def test_played_games_and_other_sports_are_ignored(lab_db, factory, clock):
     seed_league(lab_db)
     fakes = Fakes()
     await run(factory, fakes, T0)
-    assert set(fakes.summary_calls) == {GAME_1, GAME_2}  # the 10 played games are state 'post'
+    assert {c[0] for c in fakes.fetch_calls} == {GAME_1, GAME_2}  # the 10 played games are state 'post'
 
 
 # --- player status ------------------------------------------------------------------------------

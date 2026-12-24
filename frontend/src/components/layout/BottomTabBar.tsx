@@ -34,6 +34,7 @@ export function BottomTabBar() {
         </div>
       )}
       <NavLink to="/scores">Scores</NavLink>
+      <NavLink to="/leagues">Leagues</NavLink>
       <NavLink to="/analytics">Analytics</NavLink>
       {!PUBLIC_DEMO && <NavLink to="/picks">Picks</NavLink>}
       {!PUBLIC_DEMO && <NavLink to="/stats">My Stats</NavLink>}

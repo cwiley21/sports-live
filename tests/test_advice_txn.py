@@ -39,7 +39,7 @@ def test_advice_route_holds_no_transaction_across_network_awaits(pg_session, mon
     monkeypatch.setattr(main, "get_advice", advice)
 
     body = main.AdviceRequest(prediction_type="moneyline", pick="HOM")
-    resp = asyncio.run(main._get_advice_for_game("g-advice", "nfl", body, game_fn, db))
+    resp = asyncio.run(main._get_advice_for_game("g-advice", "nba", body, game_fn, db))
 
     assert resp.advice == "analysis"
     assert set(flags) == {"game", "odds", "form", "roster", "llm"}

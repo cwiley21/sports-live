@@ -34,9 +34,12 @@ def clean_registry():
     registry.restore_state(state)
 
 
-def test_all_five_capability_ports_exist_and_operations_map():
-    assert base.CAPABILITIES == {"scores", "box_score", "injuries", "roster", "analytics"}
+def test_all_nine_capability_ports_exist_and_operations_map():
+    assert base.CAPABILITIES == {"scores", "box_score", "injuries", "roster", "analytics",
+                                 "live_scoreboard", "game_summary", "live_plays", "live_boxscore"}
     assert set(base.OPERATIONS) == base.CAPABILITIES
+    assert [base.OPERATIONS[c] for c in ("live_scoreboard", "game_summary", "live_plays", "live_boxscore")] == [
+        "fetch_live_scoreboard", "fetch_game_summary", "fetch_live_plays", "fetch_live_boxscore"]
     for name in ("ScoresAdapter", "BoxScoreAdapter", "InjuriesAdapter", "RosterAdapter", "AnalyticsAdapter"):
         assert hasattr(base, name)
     assert base.SPORTS == ("nfl", "nba", "mlb")

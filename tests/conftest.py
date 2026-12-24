@@ -116,10 +116,11 @@ def _block_network(request, monkeypatch):
 def _isolate_shared_upstream_cache():
     """Process-wide shared payload caches must not leak between tests."""
     from src.data.scoreboards import raw_scoreboards
-    from src.data.odds import _league_odds_cache
+    from src.data.odds import _forced_refresh_at, _league_odds_cache
     for cache in (raw_scoreboards, _league_odds_cache):
         cache._fresh.clear()
         cache._last_known.clear()
+    _forced_refresh_at.clear()
 
 
 # every Phase 11 registry module must expose snapshot_state() and restore_state(state)
@@ -132,3 +133,12 @@ def _isolate_phase11_registries():
         yield
     finally:
         restore_registries(saved)
+
+
+@pytest.fixture
+def lab_db(pg_session):
+    """A Session on the throwaway `nfl_live_test_*` database; rolled back at teardown."""
+    try:
+        yield pg_session
+    finally:
+        pg_session.rollback()

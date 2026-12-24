@@ -5,7 +5,7 @@ from src.data.scoreboards import fetch_scoreboard
 import asyncio
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from src.config import settings
 from src.data.schemas_odds import validate_odds_events, OddsDataError
@@ -70,6 +70,24 @@ _props_cache = FreshOrStaleCache(ttl_seconds=settings.odds_fetch_cache_ttl_secon
 # The Odds API returns every game for a league/configuration in one response; cache that bulk
 # payload rather than one entry per matchup.
 _league_odds_cache = FreshOrStaleCache(ttl_seconds=settings.odds_fetch_cache_ttl_seconds, maxsize=16)
+
+# User refresh throttle (D-30R-1): a user refresh forces a paid Odds API fetch at most once per
+# (sport, game) per FORCED_REFRESH_FLOOR; other refreshes make no Odds API request
+# (fetch_game_odds cache_only=True: a fresh matchup cache hit or the stored row).
+FORCED_REFRESH_FLOOR = timedelta(minutes=15)
+_forced_refresh_at: dict[tuple[str, str], datetime] = {}
+
+
+def claim_forced_refresh(sport: str, game_id: str, now: Optional[datetime] = None) -> bool:
+    """True (and record the claim) when no forced refresh of this game happened within the
+    floor. The claim is taken before the fetch, so a failing upstream is not retried per click."""
+    now = now or datetime.now(timezone.utc)
+    for key in [k for k, t in _forced_refresh_at.items() if now - t >= FORCED_REFRESH_FLOOR]:
+        del _forced_refresh_at[key]
+    if (sport, game_id) in _forced_refresh_at:
+        return False
+    _forced_refresh_at[(sport, game_id)] = now
+    return True
 
 
 def _normalize_team_name(name: Optional[str]) -> str:
@@ -373,8 +391,12 @@ async def fetch_game_odds(
     background: bool = False,
     start_time: Optional[str] = None,
     force_refresh: bool = False,
+    cache_only: bool = False,
 ) -> Optional[dict]:
     """Odds API lines for one matchup.
+
+    `cache_only=True` never calls the Odds API: it returns a fresh matchup cache hit or None
+    (non-forced NFL refresh clicks, D-30R-1).
 
     `force_refresh=True` (explicit user refresh) bypasses both cache tiers and any shared
     in-flight fetch, and raises on upstream failure instead of returning the last-known-good
@@ -395,6 +417,8 @@ async def fetch_game_odds(
     cached = _odds_api_cache.get_fresh(cache_key)
     if cached is not None and not force_refresh:
         return cached
+    if cache_only:
+        return None
 
     url = f"{settings.odds_api_base_url}/sports/{sport_key}/odds"
     params = {

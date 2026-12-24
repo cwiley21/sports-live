@@ -14,6 +14,18 @@ export interface BetTypeStat {
   net_points: number;
 }
 
+export interface RecentPickStat {
+  id: number;
+  sport: string;
+  type: string;
+  game_name: string;
+  pick: string;
+  won: boolean;
+  stake: number;
+  net_points: number;
+  settled_at?: string | null;
+}
+
 export interface MyStats {
   current_balance: number;
   weekly_allotment: number;
@@ -21,6 +33,13 @@ export interface MyStats {
   season: number;
   weekly: WeeklyPoint[];
   by_type: BetTypeStat[];
+  wins?: number;
+  losses?: number;
+  win_rate?: number | null;
+  total_staked?: number;
+  total_net?: number;
+  roi_pct?: number | null;
+  recent_picks?: RecentPickStat[];
 }
 
 export const statsAPI = {

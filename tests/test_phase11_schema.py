@@ -150,8 +150,12 @@ def test_active_player_target_unique_per_provider_and_sport(tmp_path):
         db.add(_link(pkey="c", status="quarantined"))
         db.add(_link(pkey="d", status="quarantined"))
         db.add(_link(pkey="t1", internal="espn:T", etype="team"))
-        db.add(_link(pkey="t2", internal="espn:T", etype="team"))
         db.commit()
+    with factory() as db:
+        # Phase 31: game/team targets are unique per provider too (uq_provider_game_team_target)
+        db.add(_link(pkey="t2", internal="espn:T", etype="team"))
+        with pytest.raises(IntegrityError):
+            db.commit()
 
 
 # ---------------------------------------------------------------------------

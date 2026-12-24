@@ -1,11 +1,11 @@
-import type { StandingsResponse, StandingsSport } from '../../api/standings';
+import type { StandingsResult, StandingsSport } from '../../api/standings';
 import { useBracket } from '../../hooks/useStandings';
 import { AxSkeleton } from '../analytics/AxStates';
 import { Bracket } from './Bracket';
 import { KeyLine } from './KeyLine';
 import { StandingsTable } from './StandingsTable';
 
-function PlayoffPicture({ data }: { data: StandingsResponse }) {
+function PlayoffPicture({ data }: { data: StandingsResult }) {
   return (
     <div className="lg-view">
       {data.conferences.map((conf) => {
@@ -19,6 +19,7 @@ function PlayoffPicture({ data }: { data: StandingsResponse }) {
               caption={`${conf.name} playoff picture, ${data.season}`}
               teams={teams}
               hasLastTen={data.has_last_ten}
+              dbSource={data.liveSource === 'db'}
               showSeed
               cutLineAfter={conf.cut_line_after}
               playIn={conf.play_in}
@@ -32,10 +33,10 @@ function PlayoffPicture({ data }: { data: StandingsResponse }) {
 }
 
 /** Playoff picture in season; bracket in postseason and offseason. */
-export function PlayoffsView({ data, sport }: { data: StandingsResponse; sport: StandingsSport }) {
+export function PlayoffsView({ data, sport }: { data: StandingsResult; sport: StandingsSport }) {
   const wantsBracket = data.phase !== 'in_season';
   const bracket = useBracket(sport, wantsBracket);
-  const hasSeeding = data.conferences.some((c) => c.seeded.length > 0);
+  const hasSeeding = data.conferences.some((c) => c.seeded.some((t) => t.seed !== null));
 
   if (!wantsBracket) {
     if (!hasSeeding) return <p className="ax-note">The bracket appears when the postseason starts.</p>;

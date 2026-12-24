@@ -3,13 +3,14 @@
 Two jobs live here, both NFL only (R-14):
 
 * `snapshot_nfl_odds` stores game odds for upcoming games into `game_odds` (current row) and
-  `game_odds_history` (append-only). Without it the history table stays empty unless a user happens
+  `game_odds_history` (append-only). Upcoming games and team names come from our own nflverse
+  schedule rows, never from ESPN (Phase 30). Without it the history table stays empty unless a user happens
   to open a game page, and an opening line (the first price ever seen) cannot exist.
 * `snapshot_player_status` copies injury / roster status into `player_status_snapshots` at fixed
   marks before kickoff (T-24h, T-3h), insert-only (D-05).
 
 The WHEN rules are pure functions or plain arithmetic and the network is injected, so tests never
-touch The Odds API or ESPN. Single-run safety across API workers is NOT done here: 13.1's advisory
+touch The Odds API. Single-run safety across API workers is NOT done here: 13.1's advisory
 lock (`src/jobs/leader.py`, `try_job_lock`) already provides it and `main.py` reaches it by
 registering these jobs through `_gated`.
 
@@ -32,8 +33,10 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from src.config import settings
 from src.core.odds_history import record_game_odds_snapshot, record_prop_snapshots
 from src.models import (
-    Game, GameOdds, GameOddsHistory, LabPropWindow, Player, PlayerStatus, PlayerStatusSnapshot,
+    Game, GameOdds, GameOddsHistory, LabPropWindow, NflverseGame, Player, PlayerStatus,
+    PlayerStatusSnapshot,
 )
+from src.nflverse.teams import NFL_TEAM_ESPN_ID, TEAM_INFO, normalise_abbr
 
 logger = logging.getLogger(__name__)
 
@@ -102,10 +105,13 @@ def status_label(minutes: int) -> str:
 
 @dataclass(frozen=True)
 class SnapshotGame:
-    """The three Game fields the rule needs (kickoff is naive UTC, as stored)."""
+    """The three fields the rule needs (kickoff is naive UTC) plus nflverse team codes."""
     espn_id: str
     state: Optional[str]
     game_date: Optional[datetime]
+    home_team: Optional[str] = None
+    away_team: Optional[str] = None
+    start_time: Optional[str] = None
 
 
 def due_odds_snapshots(
@@ -167,16 +173,23 @@ def due_odds_snapshots(
 # --------------------------------------------------------------------------------------------
 
 def _load_candidates(session_factory, now_u: datetime, horizon_days: int):
-    """Short read transaction: upcoming NFL games plus each game's last snapshot instant."""
+    """Short read transaction: upcoming nflverse games plus each game's last snapshot instant."""
     db = session_factory()
     try:
-        lo = _naive_utc(now_u)
-        hi = _naive_utc(now_u + timedelta(days=horizon_days))
         rows = db.execute(
-            select(Game.espn_id, Game.state, Game.game_date)
-            .where(Game.sport == SPORT, Game.state == "pre", Game.game_date > lo, Game.game_date <= hi)
+            select(NflverseGame.espn, NflverseGame.kickoff_utc, NflverseGame.home_team,
+                   NflverseGame.away_team)
+            .where(NflverseGame.espn.is_not(None), NflverseGame.home_score.is_(None),
+                   NflverseGame.kickoff_utc.is_not(None),
+                   NflverseGame.kickoff_utc > now_u, NflverseGame.kickoff_utc <= now_u
+                   + timedelta(days=horizon_days))
         ).all()
-        games = [SnapshotGame(str(r[0]), r[1], r[2]) for r in rows]
+        games = []
+        for espn, kickoff, home, away in rows:
+            kick_u = _utc(kickoff)
+            games.append(SnapshotGame(
+                str(espn), "pre", _naive_utc(kick_u), home, away,
+                kick_u.strftime("%Y-%m-%dT%H:%M:%SZ")))
         ids = [g.espn_id for g in games]
         last: dict[str, Optional[datetime]] = {}
         if ids:
@@ -226,9 +239,16 @@ def _store_payload(session_factory, game_id: str, payload: Mapping[str, Any]) ->
         db.close()
 
 
+def _full_name(code: Optional[str]) -> str:
+    """Odds API team name for an nflverse code; ValueError when the code is unknown."""
+    try:
+        return TEAM_INFO[NFL_TEAM_ESPN_ID[normalise_abbr(code or "")]]["name"]
+    except KeyError:
+        raise ValueError("unknown team code") from None
+
+
 async def snapshot_nfl_odds(
     session_factory: Callable[[], Any],
-    get_summary: Callable[[str], Awaitable[Any]],
     fetch_odds: Callable[..., Awaitable[Optional[dict]]],
     now: datetime,
     *,
@@ -236,9 +256,9 @@ async def snapshot_nfl_odds(
 ) -> dict:
     """Fetch and store odds for every due upcoming NFL game, capped per run.
 
-    `get_summary(espn_id)` returns the ESPN summary (team names and start time) and
-    `fetch_odds(home, away, 'nfl', start_time=..., force_refresh=...)` the odds payload (None when
-    there is no key or no matching event). Both are injected; main.py passes the real ones.
+    Candidates and full team names come from nflverse schedule rows. `fetch_odds(home, away, 'nfl',
+    start_time=..., force_refresh=...)` returns the odds payload (None when there is no key or no
+    matching event); it is injected and main.py passes the real one.
 
     Credit protection (The Odds API bills per request, and ONE request returns the whole league):
     the first successful fetch of a run passes `force_refresh=True` (a truly fresh league payload);
@@ -275,12 +295,9 @@ async def snapshot_nfl_odds(
         counts["attempted"] += 1
         attempts[game.espn_id] = now_u
         try:
-            summary = await get_summary(game.espn_id)
-            home = ((summary or {}).get("homeTeam") or {}).get("name") or ""
-            away = ((summary or {}).get("awayTeam") or {}).get("name") or ""
-            if not home or not away:
-                raise ValueError("summary has no team names")
-            payload = await fetch_odds(home, away, SPORT, start_time=(summary or {}).get("startTime"),
+            home = _full_name(game.home_team)
+            away = _full_name(game.away_team)
+            payload = await fetch_odds(home, away, SPORT, start_time=game.start_time,
                                        force_refresh=not league_fresh)
         except Exception as exc:
             # Class name only: exception text can carry a request URL with the API key.

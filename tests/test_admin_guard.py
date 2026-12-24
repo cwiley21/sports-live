@@ -195,16 +195,6 @@ def test_analytics_router_mounted(prod):
     assert r.json() == {"error": "not_found", "code": "HTTP_404"}
 
 
-def test_players_legacy_routes_unshadowed():
-    from starlette.routing import Match
-
-    for path, name in (("/players/123/gamelog", "get_player_gamelog"),
-                       ("/nba/players/123/gamelog", "get_nba_player_gamelog")):
-        scope = {"type": "http", "path": path, "method": "GET", "root_path": "", "headers": []}
-        first = next(r for r in main.app.routes if r.matches(scope)[0] == Match.FULL)
-        assert first.name == name, (path, first.name)
-
-
 def test_openapi_still_generates(prod):
     _, _, client = prod
     main.app.openapi_schema = None

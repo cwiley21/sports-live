@@ -79,13 +79,13 @@ export function GameDetail({ gameId, onBack, sport = 'nfl' }: GameDetailProps) {
 
       {sport === 'nfl' && (
         <Link className="gd-analytics-link" to={`/analytics?game=${encodeURIComponent(game.id)}`}>
-          Open in Analytics →
+          Open in Analytics
         </Link>
       )}
 
       {sport === 'nba' && (
         <Link className="gd-analytics-link" to={`/analytics?sport=nba&game=${encodeURIComponent(game.id)}`}>
-          Open in Analytics →
+          Open in Analytics
         </Link>
       )}
 

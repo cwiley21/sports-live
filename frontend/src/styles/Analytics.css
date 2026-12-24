@@ -80,7 +80,7 @@
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 .ax-toggle__btn[aria-pressed='true'] {
-  color: var(--accent-green); background: var(--accent-green-muted); border-color: var(--border-accent);
+  color: var(--bg-base); background: var(--text-bright); border-color: var(--text-bright);
 }
 .ax-select {
   min-height: 36px; padding: var(--space-xs) var(--space-sm);

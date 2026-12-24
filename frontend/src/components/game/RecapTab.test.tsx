@@ -5,6 +5,7 @@ import type { GameDetailData } from '../../api/client';
 const driveChart = vi.fn((_props: unknown) => <div data-testid="drive-chart" />);
 vi.mock('./DriveChart', () => ({ DriveChart: (p: unknown) => driveChart(p) }));
 vi.mock('./MyPicksPanel', () => ({ MyPicksPanel: () => null }));
+vi.mock('./WinProbPanel', () => ({ WinProbPanel: () => null }));
 
 import { RecapTab } from './RecapTab';
 

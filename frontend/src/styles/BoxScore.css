@@ -2,7 +2,8 @@
 .boxscore-empty {
   padding: 40px 16px;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);

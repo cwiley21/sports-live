@@ -248,39 +248,6 @@ export interface NewsResponse {
   lastUpdated: string;
 }
 
-export interface PlayerGameLogEntry {
-  gameId?: string | null;
-  date?: string | null;
-  opponent?: string | null;
-  stats: any[];
-}
-
-export interface PlayerGameLogResponse {
-  playerId?: string | null;
-  player?: string | null;
-  labels: string[];
-  games: PlayerGameLogEntry[];
-  lastUpdated: string;
-}
-
-export interface PlayerRosterEntry {
-  id: string;
-  name: string;
-  position?: string | null;
-  teamId?: string | null;
-  teamAbbr?: string | null;
-  teamName?: string | null;
-  headshot?: string | null;
-}
-
-export interface GamePlayersResponse {
-  gameId: string;
-  sport: string;
-  homeTeam: Team | null;
-  awayTeam: Team | null;
-  players: PlayerRosterEntry[];
-}
-
 export interface GameOdds {
   game_id: string;
   sport: string;
@@ -361,15 +328,7 @@ export const gamesAPI = {
     return response.data;
   },
 
-  getNews: async (gameId: string) => {
-    const response = await api.get(`/games/${gameId}/news`);
-    return response.data;
-  },
 
-  getPlayers: async (gameId: string): Promise<GamePlayersResponse> => {
-    const response = await api.get<GamePlayersResponse>(`/games/${gameId}/players`);
-    return response.data;
-  },
 };
 
 // NBA Games API
@@ -401,15 +360,7 @@ export const nbaGamesAPI = {
     return response.data;
   },
 
-  getNews: async (gameId: string) => {
-    const response = await api.get(`/nba/games/${gameId}/news`);
-    return response.data;
-  },
 
-  getPlayers: async (gameId: string): Promise<GamePlayersResponse> => {
-    const response = await api.get<GamePlayersResponse>(`/nba/games/${gameId}/players`);
-    return response.data;
-  },
 };
 
 // Odds API
@@ -717,18 +668,6 @@ export const playersAPI = {
       })
     ).data,
 
-  getGamelog: async (playerId: string, limit = 10): Promise<PlayerGameLogResponse> => {
-    const response = await api.get<PlayerGameLogResponse>(`/players/${playerId}/gamelog`, {
-      params: { limit },
-    });
-    return response.data;
-  },
-  getNbaGamelog: async (playerId: string, limit = 10): Promise<PlayerGameLogResponse> => {
-    const response = await api.get<PlayerGameLogResponse>(`/nba/players/${playerId}/gamelog`, {
-      params: { limit },
-    });
-    return response.data;
-  },
 };
 
 export interface MatchupPlayer {

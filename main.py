@@ -16,6 +16,8 @@ from datetime import date, datetime, timezone, timedelta
 import src.data.nfl as data
 import src.data.nba as nba_data
 import src.data.mlb as mlb_data
+from src.data import live_gateway
+from src.providers.base import CapabilityUnavailable
 from src.data import odds as odds_data
 from src.data.features import fetch_team_form, fetch_team_roster_summary, build_matchup_payload
 from src.llm.advice import get_advice
@@ -312,6 +314,57 @@ def _register_nba_jobs(sched) -> None:
         sched.add_job(_gated(_enqueue_nba_derive, "nba_derive"), "cron", **NBA_DERIVE_JOB_OPTIONS)
 
 
+# --- Phase 31 (ID-04): nflverse ESPN-id seed, OFF by default (production DB writes are owner-gated) ---
+ID_MAP_SEED_JOB_OPTIONS = dict(hour=9, minute=15, timezone="UTC", id="id_map_seed",
+                               max_instances=1, coalesce=True, replace_existing=True)
+ID_MAP_WEEK_CHECK_JOB_OPTIONS = dict(minutes=30, id="id_map_week_check",
+                                     max_instances=1, coalesce=True, replace_existing=True)
+
+
+def _enqueue_id_map_seed():
+    """Daily seed of the current and next NFL week (no-op while id_map_seed_enabled is false)."""
+    if not settings.id_map_seed_enabled:
+        return None
+    from datetime import datetime
+    from src.core.database import SessionLocal
+    from src.linking.seed import seed_nfl_weeks
+    db = SessionLocal()
+    try:
+        result = seed_nfl_weeks(db, datetime.utcnow())
+        db.commit()
+        return result
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def _id_map_week_check():
+    """Every 30 minutes: reseed only when the current NFL week changed since the last seed."""
+    if not settings.id_map_seed_enabled:
+        return None
+    from datetime import datetime
+    from src.core.database import SessionLocal
+    from src.linking.seed import week_changed_run
+    db = SessionLocal()
+    try:
+        # The commit runs inside week_changed_run, before the week is recorded as seeded.
+        return week_changed_run(db, datetime.utcnow(), commit=db.commit)
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+def _register_id_map_jobs(sched) -> None:
+    if settings.id_map_seed_enabled:
+        sched.add_job(_gated(_enqueue_id_map_seed, "id_map_seed"), "cron", **ID_MAP_SEED_JOB_OPTIONS)
+        sched.add_job(_gated(_id_map_week_check, "id_map_week_check"), "interval",
+                      **ID_MAP_WEEK_CHECK_JOB_OPTIONS)
+
+
 LAB_JOB_OPTIONS = dict(max_instances=1, coalesce=True, replace_existing=True)
 
 
@@ -329,8 +382,8 @@ async def _run_lab_odds_snapshot() -> dict:
     """Phase 15: snapshot NFL odds into game_odds_history on a schedule (no user traffic needed)."""
     from src.core.database import SessionLocal
     from src.lab.snapshots import snapshot_nfl_odds
-    return await snapshot_nfl_odds(SessionLocal, _source_for("nfl").get_game_summary,
-                                   odds_data.fetch_game_odds, datetime.now(timezone.utc))
+    return await snapshot_nfl_odds(SessionLocal, odds_data.fetch_game_odds,
+                                   datetime.now(timezone.utc))
 
 
 def _run_lab_status_snapshot() -> int:
@@ -488,6 +541,7 @@ def _register_core_jobs(sched) -> None:
     sched.add_job(_gated(_enqueue_sportradar_check, "sportradar_check"), "cron", **SPORTRADAR_CHECK_JOB_OPTIONS)
     # --- Phase 14: NBA analytics ---
     _register_nba_jobs(sched)
+    _register_id_map_jobs(sched)
     _register_lab_jobs(sched)
 
 
@@ -583,7 +637,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],  # the Lab exports download reads its file name from this header
+    expose_headers=["Content-Disposition", "X-Live-Source", "X-Live-Freshness", "X-Live-Unmapped"],  # the Lab exports download reads its file name from this header
 )
 
 # Initialize database
@@ -1055,7 +1109,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     )
 
 
-UPSTREAM_ERRORS = (CircuitBreakerOpenError, httpx.HTTPError, ESPNDataError)
+UPSTREAM_ERRORS = (CircuitBreakerOpenError, httpx.HTTPError, ESPNDataError, CapabilityUnavailable)
 
 
 async def upstream_exception_handler(request: Request, exc: Exception):
@@ -1265,6 +1319,21 @@ async def add_cache_headers(request: Request, call_next):
 
     # Server errors (an upstream 503 included) keep their own headers and are never made cacheable.
     if response.status_code >= 500:
+        return response
+
+    # Incomplete substitute (db/nflverse) answers keep the route's own no-store.
+    if response.headers.get("Cache-Control") == "no-store"             and response.headers.get("X-Live-Source") in ("db", "nflverse"):
+        return response
+
+    # Kill switch on: a stale (saved-copy) live answer is never publicly cacheable.
+    if settings.live_fallback_enabled and response.headers.get("X-Live-Freshness") == "stale":
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    # A partial answer (fallback games omitted for want of an ESPN id) is never cached.
+    unmapped = response.headers.get("X-Live-Unmapped", "0")
+    if unmapped.isdigit() and int(unmapped) > 0:
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     if path == "/health" or path in ("/bankroll", "/my-stats") or path.startswith("/my-")             or (path.startswith(("/games/", "/nba/games/", "/mlb/games/")) and path.endswith(("/predictions", "/odds", "/live-odds"))):
@@ -1538,39 +1607,6 @@ class NewsResponse(BaseModel):
     lastUpdated: str
 
 
-class PlayerGameLogEntry(BaseModel):
-    gameId: Optional[str]
-    date: Optional[str]
-    opponent: Optional[str]
-    stats: list
-
-
-class PlayerGameLogResponse(BaseModel):
-    playerId: Optional[str]
-    player: Optional[str]
-    labels: list[str]
-    games: list[PlayerGameLogEntry]
-    lastUpdated: str
-
-
-class PlayerRosterEntry(BaseModel):
-    id: str
-    name: str
-    position: Optional[str] = None
-    teamId: Optional[str] = None
-    teamAbbr: Optional[str] = None
-    teamName: Optional[str] = None
-    headshot: Optional[str] = None
-
-
-class GamePlayersResponse(BaseModel):
-    gameId: str
-    sport: str
-    homeTeam: Optional[Team]
-    awayTeam: Optional[Team]
-    players: list[PlayerRosterEntry]
-
-
 # Predictions Models
 class PredictionCreate(BaseModel):
     prediction_type: str  # "moneyline", "spread", "over_under"
@@ -1741,6 +1777,18 @@ class BetTypeStats(BaseModel):
     net_points: int
 
 
+class RecentPickStat(BaseModel):
+    id: int
+    sport: str
+    type: str
+    game_name: str
+    pick: str
+    won: bool
+    stake: int
+    net_points: int
+    settled_at: Optional[str] = None
+
+
 class MyStatsResponse(BaseModel):
     current_balance: int
     weekly_allotment: int
@@ -1748,6 +1796,13 @@ class MyStatsResponse(BaseModel):
     season: int
     weekly: list[WeeklyBalancePoint]
     by_type: list[BetTypeStats]
+    wins: int = 0
+    losses: int = 0
+    win_rate: Optional[float] = None
+    total_staked: int = 0
+    total_net: int = 0
+    roi_pct: Optional[float] = None
+    recent_picks: list[RecentPickStat] = []
 
 
 class BankrollResponse(BaseModel):
@@ -1823,59 +1878,78 @@ class AdviceResponse(BaseModel):
     data_status: Optional[dict] = None
 
 
+async def _cached_live(cache, key, fetch):
+    """Route cache of LiveResult. Switch on: only fresh results are stored; off: store as before."""
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    live = await fetch()
+    if (live.freshness == "fresh" or not settings.live_fallback_enabled) and not live.unmapped:
+        cache[key] = live
+    return live
+
+
 # Endpoints
 @app.get("/games", response_model=GamesResponse)
-async def get_games():
+async def get_games(response: Response):
     """Get all NFL games for the current week with scores and status."""
-    if "scoreboard" in scoreboard_cache:
-        return scoreboard_cache["scoreboard"]
-    result = await data.get_scoreboard()
-    scoreboard_cache["scoreboard"] = result
-    return result
+    live = await _cached_live(scoreboard_cache, "scoreboard", live_gateway.for_sport("nfl").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/games/live", response_model=GamesResponse)
-async def get_live_games():
+async def get_live_games(response: Response):
     """Get only games that are currently in progress."""
-    if "scoreboard" in scoreboard_cache:
-        result = copy.deepcopy(scoreboard_cache["scoreboard"])
-    else:
-        result = await data.get_scoreboard()
-        scoreboard_cache["scoreboard"] = result
-        result = copy.deepcopy(result)
+    live = await _cached_live(scoreboard_cache, "scoreboard", live_gateway.for_sport("nfl").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    result = copy.deepcopy(live.body)
     result["games"] = [g for g in result["games"] if g["isLive"]]
     return result
 
 
+def _no_store_if_incomplete(response: Response, live, complete: bool) -> None:
+    """Substitute (db/nflverse) responses that are empty or in progress are never publicly cached."""
+    if live.source in ("db", "nflverse") and not complete:
+        response.headers["Cache-Control"] = "no-store"
+
+
 @app.get("/games/{game_id}", response_model=GameDetail)
-async def get_game_detail(game_id: str):
+async def get_game_detail(game_id: str, response: Response):
     """Get detailed info for a specific game including play-by-play, drives, and stat leaders."""
     game_id = validate_game_id_or_raise(game_id)
-    if game_id in game_cache:
-        return game_cache[game_id]
-    result = await data.get_game_summary(game_id)
-    game_cache[game_id] = result
-    return result
+    live = await _cached_live(game_cache, game_id, lambda: live_gateway.for_sport("nfl").summary(game_id))
+    live_gateway.apply_provenance(response, live)
+    from src.data import db_substitutes
+    _no_store_if_incomplete(response, live, db_substitutes.is_final_summary(live.body))
+    return live.body
 
 
 @app.get("/games/{game_id}/plays", response_model=PlaysResponse)
 async def get_game_plays(
     game_id: str,
+    response: Response,
     limit: int = Query(50, ge=1, le=500, description="Number of plays to return"),
     offset: int = Query(0, ge=0, description="Number of plays to skip"),
 ):
     """Get play-by-play data for a specific game with pagination."""
     game_id = validate_game_id_or_raise(game_id)
-    result = await data.get_plays(game_id, limit=limit, offset=offset)
-    return result
+    live = await live_gateway.for_sport("nfl").plays(game_id, limit=limit, offset=offset)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/games/{game_id}/boxscore", response_model=BoxScoreResponse)
-async def get_game_boxscore(game_id: str):
+async def get_game_boxscore(game_id: str, response: Response):
     """Get full box score with player and team statistics."""
     game_id = validate_game_id_or_raise(game_id)
-    result = await data.get_boxscore(game_id)
-    return result
+    live = await live_gateway.for_sport("nfl").boxscore(game_id)
+    live_gateway.apply_provenance(response, live)
+    body = live.body if isinstance(live.body, dict) else {}
+    complete = bool((body.get("homeTeam") or {}).get("categories")
+                    or (body.get("awayTeam") or {}).get("categories"))
+    _no_store_if_incomplete(response, live, complete)
+    return live.body
 
 
 SSE_POLL_INTERVAL_SECONDS = 10
@@ -1889,16 +1963,47 @@ def _snapshot_signature(payload: dict) -> str:
     return json.dumps({k: v for k, v in payload.items() if k != "lastUpdated"}, sort_keys=True, default=str)
 
 
+class _GatewaySSESource:
+    """SSE source adapter: reads through LiveGateway and remembers the last (source, freshness)."""
+
+    def __init__(self, sport: str):
+        self._gw = live_gateway.for_sport(sport)
+        self.last_provenance = None
+
+    async def get_game_summary(self, game_id: str):
+        live = await self._gw.summary(game_id)
+        self.last_provenance = (live.source, live.freshness)
+        return live.body
+
+    async def get_scoreboard(self):
+        live = await self._gw.scoreboard()
+        self.last_provenance = (live.source, live.freshness)
+        return live.body
+
+
+def _provenance_event(source, last_prov):
+    """Return (event_or_None, new_last_prov). Only with the switch on and only on change."""
+    prov = getattr(source, "last_provenance", None)
+    if not settings.live_fallback_enabled or prov is None or prov == last_prov:
+        return None, last_prov
+    return {"event": "provenance",
+            "data": json.dumps({"source": prov[0], "freshness": prov[1]})}, prov
+
+
 async def _sse_game_stream(source, game_id: str):
     """Yield full GameDetail snapshots ('update') on change; 'end' once final.
 
     Never emits an event named 'error' (collides with EventSource's native error event).
     """
     last_sig = None
+    last_prov = None
     while True:
         try:
             current = await source.get_game_summary(game_id)
             snapshot = GameDetail.model_validate(current).model_dump()
+            prov_ev, last_prov = _provenance_event(source, last_prov)
+            if prov_ev:
+                yield prov_ev
             sig = _snapshot_signature(snapshot)
             if sig != last_sig:
                 last_sig = sig
@@ -1916,9 +2021,13 @@ async def _sse_game_stream(source, game_id: str):
 async def _sse_scoreboard_stream(source):
     """Yield full scoreboard snapshots ('scoreboard') whenever they change. Never terminates."""
     last_sig = None
+    last_prov = None
     while True:
         try:
             snapshot = GamesResponse.model_validate(await source.get_scoreboard()).model_dump()
+            prov_ev, last_prov = _provenance_event(source, last_prov)
+            if prov_ev:
+                yield prov_ev
             sig = _snapshot_signature(snapshot)
             if sig != last_sig:
                 last_sig = sig
@@ -1933,9 +2042,9 @@ async def _sse_scoreboard_stream(source):
 @app.get("/stream/scoreboard")
 async def stream_scoreboard(sport: str = Query("nfl", pattern="^(nfl|nba|mlb)$")):
     """SSE stream of full scoreboard snapshots for a sport (event: scoreboard)."""
-    source = _source_for(sport)  # unsupported sports still fail with 400 before streaming
+    _source_for(sport)  # unsupported sports still fail with 400 before streaming
     return EventSourceResponse(stream_hub.subscribe(
-        ("scoreboard", sport), lambda: _sse_scoreboard_stream(source)))
+        ("scoreboard", sport), lambda: _sse_scoreboard_stream(_GatewaySSESource(sport))))
 
 
 @app.get("/games/{game_id}/stream")
@@ -1943,35 +2052,7 @@ async def stream_game(game_id: str):
     """SSE stream of full GameDetail snapshots (events: update, end, upstream_error)."""
     game_id = validate_game_id_or_raise(game_id)
     return EventSourceResponse(stream_hub.subscribe(
-        ("game", "nfl", game_id), lambda: _sse_game_stream(data, game_id)))
-
-
-@app.get("/games/{game_id}/news", response_model=NewsResponse)
-async def get_game_news(game_id: str):
-    """Get news related to teams in a specific game."""
-    game_id = validate_game_id_or_raise(game_id)
-    # First get game info to find team names
-    game = await data.get_game_summary(game_id)
-    home_name = game.get("homeTeam", {}).get("name", "") if game.get("homeTeam") else ""
-    away_name = game.get("awayTeam", {}).get("name", "") if game.get("awayTeam") else ""
-
-    # Get all news (cached) and filter
-    if "news" in news_cache:
-        all_news = news_cache["news"]
-    else:
-        all_news = await data.get_news()
-        news_cache["news"] = all_news
-
-    filtered_articles = []
-    for article in all_news["articles"]:
-        headline = (article.get("headline") or "").lower()
-        desc = (article.get("description") or "").lower()
-        if home_name.lower() in headline or home_name.lower() in desc:
-            filtered_articles.append(article)
-        elif away_name.lower() in headline or away_name.lower() in desc:
-            filtered_articles.append(article)
-
-    return {"articles": filtered_articles, "lastUpdated": all_news["lastUpdated"]}
+        ("game", "nfl", game_id), lambda: _sse_game_stream(_GatewaySSESource("nfl"), game_id)))
 
 
 @app.get("/news", response_model=NewsResponse)
@@ -1987,65 +2068,55 @@ async def get_news(team: Optional[str] = None):
     return result
 
 
-@app.get("/players/{player_id}/gamelog", response_model=PlayerGameLogResponse)
-async def get_player_gamelog(player_id: str, limit: int = Query(5, ge=1, le=20)):
-    """Get last game stats for an NFL player."""
-    return await data.get_player_gamelog(player_id, limit=limit)
-
-
 # NBA Endpoints
 @app.get("/nba/games", response_model=GamesResponse)
-async def get_nba_games():
+async def get_nba_games(response: Response):
     """Get all NBA games for the current day with scores and status."""
-    if "scoreboard" in nba_scoreboard_cache:
-        return nba_scoreboard_cache["scoreboard"]
-    result = await nba_data.get_scoreboard()
-    nba_scoreboard_cache["scoreboard"] = result
-    return result
+    live = await _cached_live(nba_scoreboard_cache, "scoreboard", live_gateway.for_sport("nba").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/nba/games/live", response_model=GamesResponse)
-async def get_live_nba_games():
+async def get_live_nba_games(response: Response):
     """Get only NBA games that are currently in progress."""
-    if "scoreboard" in nba_scoreboard_cache:
-        result = copy.deepcopy(nba_scoreboard_cache["scoreboard"])
-    else:
-        result = await nba_data.get_scoreboard()
-        nba_scoreboard_cache["scoreboard"] = result
-        result = copy.deepcopy(result)
+    live = await _cached_live(nba_scoreboard_cache, "scoreboard", live_gateway.for_sport("nba").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    result = copy.deepcopy(live.body)
     result["games"] = [g for g in result["games"] if g["isLive"]]
     return result
 
 
 @app.get("/nba/games/{game_id}", response_model=GameDetail)
-async def get_nba_game_detail(game_id: str):
+async def get_nba_game_detail(game_id: str, response: Response):
     """Get detailed info for a specific NBA game including play-by-play and stat leaders."""
     game_id = validate_game_id_or_raise(game_id)
-    if game_id in nba_game_cache:
-        return nba_game_cache[game_id]
-    result = await nba_data.get_game_summary(game_id)
-    nba_game_cache[game_id] = result
-    return result
+    live = await _cached_live(nba_game_cache, game_id, lambda: live_gateway.for_sport("nba").summary(game_id))
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/nba/games/{game_id}/plays", response_model=PlaysResponse)
 async def get_nba_game_plays(
     game_id: str,
+    response: Response,
     limit: int = Query(50, ge=1, le=500, description="Number of plays to return"),
     offset: int = Query(0, ge=0, description="Number of plays to skip"),
 ):
     """Get play-by-play data for a specific NBA game with pagination."""
     game_id = validate_game_id_or_raise(game_id)
-    result = await nba_data.get_plays(game_id, limit=limit, offset=offset)
-    return result
+    live = await live_gateway.for_sport("nba").plays(game_id, limit=limit, offset=offset)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/nba/games/{game_id}/boxscore", response_model=BoxScoreResponse)
-async def get_nba_game_boxscore(game_id: str):
+async def get_nba_game_boxscore(game_id: str, response: Response):
     """Get full NBA box score with player and team statistics."""
     game_id = validate_game_id_or_raise(game_id)
-    result = await nba_data.get_boxscore(game_id)
-    return result
+    live = await live_gateway.for_sport("nba").boxscore(game_id)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/nba/games/{game_id}/stream")
@@ -2053,33 +2124,7 @@ async def stream_nba_game(game_id: str):
     """SSE stream of full NBA GameDetail snapshots (events: update, end, upstream_error)."""
     game_id = validate_game_id_or_raise(game_id)
     return EventSourceResponse(stream_hub.subscribe(
-        ("game", "nba", game_id), lambda: _sse_game_stream(nba_data, game_id)))
-
-
-@app.get("/nba/games/{game_id}/news", response_model=NewsResponse)
-async def get_nba_game_news(game_id: str):
-    """Get news related to teams in a specific NBA game."""
-    game_id = validate_game_id_or_raise(game_id)
-    game = await nba_data.get_game_summary(game_id)
-    home_name = game.get("homeTeam", {}).get("name", "") if game.get("homeTeam") else ""
-    away_name = game.get("awayTeam", {}).get("name", "") if game.get("awayTeam") else ""
-
-    if "news" in nba_news_cache:
-        all_news = nba_news_cache["news"]
-    else:
-        all_news = await nba_data.get_news()
-        nba_news_cache["news"] = all_news
-
-    filtered_articles = []
-    for article in all_news["articles"]:
-        headline = (article.get("headline") or "").lower()
-        desc = (article.get("description") or "").lower()
-        if home_name.lower() in headline or home_name.lower() in desc:
-            filtered_articles.append(article)
-        elif away_name.lower() in headline or away_name.lower() in desc:
-            filtered_articles.append(article)
-
-    return {"articles": filtered_articles, "lastUpdated": all_news["lastUpdated"]}
+        ("game", "nba", game_id), lambda: _sse_game_stream(_GatewaySSESource("nba"), game_id)))
 
 
 @app.get("/nba/news", response_model=NewsResponse)
@@ -2095,134 +2140,7 @@ async def get_nba_news(team: Optional[str] = None):
     return result
 
 
-def _has_recent_stats(gamelog: dict) -> bool:
-    placeholders = {
-        "",
-        "--",
-        "dnp",
-        "did not play",
-        "inactive",
-        "dnp - coach's decision",
-        "dnp - injury/illness",
-        "dnp-coach's decision",
-        "dnp-injury/illness",
-        "not active",
-        "n/a",
-        "na",
-    }
-
-    for game in gamelog.get("games", []) or []:
-        stats = game.get("stats") or []
-        for stat in stats:
-            value = str(stat).strip().lower() if stat is not None else ""
-            if value not in placeholders:
-                return True
-    return False
-
-
-async def _filter_roster_with_stats(players: list[dict], sport: str) -> list[dict]:
-    semaphore = asyncio.Semaphore(8)
-
-    async def check_player(player: dict) -> Optional[dict]:
-        player_id = player.get("id")
-        if not player_id:
-            return None
-        async with semaphore:
-            gamelog = await _source_for(sport).get_player_gamelog(player_id, limit=10)
-        if _has_recent_stats(gamelog):
-            return player
-        return None
-
-    results = await asyncio.gather(*[check_player(player) for player in players])
-    return [player for player in results if player]
-
-
-@app.get("/games/{game_id}/players", response_model=GamePlayersResponse)
-async def get_game_players(game_id: str):
-    """Get full NFL rosters for a game, excluding players with no stats in last 10 games."""
-    game_id = validate_game_id_or_raise(game_id)
-    game = await data.get_game_summary(game_id)
-    home_team = game.get("homeTeam")
-    away_team = game.get("awayTeam")
-
-    players = []
-    if home_team and home_team.get("id"):
-        home_roster = await data.get_team_roster(home_team["id"])
-        for player in home_roster:
-            player.update({
-                "teamId": home_team.get("id"),
-                "teamAbbr": home_team.get("abbreviation"),
-                "teamName": home_team.get("name"),
-            })
-        players.extend(home_roster)
-
-    if away_team and away_team.get("id"):
-        away_roster = await data.get_team_roster(away_team["id"])
-        for player in away_roster:
-            player.update({
-                "teamId": away_team.get("id"),
-                "teamAbbr": away_team.get("abbreviation"),
-                "teamName": away_team.get("name"),
-            })
-        players.extend(away_roster)
-
-    filtered_players = await _filter_roster_with_stats(players, sport="nfl")
-    return {
-        "gameId": game_id,
-        "sport": "nfl",
-        "homeTeam": home_team,
-        "awayTeam": away_team,
-        "players": filtered_players,
-    }
-
-
-@app.get("/nba/games/{game_id}/players", response_model=GamePlayersResponse)
-async def get_nba_game_players(game_id: str):
-    """Get full NBA rosters for a game, excluding players with no stats in last 10 games."""
-    game_id = validate_game_id_or_raise(game_id)
-    game = await nba_data.get_game_summary(game_id)
-    home_team = game.get("homeTeam")
-    away_team = game.get("awayTeam")
-
-    players = []
-    if home_team and home_team.get("id"):
-        home_roster = await nba_data.get_team_roster(home_team["id"])
-        for player in home_roster:
-            player.update({
-                "teamId": home_team.get("id"),
-                "teamAbbr": home_team.get("abbreviation"),
-                "teamName": home_team.get("name"),
-            })
-        players.extend(home_roster)
-
-    if away_team and away_team.get("id"):
-        away_roster = await nba_data.get_team_roster(away_team["id"])
-        for player in away_roster:
-            player.update({
-                "teamId": away_team.get("id"),
-                "teamAbbr": away_team.get("abbreviation"),
-                "teamName": away_team.get("name"),
-            })
-        players.extend(away_roster)
-
-    filtered_players = await _filter_roster_with_stats(players, sport="nba")
-    return {
-        "gameId": game_id,
-        "sport": "nba",
-        "homeTeam": home_team,
-        "awayTeam": away_team,
-        "players": filtered_players,
-    }
-
-
-@app.get("/nba/players/{player_id}/gamelog", response_model=PlayerGameLogResponse)
-async def get_nba_player_gamelog(player_id: str, limit: int = Query(5, ge=1, le=20)):
-    """Get last game stats for an NBA player."""
-    return await nba_data.get_player_gamelog(player_id, limit=limit)
-
-
-# Registered AFTER the legacy /players/{player_id}/gamelog routes: the new
-# /players/{sport}/{espn_id} is also 3 segments and must not shadow them.
+# Player router (/players/{sport}/{espn_id}); the legacy 3-segment ESPN gamelog routes are gone.
 from src.api.players import router as players_router  # noqa: E402
 app.include_router(players_router)
 
@@ -2260,6 +2178,8 @@ from src.api.nba_schedule import router as nba_schedule_router  # noqa: E402
 app.include_router(nba_schedule_router)  # Phase 15.1: public NBA schedule (season, date slate, lookup), read-only
 from src.api.standings import router as standings_router  # noqa: E402
 app.include_router(standings_router)  # Phase 18: public Leagues page standings, bracket, default sport
+from src.api.game_insights import router as game_insights_router  # noqa: E402
+app.include_router(game_insights_router)  # Public read-only insights & Model Lab
 
 
 def _sgp_multiplier(play_type: str, picks_count: int) -> Optional[float]:
@@ -2493,6 +2413,13 @@ def _create_sgp_parlay(db: Session, sport: str, game: dict, game_id: str,
             raise HTTPException(status_code=400, detail="Prop does not belong to this game")
         if not sgp.is_supported_market(sport, prop.stat_type):
             raise HTTPException(status_code=400, detail="This market is not available for SGP")
+    if sport == "nfl":
+        # NFL legs follow the 8h price-age refusal (null fetched_at is not refused)
+        for prop in props_by_id.values():
+            if prop.fetched_at is not None and _odds_age_stale(prop.fetched_at.isoformat()):
+                raise HTTPException(status_code=400, detail={
+                    "code": "odds_stale",
+                    "message": "Odds are out of date. Refresh the odds and try again."})
     seen_legs = set()
     for prop in props_by_id.values():
         leg_key = (prop.player_name, prop.stat_type)
@@ -2624,11 +2551,13 @@ def _odds_moved_error(moved: list[dict]) -> HTTPException:
 
 
 async def _price_pregame_straight(game_id: str, sport: str, game: dict, prediction: PredictionCreate) -> tuple[dict, int]:
-    """Price a pregame straight pick from the same source the slip shows (ESPN odds), and
+    """Price a pregame straight pick from the same source the slip shows (stored odds first), and
     refuse it with 409 odds_moved when that differs from what the client was shown.
 
     Returns (current odds dict, current American price). Nothing is written here. The stored
-    GameOdds row (Odds API) is not consulted. Reuses the parlay pricing and moved-price helpers.
+    GameOdds row (Odds API) is consulted first for NFL and MLB, then ESPN; a row older than
+    ODDS_MAX_AGE is refused. NBA prices from ESPN only (D-30R-2). NFL picks stay placeable only while the lab odds snapshot job runs
+    (main._run_lab_odds_snapshot, lab_odds_snapshot_enabled). Reuses the parlay pricing and moved-price helpers.
     """
     from src.core import parlay
 
@@ -2643,11 +2572,13 @@ async def _price_pregame_straight(game_id: str, sport: str, game: dict, predicti
     try:
         parlay.leg_home_line(market, prediction.pick, home, away, prediction.shown_line)  # validates market and pick
         try:
-            odds = (await _get_espn_odds_response(game_id, sport)).model_dump()
+            odds_resp, _ = await _get_game_odds_response(game_id, sport)
         except HTTPException as e:
             if e.status_code == 404:
                 raise HTTPException(status_code=400, detail=f"Odds not available for {label}")
             raise
+        _assert_odds_fresh(odds_resp, sport)
+        odds = odds_resp.model_dump()
         cur_line, cur_odds = parlay.current_leg_price(odds, home, away, market, prediction.pick)
         if cur_odds is None or (market != "moneyline" and cur_line is None):
             raise HTTPException(status_code=400, detail=f"Odds not available for {label}")
@@ -2929,11 +2860,125 @@ async def _get_espn_odds_response(game_id: str, sport: str, *, force_refresh: bo
     )
 
 
-async def _refresh_game_odds(game_id: str, sport: str, db: Session, *, explicit: bool = True):
+ODDS_MAX_AGE = timedelta(hours=8)
+
+
+def _odds_age_stale(fetched_at) -> bool:
+    """True when an ISO fetched_at is older than ODDS_MAX_AGE (None or unparseable: not stale)."""
+    if not fetched_at:
+        return False
+    try:
+        ts = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - ts > ODDS_MAX_AGE
+
+
+# Sports whose odds GET and pricing read the stored Odds API row first (D-30R-2). NBA stays on
+# ESPN as before Phase 30: its refresh route never writes the stored row.
+DB_FIRST_ODDS_SPORTS = frozenset({"nfl", "mlb"})
+
+
+def _assert_odds_fresh(odds: "GameOddsResponse", sport: str) -> None:
+    """Pricing only: refuse a stored price older than ODDS_MAX_AGE (8 hours) for NFL and MLB.
+    NBA prices from ESPN and is never refused here (D-30R-2). The GET routes still show the
+    old price with its updated time."""
+    if sport in DB_FIRST_ODDS_SPORTS and _odds_age_stale(odds.fetched_at):
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "odds_stale", "message": "Odds are out of date. Refresh the odds and try again."},
+        )
+
+
+async def _get_game_odds_response(game_id: str, sport: str) -> tuple["GameOddsResponse", bool]:
+    """DB-first odds for the GET odds routes and pick/parlay pricing (one source for both).
+
+    Returns (response, from_db). Reads the stored Odds API row first; with no row it falls
+    back to ESPN with today's error mapping (404 no odds, other upstream errors propagate to
+    503). Not gated by live_fallback_enabled. The NFL advice form is an internal payload and
+    is exempt from the X-Live-Source header.
+
+    NFL and MLB only: NBA reads ESPN directly, as before Phase 30 (D-30R-2).
+    """
+    if sport not in DB_FIRST_ODDS_SPORTS:
+        return await _get_espn_odds_response(game_id, sport), False
+
+    from src.core.database import SessionLocal
+    from src.data import db_substitutes
+
+    def _read():
+        session = SessionLocal()
+        try:
+            return db_substitutes.read_game_odds(session, game_id, sport)
+        finally:
+            session.close()
+
+    row = await asyncio.to_thread(_read)
+    if row is not None:
+        return GameOddsResponse(
+            game_id=game_id,
+            sport=sport,
+            home_ml_odds=row.get("home_ml_odds"),
+            away_ml_odds=row.get("away_ml_odds"),
+            home_ml_prob=row.get("home_ml_prob"),
+            away_ml_prob=row.get("away_ml_prob"),
+            spread=row.get("spread"),
+            spread_odds=row.get("spread_odds"),
+            spread_away_odds=row.get("spread_away_odds"),
+            total=row.get("total"),
+            over_odds=row.get("over_odds"),
+            under_odds=row.get("under_odds"),
+            source=row.get("source"),
+            fetched_at=row.get("fetched_at"),
+        ), True
+    return await _get_espn_odds_response(game_id, sport), False
+
+
+async def _odds_get_route(game_id: str, sport: str, response: Response) -> "GameOddsResponse":
+    odds, from_db = await _get_game_odds_response(game_id, sport)
+    if from_db:
+        live_gateway.apply_provenance(response, live_gateway.LiveResult(
+            body=odds.model_dump(), source="db",
+            freshness=live_gateway.STALE if _odds_age_stale(odds.fetched_at) else live_gateway.FRESH,
+        ))
+    return odds
+
+
+async def _placement_game(sport: str, game_id: str):
+    """Game dict for pregame placement and odds refresh.
+
+    NFL reads our nflverse data first. A game unknown to nflverse or lacking kickoff_utc
+    (or any DB error) falls back to ESPN so the kickoff lock is never skipped. Other
+    sports go straight to ESPN.
+    """
+    if sport == "nfl":
+        def _read():
+            from src.core.database import SessionLocal
+            from src.data import db_substitutes
+            session = SessionLocal()
+            try:
+                return db_substitutes.nfl_placement_game(session, game_id, datetime.utcnow())
+            finally:
+                session.close()
+        try:
+            found = await asyncio.to_thread(_read)
+            if found is not None:
+                return found
+        except Exception as exc:
+            logger.warning("placement DB read failed: %s", type(exc).__name__)
+    return await _source_for(sport).get_game_summary(game_id)
+
+
+async def _refresh_game_odds(
+    game_id: str, sport: str, db: Session, *, explicit: bool = True, cache_only: bool = False
+):
     """Fetch + store odds. `explicit=True` (user refresh routes) bypasses caches and 503s on failure;
-    the advice path passes False and keeps ordinary cached reads."""
+    the advice path passes False and keeps ordinary cached reads. `cache_only=True` makes no
+    Odds API request: a fresh cache hit is stored, otherwise the stored row is returned as is."""
     from src.models import GameOdds as DBGameOdds
-    game = await _source_for(sport).get_game_summary(game_id)
+    game = await _placement_game(sport, game_id)
 
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
@@ -2941,17 +2986,36 @@ async def _refresh_game_odds(game_id: str, sport: str, db: Session, *, explicit:
     home_name = game.get("homeTeam", {}).get("name") or ""
     away_name = game.get("awayTeam", {}).get("name") or ""
     # Explicit refresh: bypass caches and never save a last-known-good copy as newly fetched.
+    fetch_kwargs = {"start_time": game.get("startTime"), "force_refresh": explicit}
+    if cache_only:
+        fetch_kwargs["cache_only"] = True
     try:
-        odds_payload = await odds_data.fetch_game_odds(
-            home_name, away_name, sport, start_time=game.get("startTime"), force_refresh=explicit
-        )
+        odds_payload = await odds_data.fetch_game_odds(home_name, away_name, sport, **fetch_kwargs)
     except Exception:
         logger.warning("odds refresh upstream failure for %s %s", sport, game_id, exc_info=True)
         raise HTTPException(status_code=503, detail="Fresh odds temporarily unavailable")
-    if not odds_payload:
-        raise HTTPException(status_code=404, detail="Odds not available")
 
     record = db.query(DBGameOdds).filter(DBGameOdds.game_id == game_id, DBGameOdds.sport == sport).first()
+    if not odds_payload and cache_only:
+        if record is None:
+            raise HTTPException(
+                status_code=429, detail="Odds were refreshed recently. Try again in a few minutes."
+            )
+        return record
+    if not odds_payload:
+        raise HTTPException(status_code=404, detail="Odds not available")
+    # A last-known-good (stale-tier) copy is never stored: re-stamping it would defeat the
+    # odds_stale refusal. Keep the stored row unchanged instead.
+    if odds_payload.get("is_stale"):
+        if explicit or record is None:
+            raise HTTPException(status_code=503, detail="Fresh odds temporarily unavailable")
+        return record
+    # fetched_at is the real upstream fetch time (a fresh cache hit can be minutes old).
+    fetched_at = _parse_iso_datetime(odds_payload.get("fetched_at")) or datetime.now(timezone.utc).replace(tzinfo=None)
+    if record is not None and record.fetched_at is not None:
+        stored_at = _parse_iso_datetime(record.fetched_at)
+        if stored_at is not None and stored_at > fetched_at:
+            return record  # the stored row is newer than this payload
     if not record:
         record = DBGameOdds(game_id=game_id, sport=sport)
         db.add(record)
@@ -2967,7 +3031,7 @@ async def _refresh_game_odds(game_id: str, sport: str, db: Session, *, explicit:
     record.over_odds = odds_payload.get("over_odds")
     record.under_odds = odds_payload.get("under_odds")
     record.source = odds_payload.get("source")
-    record.fetched_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    record.fetched_at = fetched_at
 
     db.flush()
     record_game_odds_snapshot(db, record)
@@ -3034,10 +3098,11 @@ def _props_from_payload(game_id: str, sport: str, props_payload: list) -> list:
 
 
 async def _fetch_game_props_for_snapshot(sport: str, game_id: str) -> list:
-    """Fetcher for the lab prop snapshot job: same fetch and mapping as the props refresh route."""
+    """Fetcher for the lab prop snapshot job: same fetch and mapping as the props refresh route.
+    For NFL, team names and kickoff come from our schedule data (nflverse), not ESPN."""
     if not settings.odds_api_key:
         raise RuntimeError("no odds api key")  # never record an empty capture for a missing key
-    game = await _source_for(sport).get_game_summary(game_id)
+    game = await _placement_game(sport, game_id)
     if not game:
         raise ValueError("game summary unavailable")
     payload = await odds_data.fetch_player_props(
@@ -3048,7 +3113,7 @@ async def _fetch_game_props_for_snapshot(sport: str, game_id: str) -> list:
 
 async def _refresh_game_props(game_id: str, sport: str, db: Session):
     from src.models import PlayerProp
-    game = await _source_for(sport).get_game_summary(game_id)
+    game = await _placement_game(sport, game_id)
 
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
@@ -3124,24 +3189,29 @@ async def _refresh_all_props(sport: str, db: Session):
 
 
 @app.get("/games/{game_id}/odds", response_model=GameOddsResponse)
-async def get_game_odds(game_id: str, db: Session = Depends(get_db)):
-    """Get ESPN odds for an NFL game."""
+async def get_game_odds(game_id: str, response: Response, db: Session = Depends(get_db)):
+    """Get stored Odds API odds for an NFL game (ESPN only when no stored row)."""
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_espn_odds_response(game_id, "nfl")
+    return await _odds_get_route(game_id, "nfl", response)
 
 
 @app.post("/games/{game_id}/odds/refresh", response_model=GameOddsResponse, dependencies=[Depends(_require_signed_in)])
 async def refresh_game_odds(game_id: str, db: Session = Depends(get_db)):
-    """Fetch ESPN odds for an NFL game."""
+    """Fetch fresh odds for an NFL game (team names and kickoff from our schedule data)."""
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_espn_odds_response(game_id, "nfl", force_refresh=True)
+    # The stored row is what the page and pricing read (plan 30-05), so a refresh must write it.
+    # No spend (D-30R-1): a paid forced Odds API fetch at most once per game per 15 minutes;
+    # other clicks make no Odds API request (fresh matchup cache or the stored row only).
+    explicit = odds_data.claim_forced_refresh("nfl", game_id)
+    record = await _refresh_game_odds(game_id, "nfl", db, explicit=explicit, cache_only=not explicit)
+    return _odds_response(record)
 
 
 @app.get("/nba/games/{game_id}/odds", response_model=GameOddsResponse)
-async def get_nba_game_odds(game_id: str, db: Session = Depends(get_db)):
-    """Get ESPN odds for an NBA game."""
+async def get_nba_game_odds(game_id: str, response: Response, db: Session = Depends(get_db)):
+    """Get ESPN odds for an NBA game (NBA stays on ESPN, D-30R-2)."""
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_espn_odds_response(game_id, "nba")
+    return await _odds_get_route(game_id, "nba", response)
 
 
 @app.post("/nba/games/{game_id}/odds/refresh", response_model=GameOddsResponse, dependencies=[Depends(_require_signed_in)])
@@ -3286,55 +3356,53 @@ async def upsert_nba_game_props(game_id: str, props: list[PlayerPropCreate], db:
 
 # MLB Endpoints
 @app.get("/mlb/games", response_model=GamesResponse)
-async def get_mlb_games():
+async def get_mlb_games(response: Response):
     """Get all MLB games for the current day with scores and status."""
-    if "scoreboard" in mlb_scoreboard_cache:
-        return mlb_scoreboard_cache["scoreboard"]
-    result = await mlb_data.get_scoreboard()
-    mlb_scoreboard_cache["scoreboard"] = result
-    return result
+    live = await _cached_live(mlb_scoreboard_cache, "scoreboard", live_gateway.for_sport("mlb").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/mlb/games/live", response_model=GamesResponse)
-async def get_live_mlb_games():
+async def get_live_mlb_games(response: Response):
     """Get only MLB games that are currently in progress."""
-    if "scoreboard" in mlb_scoreboard_cache:
-        result = copy.deepcopy(mlb_scoreboard_cache["scoreboard"])
-    else:
-        result = await mlb_data.get_scoreboard()
-        mlb_scoreboard_cache["scoreboard"] = result
-        result = copy.deepcopy(result)
+    live = await _cached_live(mlb_scoreboard_cache, "scoreboard", live_gateway.for_sport("mlb").scoreboard)
+    live_gateway.apply_provenance(response, live)
+    result = copy.deepcopy(live.body)
     result["games"] = [g for g in result["games"] if g["isLive"]]
     return result
 
 
 @app.get("/mlb/games/{game_id}", response_model=GameDetail)
-async def get_mlb_game_detail(game_id: str):
+async def get_mlb_game_detail(game_id: str, response: Response):
     """Get detailed info for a specific MLB game."""
     game_id = validate_game_id_or_raise(game_id)
-    if game_id in mlb_game_cache:
-        return mlb_game_cache[game_id]
-    result = await mlb_data.get_game_summary(game_id)
-    mlb_game_cache[game_id] = result
-    return result
+    live = await _cached_live(mlb_game_cache, game_id, lambda: live_gateway.for_sport("mlb").summary(game_id))
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/mlb/games/{game_id}/plays", response_model=PlaysResponse)
 async def get_mlb_game_plays(
     game_id: str,
+    response: Response,
     limit: int = Query(50, ge=1, le=500, description="Number of plays to return"),
     offset: int = Query(0, ge=0, description="Number of plays to skip"),
 ):
     """Get play-by-play data for a specific MLB game with pagination."""
     game_id = validate_game_id_or_raise(game_id)
-    return await mlb_data.get_plays(game_id, limit=limit, offset=offset)
+    live = await live_gateway.for_sport("mlb").plays(game_id, limit=limit, offset=offset)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/mlb/games/{game_id}/boxscore", response_model=BoxScoreResponse)
-async def get_mlb_game_boxscore(game_id: str):
+async def get_mlb_game_boxscore(game_id: str, response: Response):
     """Get full MLB box score with player and team statistics."""
     game_id = validate_game_id_or_raise(game_id)
-    return await mlb_data.get_boxscore(game_id)
+    live = await live_gateway.for_sport("mlb").boxscore(game_id)
+    live_gateway.apply_provenance(response, live)
+    return live.body
 
 
 @app.get("/mlb/games/{game_id}/stream")
@@ -3342,33 +3410,7 @@ async def stream_mlb_game(game_id: str):
     """SSE stream of full MLB GameDetail snapshots (events: update, end, upstream_error)."""
     game_id = validate_game_id_or_raise(game_id)
     return EventSourceResponse(stream_hub.subscribe(
-        ("game", "mlb", game_id), lambda: _sse_game_stream(mlb_data, game_id)))
-
-
-@app.get("/mlb/games/{game_id}/news", response_model=NewsResponse)
-async def get_mlb_game_news(game_id: str):
-    """Get news related to teams in a specific MLB game."""
-    game_id = validate_game_id_or_raise(game_id)
-    game = await mlb_data.get_game_summary(game_id)
-    home_name = game.get("homeTeam", {}).get("name", "") if game.get("homeTeam") else ""
-    away_name = game.get("awayTeam", {}).get("name", "") if game.get("awayTeam") else ""
-
-    if "news" in mlb_news_cache:
-        all_news = mlb_news_cache["news"]
-    else:
-        all_news = await mlb_data.get_news()
-        mlb_news_cache["news"] = all_news
-
-    filtered_articles = []
-    for article in all_news["articles"]:
-        headline = (article.get("headline") or "").lower()
-        desc = (article.get("description") or "").lower()
-        if home_name.lower() in headline or home_name.lower() in desc:
-            filtered_articles.append(article)
-        elif away_name.lower() in headline or away_name.lower() in desc:
-            filtered_articles.append(article)
-
-    return {"articles": filtered_articles, "lastUpdated": all_news["lastUpdated"]}
+        ("game", "mlb", game_id), lambda: _sse_game_stream(_GatewaySSESource("mlb"), game_id)))
 
 
 @app.get("/mlb/news", response_model=NewsResponse)
@@ -3385,10 +3427,10 @@ async def get_mlb_news(team: Optional[str] = None):
 
 
 @app.get("/mlb/games/{game_id}/odds", response_model=GameOddsResponse)
-async def get_mlb_game_odds(game_id: str, db: Session = Depends(get_db)):
-    """Get ESPN odds for an MLB game."""
+async def get_mlb_game_odds(game_id: str, response: Response, db: Session = Depends(get_db)):
+    """Get stored Odds API odds for an MLB game (ESPN only when no stored row)."""
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_espn_odds_response(game_id, "mlb")
+    return await _odds_get_route(game_id, "mlb", response)
 
 
 @app.post("/mlb/games/{game_id}/odds/refresh", response_model=GameOddsResponse, dependencies=[Depends(_require_signed_in)])
@@ -3496,7 +3538,7 @@ async def create_sgp_prediction(
     _validate_sgp_payload(payload)
     user = _resolve_sgp_user(db, request)
 
-    game = await data.get_game_summary(game_id)
+    game = await _placement_game("nfl", game_id)
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
 
@@ -3543,7 +3585,7 @@ async def create_prediction(
     from src.models import Prediction
 
     # Get game info
-    game = await data.get_game_summary(game_id)
+    game = await _placement_game("nfl", game_id)
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
 
@@ -4034,7 +4076,11 @@ async def _get_advice_for_game(
     odds_stale_cutoff = now - timedelta(seconds=settings.advice_odds_stale_seconds)
     odds_stale = odds_fetched_at is not None and odds_fetched_at < odds_stale_cutoff
 
-    if not odds_record or odds_stale:
+    # Phase 30 (no spend): NFL advice never refreshes odds, to save Odds API credits. The NFL
+    # refresh path makes no ESPN call (nflverse names, Odds API prices); skipping it here is a cost
+    # choice. The stored row (lab odds snapshot job or a user refresh) is used as is (stale rows
+    # stay flagged via odds_stale) or advice proceeds without odds.
+    if sport != "nfl" and (not odds_record or odds_stale):
         db.rollback()  # no transaction open across the odds fetch
         try:
             odds_record = await _refresh_game_odds(game_id, sport, db, explicit=False)
@@ -4177,7 +4223,10 @@ async def get_nfl_advice(
 ):
     """Get AI betting analysis for an NFL game pick."""
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_advice_for_game(game_id, "nfl", body, data.get_game_summary, db)
+    async def _nfl_advice_game(gid):
+        return await _placement_game("nfl", gid)
+
+    return await _get_advice_for_game(game_id, "nfl", body, _nfl_advice_game, db)
 
 
 @app.post("/nba/games/{game_id}/advice", response_model=AdviceResponse)
@@ -4302,23 +4351,53 @@ def _build_my_stats(db: Session, user) -> "MyStatsResponse":
         db.query(Prediction)
         .join(user_predictions, Prediction.id == user_predictions.c.prediction_id)
         .filter(user_predictions.c.user_id == user.id, Prediction.is_correct.isnot(None))
+        .order_by(Prediction.resolved_at.desc().nullslast(), Prediction.id.desc())
         .all()
     )
     agg: dict[str, dict] = {
         t: {"wins": 0, "losses": 0, "net": 0}
         for t in ("moneyline", "spread", "over_under", "sgp_power", "sgp_flex", "parlay")
     }
+    total_wins = 0
+    total_losses = 0
+    total_staked = 0
+    total_net = 0
+    recent_picks: list[RecentPickStat] = []
     for p in resolved:
         ptype = p.prediction_type
         if ptype == "sgp":
             ptype = "sgp_flex" if p.play_type == "flex" else "sgp_power"
         bucket = agg.setdefault(ptype, {"wins": 0, "losses": 0, "net": 0})
-        bucket["wins" if p.is_correct else "losses"] += 1
-        bucket["net"] += p.points_awarded or 0
+        won = bool(p.is_correct)
+        stake = int(round(p.wager_amount or 0))
+        net = int(round(p.points_awarded or 0))
+        bucket["wins" if won else "losses"] += 1
+        bucket["net"] += net
+        total_wins += 1 if won else 0
+        total_losses += 0 if won else 1
+        total_staked += stake
+        total_net += net
+        if len(recent_picks) < 12:
+            recent_picks.append(
+                RecentPickStat(
+                    id=int(p.id),
+                    sport=str(p.sport or "nfl"),
+                    type=ptype,
+                    game_name=str(p.game_name or ""),
+                    pick=str(p.pick or ""),
+                    won=won,
+                    stake=stake,
+                    net_points=net,
+                    settled_at=p.resolved_at.isoformat() if p.resolved_at else None,
+                )
+            )
     by_type = [
         BetTypeStats(type=t, wins=v["wins"], losses=v["losses"], net_points=v["net"])
         for t, v in agg.items()
     ]
+    n_tot = total_wins + total_losses
+    win_rate = round(100.0 * total_wins / n_tot, 1) if n_tot > 0 else None
+    roi_pct = round(100.0 * total_net / total_staked, 1) if total_staked > 0 else None
     return MyStatsResponse(
         current_balance=current.current_balance,
         weekly_allotment=current.weekly_allotment,
@@ -4326,6 +4405,13 @@ def _build_my_stats(db: Session, user) -> "MyStatsResponse":
         season=current.season,
         weekly=weekly,
         by_type=by_type,
+        wins=total_wins,
+        losses=total_losses,
+        win_rate=win_rate,
+        total_staked=total_staked,
+        total_net=total_net,
+        roi_pct=roi_pct,
+        recent_picks=recent_picks,
     )
 
 
@@ -4472,7 +4558,7 @@ async def create_parlay(
             games[key] = fresh
             phase_by_game[key] = "live"
         else:
-            game = await source.get_game_summary(leg.game_id)
+            game = await _placement_game(leg.sport, leg.game_id)
             if not game:
                 raise HTTPException(status_code=404, detail="Game not found")
             explicit = any(l.placement is not None for l in game_legs)
@@ -4494,18 +4580,21 @@ async def create_parlay(
         except parlay.ParlayError as e:
             raise HTTPException(status_code=400, detail=str(e))
 
-    # Pregame games: free ESPN odds read, then price every pregame leg and refuse null prices now.
+    # Pregame games: stored Odds API row first for NFL/MLB (refused when older than ODDS_MAX_AGE),
+    # ESPN for NBA; then price every pregame leg and refuse null prices now.
     for key, game in games.items():
         if phase_by_game[key] != "pregame":
             continue
         sport, game_id = key
         label = game.get("name") or game_id
         try:
-            odds_by_game[key] = (await _get_espn_odds_response(game_id, sport)).model_dump()
+            odds_resp, _ = await _get_game_odds_response(game_id, sport)
         except HTTPException as e:
             if e.status_code == 404:
                 raise HTTPException(status_code=400, detail=f"Odds not available for {label}")
             raise
+        _assert_odds_fresh(odds_resp, sport)
+        odds_by_game[key] = odds_resp.model_dump()
     pregame_prices: dict[int, tuple] = {}
     try:
         for idx, leg in enumerate(payload.legs):

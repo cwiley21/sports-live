@@ -67,7 +67,7 @@ def test_existing_jobs_are_untouched(monkeypatch):
 
 
 def test_wrappers_call_the_snapshot_functions(monkeypatch):
-    """The thin wrappers pass SessionLocal, the real ESPN summary and the real Odds API fetch."""
+    """The thin wrappers pass SessionLocal, the real Odds API fetch."""
     import asyncio
     from datetime import datetime
     from src.core import database
@@ -75,8 +75,8 @@ def test_wrappers_call_the_snapshot_functions(monkeypatch):
 
     seen = {}
 
-    async def fake_odds(factory, get_summary, fetch_odds, now):
-        seen["odds"] = (factory, get_summary, fetch_odds, now)
+    async def fake_odds(factory, fetch_odds, now):
+        seen["odds"] = (factory, fetch_odds, now)
         return {"due": 0}
 
     def fake_status(factory, now):
@@ -87,9 +87,8 @@ def test_wrappers_call_the_snapshot_functions(monkeypatch):
     monkeypatch.setattr(snapshots, "snapshot_player_status", fake_status)
     assert asyncio.run(main._run_lab_odds_snapshot()) == {"due": 0}
     assert main._run_lab_status_snapshot() == 7
-    factory, get_summary, fetch_odds, now = seen["odds"]
+    factory, fetch_odds, now = seen["odds"]
     assert factory is database.SessionLocal
-    assert get_summary == main.data.get_game_summary
     assert fetch_odds == main.odds_data.fetch_game_odds
     assert isinstance(now, datetime) and now.tzinfo is not None
     assert seen["status"][0] is database.SessionLocal

@@ -25,7 +25,7 @@ def test_schema_on_test_db():
 
 def test_single_head_and_parent():
     script = ScriptDirectory.from_config(alembic_config("postgresql://x/y"))
-    assert script.get_heads() == ["p25_1_cov"]
+    assert script.get_heads() == ["p31_id_map"]
     assert script.get_revision("p25_1_cov").down_revision == "p22_nfl_data"
 
 

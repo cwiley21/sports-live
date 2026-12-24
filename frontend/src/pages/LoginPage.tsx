@@ -77,20 +77,20 @@ export function LoginPage() {
 
   return (
     <div className="page">
-      <div className="predictions-page">
+      <div className="swiss-state-shell">
         <h1>Sign in</h1>
+        <p>Sign in locally to make virtual picks, track ROI and CLV, and manage models.</p>
         {expired && <div className="error">Your session expired, please sign in again</div>}
         {urlError && <div className="error">{urlError}</div>}
         {error && <div className="error">{error}</div>}
         {providers.length === 0 && !error && <div className="loading">Loading providers...</div>}
-        <div className="stats-grid">
+        <div className="swiss-state-actions">
           {providers.map((provider) => (
             <button
               key={provider.name}
-              className="submit-btn"
+              className="swiss-btn-primary"
               onClick={() => handleLogin(provider.name)}
               disabled={!provider.enabled}
-              style={{ width: '100%' }}
             >
               {provider.enabled ? `Continue with ${label(provider.name)}` : `${label(provider.name)}: Not configured`}
             </button>

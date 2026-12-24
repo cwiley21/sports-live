@@ -2,7 +2,7 @@
 
 The slip shows ESPN's price. The server prices a straight pick from that same source, compares it
 with the line/odds the client was shown, and answers 409 odds_moved (nothing written) when they
-differ. The stored GameOdds row (Odds API) is not consulted.
+differ. The stored GameOdds row (Odds API) is consulted first (plan 30-05); ESPN only without a row.
 """
 import pytest
 
@@ -95,16 +95,39 @@ def test_away_spread_checked_against_away_price(env):
     assert ok.json()["payout_multiplier"] == pytest.approx(round(100 / 118, 4))
 
 
-def test_stored_odds_row_is_not_used_for_pricing(env):
+def test_stored_odds_row_is_used_for_pricing(env):
+    """Plan 30-05: the stored row wins over ESPN, so the old ESPN price is now a moved price."""
+    from datetime import datetime
     client, Session = _setup(env, **SPREAD)
     db = Session()
-    db.add(GameOdds(game_id="g1", sport="mlb", home_ml_odds=-300, away_ml_odds=250))
+    db.add(GameOdds(game_id="g1", sport="mlb", home_ml_odds=-300, away_ml_odds=250,
+                    fetched_at=datetime.utcnow()))
     db.commit()
     db.close()
-    r = client.post("/mlb/games/g1/predict", json={
-        "prediction_type": "moneyline", "pick": "STL", "wager_amount": 10, "shown_odds": -150})
+    body = {"prediction_type": "moneyline", "pick": "STL", "wager_amount": 10}
+    assert client.post("/mlb/games/g1/predict", json={**body, "shown_odds": -150}).status_code == 409
+    r = client.post("/mlb/games/g1/predict", json={**body, "shown_odds": -300})
     assert r.status_code == 200
-    assert r.json()["payout_multiplier"] == pytest.approx(round(100 / 150, 4))
+    assert r.json()["payout_multiplier"] == pytest.approx(round(100 / 300, 4))
+
+
+def test_nba_pricing_ignores_stored_row(env):
+    """D-30R-2: NBA prices from ESPN (as before Phase 30). A stored row, even an old one, is not
+    used and never triggers odds_stale, so the ESPN price shown by the NBA slip places."""
+    from datetime import datetime, timedelta
+    client, Session = _setup(env, sport="nba", **SPREAD)
+    db = Session()
+    db.add(GameOdds(game_id="g1", sport="nba", home_ml_odds=-300, away_ml_odds=250,
+                    fetched_at=datetime.utcnow() - timedelta(hours=9)))
+    db.commit()
+    db.close()
+    body = {"prediction_type": "moneyline", "pick": "STL", "wager_amount": 10, "shown_odds": -150}
+    r = client.post("/nba/games/g1/predict", json=body)
+    assert r.status_code == 200, r.text
+    r = client.post("/parlays", json={"wager_amount": 10, "legs": [
+        {"sport": "nba", "game_id": "g1", "market": "moneyline", "pick": "STL", "line": None, "odds": -150},
+        {"sport": "nba", "game_id": "g1", "market": "over_under", "pick": "OVER", "line": 8.5, "odds": -105}]})
+    assert r.status_code == 200, r.text
 
 
 def test_missing_shown_odds_is_refused(env):

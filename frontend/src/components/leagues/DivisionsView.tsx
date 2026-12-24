@@ -1,9 +1,9 @@
-import type { StandingsResponse } from '../../api/standings';
+import type { StandingsResult } from '../../api/standings';
 import { StandingsTable } from './StandingsTable';
 import { KeyLine } from './KeyLine';
 
 /** One table per division, grouped by conference. */
-export function DivisionsView({ data }: { data: StandingsResponse }) {
+export function DivisionsView({ data }: { data: StandingsResult }) {
   return (
     <div className="lg-view">
       {data.conferences.map((conf) => (
@@ -18,6 +18,7 @@ export function DivisionsView({ data }: { data: StandingsResponse }) {
                   caption={`${div.name} standings, ${data.season}`}
                   teams={div.teams}
                   hasLastTen={data.has_last_ten}
+                  dbSource={data.liveSource === 'db'}
                   showSeed={false}
                 />
               </div>

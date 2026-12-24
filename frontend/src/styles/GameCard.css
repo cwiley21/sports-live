@@ -7,7 +7,7 @@
   --accent-home: var(--accent-blue);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   padding: var(--space-md);
   cursor: pointer;
   position: relative;
@@ -27,9 +27,9 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 4px;
   background: linear-gradient(to bottom, var(--accent-away) 50%, var(--accent-home) 50%);
-  opacity: 0.8;
+  opacity: 0.95;
   pointer-events: none;
 }
 
@@ -41,7 +41,7 @@
 }
 
 .gc:focus-visible {
-  outline: 2px solid var(--accent-green);
+  outline: 2px solid var(--text-bright);
   outline-offset: 2px;
 }
 

@@ -23,6 +23,8 @@ from src.data.espn_parse import (
 from src.data.schemas_espn import validate_scoreboard, validate_summary, ESPNDataError
 from src.core.resilience import (
     retry_with_backoff,
+    NoStaleCopyError,
+    RetryPolicy,
     espn_circuit_breaker,
     espn_live_policy,
     espn_background_policy,
@@ -56,7 +58,9 @@ def _to_int(value, default: int = 0) -> int:
 
 
 @coalesce
-async def get_scoreboard(*, background: bool = False) -> dict:
+async def get_scoreboard(
+    *, background: bool = False, fresh_only: bool = False, stale_only: bool = False
+) -> dict:
     """Fetch all current/scheduled NFL games with scores.
 
     Degrades gracefully: if ESPN is unreachable or returns a malformed payload after retries,
@@ -66,8 +70,17 @@ async def get_scoreboard(*, background: bool = False) -> dict:
     cached = _scoreboard_cache.get_fresh("scoreboard")
     if cached is not None:
         return cached
+    if stale_only:
+        # Gateway's last resort after the live chain failed: no network, saved copy only.
+        stale = _scoreboard_cache.get_stale("scoreboard")
+        if stale is None:
+            raise NoStaleCopyError("scoreboard")
+        return stale
 
     policy = espn_background_policy() if background else espn_live_policy()
+    if fresh_only:
+        # Single ESPN attempt: the gateway decides what to do next, not the reader.
+        policy = RetryPolicy(max_retries=0, base_delay=policy.base_delay, timeout=policy.timeout)
 
     async def _do_fetch() -> dict:
         return await fetch_scoreboard(SCOREBOARD, policy.timeout)
@@ -76,6 +89,9 @@ async def get_scoreboard(*, background: bool = False) -> dict:
         data = await retry_with_backoff(_do_fetch, policy, breaker=espn_circuit_breaker, source="espn")
         validate_scoreboard(data)  # validation gate only - `data` itself is used below unchanged
     except Exception as exc:
+        if fresh_only:
+            logger.error("ESPN scoreboard fetch failed (fresh_only, no stale fallback): %s", exc)
+            raise
         logger.error("ESPN scoreboard fetch failed, falling back to stale cache: %s", exc)
         stale = _scoreboard_cache.get_stale("scoreboard")
         if stale is not None:
@@ -136,6 +152,8 @@ async def _fetch_summary_raw(
     *,
     background: bool = False,
     require_fresh: bool = False,
+    fresh_only: bool = False,
+    stale_only: bool = False,
 ) -> dict:
     """Fetch + validate the ESPN summary payload for a game.
 
@@ -147,8 +165,17 @@ async def _fetch_summary_raw(
         cached = _live_summary_cache.get_fresh(game_id) or _pregame_summary_cache.get_fresh(game_id)
         if cached is not None:
             return cached
+    if stale_only:
+        # Gateway's last resort after the live chain failed: no network, saved copy only.
+        stale = _live_summary_cache.get_stale(game_id) or _pregame_summary_cache.get_stale(game_id)
+        if stale is None:
+            raise NoStaleCopyError(f"summary {game_id}")
+        return stale
 
     policy = espn_background_policy() if background else espn_live_policy()
+    if fresh_only:
+        # Single ESPN attempt: the gateway decides what to do next, not the reader.
+        policy = RetryPolicy(max_retries=0, base_delay=policy.base_delay, timeout=policy.timeout)
 
     async def _do_fetch() -> dict:
         return await espn_transport.get_json(SUMMARY, params={"event": game_id}, timeout=policy.timeout)
@@ -160,6 +187,9 @@ async def _fetch_summary_raw(
         if require_fresh:
             logger.error("Fresh-or-fail summary fetch failed for game %s: %s", game_id, exc)
             raise
+        if fresh_only:
+            logger.error("ESPN summary fetch failed for game %s (%s), fresh_only: no stale fallback", game_id, exc)
+            raise
         logger.error("ESPN summary fetch failed for game %s (%s), falling back to stale cache", game_id, exc)
         stale = _live_summary_cache.get_stale(game_id) or _pregame_summary_cache.get_stale(game_id)
         if stale is not None:
@@ -170,10 +200,14 @@ async def _fetch_summary_raw(
     status_state = (
         data.get("header", {}).get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state")
     )
+    # Each game lives in exactly one tier, so the stale lookups (live tier first) can never
+    # return a superseded "in" snapshot once the final has been stored, or the reverse.
     if status_state == "in":
         _live_summary_cache.store(game_id, data)
+        _pregame_summary_cache.discard(game_id)
     else:
         _pregame_summary_cache.store(game_id, data)
+        _live_summary_cache.discard(game_id)
     return data
 
 
@@ -254,12 +288,18 @@ async def _get_previous_game_leaders(team_id: Optional[str], team_abbr: Optional
 
 
 @coalesce
-async def get_game_summary(game_id: str, *, background: bool = False, require_fresh: bool = False) -> GameSummary:
+async def get_game_summary(
+    game_id: str, *, background: bool = False, require_fresh: bool = False, fresh_only: bool = False,
+    stale_only: bool = False,
+) -> GameSummary:
     """Fetch detailed game info including play-by-play, drives, and stat leaders.
 
     `require_fresh=True` never falls back to stale cache - for future kickoff-lock/resolution use.
     """
-    data = await _fetch_summary_raw(game_id, background=background, require_fresh=require_fresh)
+    data = await _fetch_summary_raw(
+        game_id, background=background, require_fresh=require_fresh, fresh_only=fresh_only,
+        stale_only=stale_only,
+    )
 
     # Parse game info
     game_info = data.get("header", {}).get("competitions", [{}])[0]
@@ -320,10 +360,15 @@ async def get_game_summary(game_id: str, *, background: bool = False, require_fr
         leaders_label = "Last game"
         # Settlement reads (require_fresh) bypass the shared memo entirely.
         previous_leaders_fn = getattr(_get_previous_game_leaders, "uncached", _get_previous_game_leaders) if require_fresh else _get_previous_game_leaders
-        previous_leaders = await asyncio.gather(
-            previous_leaders_fn(home_team.get("id") if home_team else None, home_team.get("abbreviation") if home_team else None, game_info.get("date")),
-            previous_leaders_fn(away_team.get("id") if away_team else None, away_team.get("abbreviation") if away_team else None, game_info.get("date")),
-        )
+        team_args = [
+            (home_team.get("id") if home_team else None, home_team.get("abbreviation") if home_team else None, game_info.get("date")),
+            (away_team.get("id") if away_team else None, away_team.get("abbreviation") if away_team else None, game_info.get("date")),
+        ]
+        if stale_only:
+            # Gateway stale tier runs after the live chain failed: memo only, never call ESPN.
+            previous_leaders = [_get_previous_game_leaders.peek(*args) or [] for args in team_args]
+        else:
+            previous_leaders = await asyncio.gather(*(previous_leaders_fn(*args) for args in team_args))
         leaders = [leader for group in previous_leaders for leader in group]
 
     # Parse scoring plays
@@ -388,51 +433,6 @@ async def get_game_summary(game_id: str, *, background: bool = False, require_fr
     }
 
 
-def _normalize_gamelog(data: dict, limit: int = 5) -> dict:
-    labels = data.get("labels")
-    if not labels:
-        labels = data.get("statistics", [{}])[0].get("labels") if data.get("statistics") else []
-    events = data.get("events") or data.get("gamelog", {}).get("events") or []
-
-    def parse_date(value: Optional[str]) -> Optional[str]:
-        if not value:
-            return None
-        try:
-            return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
-        except ValueError:
-            return value
-
-    games = []
-    for event in events:
-        opponent = event.get("opponent", {})
-        opponent_name = opponent.get("displayName") or opponent.get("abbreviation")
-        stats = event.get("stats") or event.get("statLines") or event.get("statistics") or []
-        if isinstance(stats, dict):
-            stats = list(stats.values())
-        games.append({
-            "gameId": event.get("id") or event.get("eventId"),
-            "date": parse_date(event.get("date") or event.get("gameDate") or event.get("startDate")),
-            "opponent": opponent_name,
-            "stats": stats,
-        })
-
-    games = games[:limit]
-    return {
-        "playerId": data.get("athlete", {}).get("id") or data.get("athleteId"),
-        "player": data.get("athlete", {}).get("displayName"),
-        "labels": labels or [],
-        "games": games,
-        "lastUpdated": datetime.now(timezone.utc).isoformat(),
-    }
-
-
-async def get_player_gamelog(player_id: str, limit: int = 5) -> dict:
-    """Fetch last games for a player."""
-    url = PLAYER_GAMELOG.format(player_id=player_id)
-    data = await espn_transport.get_json(url)
-    return _normalize_gamelog(data, limit=limit)
-
-
 async def get_team_roster(team_id: str) -> list[dict]:
     """Fetch full roster for a team."""
     url = TEAM_ROSTER.format(team_id=team_id)
@@ -451,9 +451,11 @@ async def get_team_roster(team_id: str) -> list[dict]:
     return players
 
 
-async def get_plays(game_id: str, limit: int = 50, offset: int = 0) -> dict:
+async def get_plays(
+    game_id: str, limit: int = 50, offset: int = 0, *, fresh_only: bool = False, stale_only: bool = False
+) -> dict:
     """Fetch play-by-play for a specific game with pagination."""
-    data = await _fetch_summary_raw(game_id)
+    data = await _fetch_summary_raw(game_id, fresh_only=fresh_only, stale_only=stale_only)
 
     plays = []
     drives_data = data.get("drives", {})
@@ -522,9 +524,9 @@ async def get_news(team_filter: Optional[str] = None) -> dict:
     }
 
 
-async def get_boxscore(game_id: str) -> dict:
+async def get_boxscore(game_id: str, *, fresh_only: bool = False, stale_only: bool = False) -> dict:
     """Fetch box score grouped per stat category (no cross-category merging)."""
-    data = await _fetch_summary_raw(game_id)
+    data = await _fetch_summary_raw(game_id, fresh_only=fresh_only, stale_only=stale_only)
     return _build_boxscore(game_id, data)
 
 

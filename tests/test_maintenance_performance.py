@@ -519,8 +519,7 @@ async def test_espn_odds_refresh_bypasses_both_espn_cache_tiers_and_fails_closed
         await odds.fetch_espn_game_odds("refresh-game", "nfl", force_refresh=True)
 
 
-@pytest.mark.parametrize("prefix", ["/games", "/nba/games"])
-def test_nfl_nba_refresh_routes_force_refresh_and_return_503_on_failure(monkeypatch, prefix):
+def test_nba_refresh_route_forces_refresh_and_returns_503_on_failure(monkeypatch):
     main, client = _refresh_client(monkeypatch)
     seen = []
 
@@ -529,8 +528,28 @@ def test_nfl_nba_refresh_routes_force_refresh_and_return_503_on_failure(monkeypa
         raise httpx.ConnectError("down")
 
     monkeypatch.setattr(main.odds_data, "fetch_espn_game_odds", failing)
-    assert client.post(f"{prefix}/503001/odds/refresh").status_code == 503
+    assert client.post("/nba/games/503001/odds/refresh").status_code == 503
     assert seen == [{"force_refresh": True}]
+
+
+def test_nfl_refresh_route_forces_refresh_and_returns_503_on_failure(monkeypatch):
+    # Phase 30 (plan 30-12): the NFL refresh writes the stored odds row via _refresh_game_odds,
+    # like MLB. A game unknown to nflverse falls back to the ESPN summary for names and kickoff.
+    main, client = _refresh_client(monkeypatch)
+
+    async def fake_summary(game_id, **kw):
+        return {"id": game_id, "homeTeam": {"name": "Home"}, "awayTeam": {"name": "Away"}, "startTime": None}
+
+    seen = []
+
+    async def failing(home, away, sport, **kw):
+        seen.append(kw)
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(main.data, "get_game_summary", fake_summary)
+    monkeypatch.setattr(main.odds_data, "fetch_game_odds", failing)
+    assert client.post("/games/503001/odds/refresh").status_code == 503
+    assert seen == [{"start_time": None, "force_refresh": True}]
 
 
 def test_mlb_refresh_route_returns_503_and_saves_nothing_when_upstream_fails(monkeypatch):

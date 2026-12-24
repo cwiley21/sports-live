@@ -49,3 +49,32 @@ def test_unrelated_errors_stay_500(monkeypatch):
     r = TestClient(main.app, raise_server_exceptions=False).get("/games")
     assert r.status_code == 500
     assert r.json()["code"] == "INTERNAL_ERROR"
+
+
+@pytest.mark.parametrize("path,cache", [
+    ("/games", "scoreboard_cache"),
+    ("/nba/games", "nba_scoreboard_cache"),
+    ("/mlb/games", "mlb_scoreboard_cache"),
+])
+def test_capability_unavailable_is_503(monkeypatch, path, cache):
+    from src.config.settings import settings
+    from src.data import live_gateway
+    from src.providers import capabilities
+    from src.providers.base import CapabilityUnavailable
+
+    async def down(*a, **kw):
+        raise CapabilityUnavailable("chain exhausted")
+
+    live_gateway.reset_last_good()
+    getattr(main, cache).clear()
+    for mod in (nfl, nba, mlb):  # no reader stale copy either (the gateway's last stale tier)
+        mod._scoreboard_cache._fresh.clear()
+        mod._scoreboard_cache._last_known.clear()
+    monkeypatch.setattr(settings, "live_fallback_enabled", True)
+    monkeypatch.setattr(capabilities, "execute_capability_tagged", down)
+    r = TestClient(main.app).get(path)
+    assert r.status_code == 503
+    assert r.json() == {"error": "The live data source is unavailable right now.", "code": "UPSTREAM_UNAVAILABLE"}
+    assert r.headers["retry-after"] == "60"
+    assert r.headers["cache-control"] == "no-store"
+    assert "x-live-source" not in r.headers

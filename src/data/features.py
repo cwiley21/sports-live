@@ -4,6 +4,7 @@ import dataclasses
 import httpx
 from src.providers.espn import transport as espn_transport
 from src.core.upstream import coalesce
+import asyncio
 import logging
 from cachetools import TTLCache
 from datetime import datetime, timezone
@@ -54,6 +55,13 @@ async def fetch_team_form(
     cached = _form_cache.get(cache_key)
     if cached:
         return cached
+
+    if sport == "nfl":
+        # Phase 30: NFL advice form is read from our own nflverse rows, never from ESPN. This is an
+        # internal payload (not a live response), so it carries no X-Live-Source header.
+        result = await _nfl_form_from_db(team_id, limit)
+        _form_cache[cache_key] = result
+        return result
 
     url_template = getattr(settings, _SCHEDULE_URLS.get(sport, _SCHEDULE_URLS["nfl"]))
 
@@ -262,6 +270,28 @@ async def _fetch_team_schedule_uncached(team_id: str, sport: str, season: int) -
         return {"status": "unavailable", "events": []}
     return {"status": "ok", "events": events}
 
+async def _nfl_form_from_db(team_id: str, limit: int) -> dict:
+    """DB form for an NFL ESPN team id; the empty form on any failure (class name logged only)."""
+    try:
+        from src.core.database import SessionLocal
+        from src.data.db_substitutes import nfl_team_form
+        from src.nflverse.teams import TEAM_INFO
+
+        abbr = TEAM_INFO[str(team_id)]["abbr"]
+
+        def _read() -> dict:
+            db = SessionLocal()
+            try:
+                return nfl_team_form(db, abbr, limit)
+            finally:
+                db.close()
+
+        return await asyncio.to_thread(_read)
+    except Exception as exc:
+        logger.warning("NFL DB team form failed for %s (%s)", team_id, type(exc).__name__)
+        return _empty_form()
+
+
 def _empty_form() -> dict:
     return {
         "last5": "N/A",
@@ -280,6 +310,11 @@ async def fetch_team_roster_summary(team_id: str, sport: str, limit: int = 8) ->
     cached = _roster_cache.get(cache_key)
     if cached:
         return cached
+
+    if sport == "nfl":
+        # Phase 30: no ESPN roster call for NFL advice; the empty summary is the degraded shape
+        # the advice prompt already tolerates.
+        return _empty_roster(team_id)
 
     url_template = getattr(settings, _ROSTER_URLS.get(sport, _ROSTER_URLS["nfl"]))
 

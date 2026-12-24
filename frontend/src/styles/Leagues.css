@@ -2,17 +2,17 @@
    Type scale 24/18/15/13, weights 400/700 only. Spacing in multiples of 4. */
 
 .leagues-page {
-  --lg-accent-text: #00e676;
-  --lg-text-secondary: #8f98b0;
+  --lg-accent-text: var(--text-bright);
+  --lg-text-secondary: var(--text-secondary);
 }
 :root[data-theme='light'] .leagues-page {
-  --lg-accent-text: #007a3d;
-  --lg-text-secondary: #5c6479;
+  --lg-accent-text: var(--text-bright);
+  --lg-text-secondary: var(--text-secondary);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) .leagues-page {
-    --lg-accent-text: #007a3d;
-    --lg-text-secondary: #5c6479;
+    --lg-accent-text: var(--text-bright);
+    --lg-text-secondary: var(--text-secondary);
   }
 }
 
@@ -23,8 +23,8 @@
 .leagues-page .ax-table thead th { color: var(--lg-text-secondary); font-size: 13px; line-height: 1.5; }
 .leagues-page .ax-table thead th { font-weight: 700; line-height: 1.2; }
 .leagues-page .ax-tabs .tab { font-size: 13px; line-height: 1.5; }
-.leagues-page .ax-tabs .tab.active,
-.leagues-page .analytics-sportswitch__btn[aria-pressed='true'] { color: var(--lg-accent-text); }
+.leagues-page .ax-tabs .tab.active { color: var(--lg-accent-text); }
+.leagues-page .analytics-sportswitch__btn[aria-pressed='true'] { color: var(--bg-base); background: var(--text-bright); border-color: var(--text-bright); }
 .leagues-page .leagues-page__status {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0;
 }
@@ -50,8 +50,8 @@
 
 /* Tables */
 .leagues-page .lg-table th,
-.leagues-page .lg-table td { font-size: 15px; font-variant-numeric: tabular-nums; }
-.leagues-page .lg-table tbody th.lg-team { text-align: left; font-weight: 400; }
+.leagues-page .lg-table td { font-size: 13px; padding: 7px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.leagues-page .lg-table tbody th.lg-team { text-align: left; font-weight: 400; white-space: normal; }
 .leagues-page .lg-team__cell { display: flex; align-items: center; gap: 4px; }
 .leagues-page .lg-team__name { font-weight: 400; }
 .leagues-page .lg-table tbody tr:first-child .lg-team__name { font-weight: 700; }

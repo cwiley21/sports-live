@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 from src.ingest.parse_util import fold_name
 from src.linking.keys import DECIDED_STATUSES, espn_key
 from src.linking.records import Candidate, MatchOutcome, ProviderRecord
+from src.linking.schedule import review_candidates, schedule_candidates
+from src.linking.team_table import espn_team_id_for
 from src.models import Game, Player, PlayerGameStat, ProviderIdLink
 
 MAX_CANDIDATES = 3
@@ -75,7 +77,11 @@ def _player_team(db: Session, player: Player, as_of: Optional[date]) -> tuple[Op
 
 
 def _resolved_team_id(db: Session, rec: ProviderRecord) -> Optional[str]:
-    """ESPN team id when a decided team link exists for the record's team key."""
+    """ESPN team id when a decided team link exists for the record's team key (or when the caller
+    already resolved it to an ESPN team id, extra["espn_team_id"], as the gateway translator does)."""
+    pre = (rec.extra or {}).get("espn_team_id")
+    if pre:
+        return str(pre)
     if not rec.team_key:
         return None
     key = db.execute(
@@ -300,8 +306,39 @@ def _game_candidates(db: Session, rec: ProviderRecord) -> list[Candidate]:
     return out[:MAX_CANDIDATES]
 
 
+def _resolved_team_id_for(db: Session, rec: ProviderRecord, provider_key) -> Optional[str]:
+    """ESPN team id for a provider team key: decided link first, then the reviewed static table."""
+    if provider_key is None:
+        return None
+    key = db.execute(
+        select(ProviderIdLink.internal_key).where(
+            ProviderIdLink.provider == rec.provider,
+            ProviderIdLink.sport == rec.sport,
+            ProviderIdLink.entity_type == "team",
+            ProviderIdLink.provider_key == str(provider_key),
+            ProviderIdLink.status.in_(DECIDED_STATUSES),
+            ProviderIdLink.internal_key.is_not(None),
+        )
+    ).scalar_one_or_none()
+    if key and key.startswith("espn:"):
+        return key.split(":", 1)[1]
+    return espn_team_id_for(rec.sport, provider_key)
+
+
 def match_game(db: Session, rec: ProviderRecord) -> MatchOutcome:
     crosswalk_id = rec.crosswalk.get("espn")
+    if crosswalk_id is None and rec.extra.get("home_team_key") and rec.extra.get("away_team_key"):
+        home = _resolved_team_id_for(db, rec, rec.extra["home_team_key"])
+        away = _resolved_team_id_for(db, rec, rec.extra["away_team_key"])
+        if home is None or away is None:
+            # Review-only candidates so the quarantine can be confirmed, never auto-linked.
+            return _quarantine("no_team_link", review_candidates(db, rec, home, away))
+        found = schedule_candidates(db, rec, home, away)
+        if len(found) == 1:
+            return _auto(found[0].internal_key, "schedule")
+        if not found:
+            return _quarantine("no_schedule_match", review_candidates(db, rec, home, away))
+        return _quarantine("ambiguous_schedule_match", found)
     if crosswalk_id is None:
         return _quarantine("no_crosswalk", _game_candidates(db, rec))
     game = db.execute(

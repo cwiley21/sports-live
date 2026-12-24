@@ -3,7 +3,8 @@
 Every ESPN call goes through the shared retry policy and circuit breaker. Results live in
 FreshOrStaleCache instances so an upstream failure serves the last good copy with `is_stale`
 True; with no copy at all the caller gets StandingsUnavailable (a generic error, no upstream
-detail). No database access. Cache keys are only (sport, season) with the sport validated, so the
+detail). NFL and NBA standings read the database first (finals we stored), falling through to ESPN
+only when the DB has nothing; MLB standings and the bracket stay ESPN-only. Cache keys are only (sport, season) with the sport validated, so the
 keyspace is bounded. Logs carry the sport and the error class only, never a URL.
 """
 import asyncio
@@ -138,8 +139,39 @@ async def _build_standings(sport: str, season: int) -> StandingsResponse:
     return parse_standings(sport, raw, season_override=season, now=_now())
 
 
+def _db_standings_sync(sport: str, season: Optional[int]) -> Optional[StandingsResponse]:
+    from src.core.database import SessionLocal
+    from src.data.standings_db import build_db_standings
+
+    db = SessionLocal()
+    try:
+        return build_db_standings(db, sport, season)
+    finally:
+        db.close()
+
+
+async def _db_standings(sport: str, season: Optional[int]) -> Optional[StandingsResponse]:
+    try:
+        return await asyncio.to_thread(_db_standings_sync, sport, season)
+    except Exception as exc:
+        logger.warning("db standings failed sport=%s error=%s", sport, type(exc).__name__)
+        return None
+
+
 async def get_standings(sport: str, season: Optional[int] = None) -> StandingsResponse:
+    return (await get_standings_with_source(sport, season))[0]
+
+
+async def get_standings_with_source(sport: str, season: Optional[int] = None) -> tuple[StandingsResponse, str]:
     _check_sport(sport)
+    if sport in ("nfl", "nba"):
+        built = await _db_standings(sport, season)
+        if built is not None:
+            return built, "db"
+    return await _espn_standings(sport, season), "espn"
+
+
+async def _espn_standings(sport: str, season: Optional[int]) -> StandingsResponse:
     try:
         if season is None:
             season = _resolved_year(sport, await _resolve(sport), _now())

@@ -12,7 +12,12 @@ interface StandingsTableProps {
   cutLineAfter?: number;
   /** NBA play-in seed range: a "Play-in" group row precedes its first seed. */
   playIn?: [number, number] | null;
+  /** Standings were built from our database: seed and clinch are not available. */
+  dbSource?: boolean;
 }
+
+const SEED_UNAVAILABLE = 'Seed unavailable: tiebreakers not applied';
+const CLINCH_UNAVAILABLE = 'Clinch status unavailable from database standings';
 
 const MARKERS: Record<string, { label: string; text: string; cls: string }> = {
   x: { label: 'Clinched playoff spot', text: 'x', cls: 'lg-mark--accent' },
@@ -46,6 +51,7 @@ export function StandingsTable({
   showSeed,
   cutLineAfter,
   playIn,
+  dbSource = false,
 }: StandingsTableProps) {
   const cols = 8 + (showSeed ? 1 : 0) + (hasLastTen ? 1 : 0);
   const rows: React.ReactNode[] = [];
@@ -71,12 +77,29 @@ export function StandingsTable({
       );
     rows.push(
       <tr key={t.team_id}>
-        {showSeed && <td className="lg-seed">{t.seed ?? '–'}</td>}
+        {showSeed &&
+          (dbSource ? (
+            <td className="lg-seed" title={SEED_UNAVAILABLE} aria-label={SEED_UNAVAILABLE}>
+              —
+            </td>
+          ) : (
+            <td className="lg-seed">{t.seed ?? '–'}</td>
+          ))}
         <th scope="row" className="lg-team">
           <span className="lg-team__cell">
             <TeamLogo logo={t.logo} abbreviation={t.abbreviation} size={24} />
             {name}
-            <Marker clincher={t.clincher} />
+            {dbSource ? (
+              <span
+                className="lg-mark lg-mark--muted"
+                title={CLINCH_UNAVAILABLE}
+                aria-label={CLINCH_UNAVAILABLE}
+              >
+                —
+              </span>
+            ) : (
+              <Marker clincher={t.clincher} />
+            )}
           </span>
         </th>
         <td>{record}</td>

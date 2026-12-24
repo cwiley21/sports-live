@@ -72,7 +72,7 @@
   background: var(--bg-card); color: var(--text-primary);
   border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
 }
-.analytics-sportswitch__btn[aria-pressed='true'] { color: var(--accent-green); background: var(--accent-green-muted); border-color: var(--border-accent); }
+.analytics-sportswitch__btn[aria-pressed='true'] { color: var(--bg-base); background: var(--text-bright); border-color: var(--text-bright); }
 
 /* 15.1-08: NBA date controls and lookup error */
 .analytics-controls .ax-select[type='date'] { width: 100%; font-variant-numeric: tabular-nums; }

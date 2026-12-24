@@ -2,6 +2,7 @@ import '../styles/Scoreboard.css';
 import { useMemo } from 'react';
 import type { SportSlate } from '../hooks/useSportOrder';
 import type { Game } from '../api/client';
+import type { ScoreContextEntry } from '../api/gameInsights';
 import { SPORTS, type SportId } from '../config/sports';
 import { GameCard } from './GameCard';
 import { sortGamesForDisplay } from '../utils/gameOrder';
@@ -10,6 +11,7 @@ import axios from 'axios';
 interface ScoreboardProps {
   sport: SportId;
   query: SportSlate;
+  contextMap?: Record<string, ScoreContextEntry>;
   onGameSelect?: (gameId: string) => void;
 }
 
@@ -54,7 +56,7 @@ function groupGames(games: Game[], byDay: boolean): Group[] {
   return [...groups, ...map.values()];
 }
 
-export function Scoreboard({ sport, query, onGameSelect }: ScoreboardProps) {
+export function Scoreboard({ sport, query, contextMap, onGameSelect }: ScoreboardProps) {
   const cfg = SPORTS[sport];
   const data = query.data;
 
@@ -115,7 +117,14 @@ export function Scoreboard({ sport, query, onGameSelect }: ScoreboardProps) {
             <h3 className="sb-group-title">{group.label}</h3>
             <div className="games-grid games-list">
               {group.games.map((game) => (
-                <GameCard key={game.id} game={game} sport={sport} wide onSelect={(id) => onGameSelect?.(id)} />
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  sport={sport}
+                  context={contextMap?.[game.id]}
+                  wide
+                  onSelect={(id) => onGameSelect?.(id)}
+                />
               ))}
             </div>
           </section>

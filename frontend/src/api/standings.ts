@@ -55,6 +55,9 @@ export interface StandingsResponse {
   regular_season_available: boolean;
 }
 
+/** Standings body plus the X-Live-Source provenance header ('db' when built from our database). */
+export type StandingsResult = StandingsResponse & { liveSource: string | null };
+
 export interface BracketTeam {
   team_id: string;
   abbreviation: string;
@@ -108,7 +111,10 @@ export const standingsAPI = {
   standings: (sport: StandingsSport, season?: number) =>
     api
       .get<StandingsResponse>(`${BASE}/${sport}`, { params: season ? { season } : undefined })
-      .then((r) => r.data),
+      .then((r): StandingsResult => ({
+        ...r.data,
+        liveSource: (r.headers?.['x-live-source'] as string | undefined) ?? null,
+      })),
   bracket: (sport: StandingsSport, season?: number) =>
     api
       .get<BracketResponse>(`${BASE}/${sport}/bracket`, { params: season ? { season } : undefined })

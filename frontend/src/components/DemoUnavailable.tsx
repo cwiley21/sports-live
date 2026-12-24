@@ -6,20 +6,21 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 export function DemoUnavailable() {
   useDocumentTitle('Not available in the live demo');
   return (
-    <div className="page-skeleton">
-      <h1>Not available in the live demo</h1>
-      <p>
-        This feature requires signing in. It works when you run the app locally.
-      </p>
-      <p>
-        <Link to="/scores">Back to scores</Link>
-        {DEMO_VIDEO_URL && (
-          <>
-            {' · '}
-            <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">Watch the demo video</a>
-          </>
-        )}
-      </p>
+    <div className="page">
+      <div className="swiss-state-shell">
+        <h1>Not available in the live demo</h1>
+        <p>
+          This feature requires signing in. It works when you run the app locally.
+        </p>
+        <div className="swiss-state-actions">
+          <Link className="swiss-btn-primary" to="/scores">Back to scores</Link>
+          {DEMO_VIDEO_URL && (
+            <a className="swiss-btn-secondary" href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer">
+              Watch the demo video
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

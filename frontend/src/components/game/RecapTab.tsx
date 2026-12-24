@@ -4,6 +4,7 @@ import { TeamLogo } from '../TeamLogo';
 import { DriveChart } from './DriveChart';
 import { Linescore } from './Linescore';
 import { MyPicksPanel } from './MyPicksPanel';
+import { WinProbPanel } from './WinProbPanel';
 import { Leaders, StatCompare } from './PreviewTab';
 import '../../styles/GameDetail.css';
 
@@ -17,19 +18,32 @@ export function RecapTab({ game, sport }: { game: GameDetailData; sport: SportId
       <Linescore game={game} sport={sport} />
 
       {sport === 'nfl' && (
-        <section className="gd-card">
-          <DriveChart
-            gameId={game.id}
-            isLive={false}
-            awayAbbr={game.awayTeam?.abbreviation}
-            homeAbbr={game.homeTeam?.abbreviation}
-            scoreLine={
-              game.awayTeam?.score != null && game.homeTeam?.score != null
-                ? `${game.awayTeam.abbreviation ?? 'Away'} ${game.awayTeam.score}, ${game.homeTeam.abbreviation ?? 'Home'} ${game.homeTeam.score}`
-                : null
-            }
-          />
-        </section>
+        <WinProbPanel
+          gameId={game.id}
+          awayAbbr={game.awayTeam?.abbreviation ?? undefined}
+          homeAbbr={game.homeTeam?.abbreviation ?? undefined}
+        />
+      )}
+
+      {sport === 'nfl' && (
+        <details className="gd-card">
+          <summary style={{ cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+            View full field drive chart
+          </summary>
+          <div style={{ marginTop: 12 }}>
+            <DriveChart
+              gameId={game.id}
+              isLive={false}
+              awayAbbr={game.awayTeam?.abbreviation}
+              homeAbbr={game.homeTeam?.abbreviation}
+              scoreLine={
+                game.awayTeam?.score != null && game.homeTeam?.score != null
+                  ? `${game.awayTeam.abbreviation ?? 'Away'} ${game.awayTeam.score}, ${game.homeTeam.abbreviation ?? 'Home'} ${game.homeTeam.score}`
+                  : null
+              }
+            />
+          </div>
+        </details>
       )}
 
       {plays.length > 0 && (

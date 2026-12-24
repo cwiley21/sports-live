@@ -1,18 +1,18 @@
 /* Analytics hub: scoped under .ax-hub. Page-scoped contrast tokens; no global token changes. */
 
 .ax-hub {
-  --hub-accent-text: #00e676;
-  --hub-text-secondary: #8f98b0;
+  --hub-accent-text: var(--text-bright);
+  --hub-text-secondary: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 :root[data-theme='light'] .ax-hub {
-  --hub-accent-text: #007a3d;
-  --hub-text-secondary: #5c6479;
+  --hub-accent-text: var(--text-bright);
+  --hub-text-secondary: var(--text-secondary);
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) .ax-hub {
-    --hub-accent-text: #007a3d;
-    --hub-text-secondary: #5c6479;
+    --hub-accent-text: var(--text-bright);
+    --hub-text-secondary: var(--text-secondary);
   }
 }
 

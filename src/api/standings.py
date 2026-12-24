@@ -1,6 +1,7 @@
 """Public Leagues page data: standings, postseason bracket and the default sport.
 
-GET-only, unauthenticated, no database. Upstream failures serve the last good copy
+GET-only, unauthenticated. NFL and NBA standings come from the database first
+(X-Live-Source: db); MLB and the bracket are ESPN-only. Upstream failures serve the last good copy
 (`is_stale` true) or a generic 503 that carries no upstream detail.
 """
 from typing import Literal, Optional
@@ -43,9 +44,11 @@ async def standings(
     season: Optional[int] = Query(None, ge=2000, le=2100),
 ) -> StandingsResponse:
     try:
-        result = await service.get_standings(sport, season)
+        result, source = await service.get_standings_with_source(sport, season)
     except service.StandingsUnavailable:
         raise HTTPException(status_code=503, detail=UNAVAILABLE) from None
+    if source == "db":
+        response.headers["X-Live-Source"] = "db"
     _cache(response, settings.cache_ttl_standings)
     return result
 

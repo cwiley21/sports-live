@@ -114,21 +114,30 @@ def memoize(*, ttl_seconds, maxsize):
 
     Bounded (`maxsize`), concurrent identical calls share one fetch, errors are never stored, and
     every caller receives its own copy. `wrapped.uncached` is the raw function for callers that
-    must not read or populate the cache (settlement reads).
+    must not read or populate the cache (settlement reads). `wrapped.peek(...)` returns a copy of
+    the cached result, or None, and never calls the function (no-network stale reads).
     """
     def decorate(func):
         cache = TTLCache(maxsize=maxsize, ttl=ttl_seconds)
 
+        def _key(args, kwargs):
+            return (repr(args), repr(sorted(kwargs.items())))
+
         @coalesce
         @wraps(func)
         async def wrapped(*args, **kwargs):
-            key = (repr(args), repr(sorted(kwargs.items())))
+            key = _key(args, kwargs)
             if key not in cache:
                 cache[key] = await func(*args, **kwargs)
             return copy.deepcopy(cache[key])
 
+        def peek(*args, **kwargs):
+            value = cache.get(_key(args, kwargs))
+            return None if value is None else copy.deepcopy(value)
+
         wrapped.cache_clear = cache.clear
         wrapped.cache = cache
+        wrapped.peek = peek
         wrapped.uncached = func
         return wrapped
     return decorate

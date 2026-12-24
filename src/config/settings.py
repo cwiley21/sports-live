@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     espn_retry_base_delay_seconds: float = 0.5
     espn_circuit_breaker_threshold: int = 5
     espn_circuit_breaker_cooldown_seconds: int = 60
+    live_fallback_enabled: bool = False  # CHAIN-05 kill switch for the live provider chain
+    espn_refusal_cooldown_seconds: int = 900  # breaker cooldown after an ESPN 401/403 (switch on only)
     odds_retry_max_attempts_live: int = 1
     odds_retry_max_attempts_background: int = 3
     odds_retry_base_delay_seconds: float = 1.0
@@ -133,6 +135,10 @@ class Settings(BaseSettings):
     odds_api_key: Optional[str] = None
     odds_api_regions: str = "us"
     odds_api_markets: str = "h2h,spreads,totals"
+
+    # BALLDONTLIE (Phase 32 smoke; Phase 33 NFL adapter). Declared so a .env that holds the key
+    # still loads; nothing reads it until the adapter exists.
+    balldontlie_api_key: Optional[str] = None
 
     # Live betting (Phase 10). Values are the user's recorded answers; see 10-LIVE-DECISIONS.md.
     # Q1, revised D-02: max age of an Odds API market last_update; see 10-LIVE-DECISIONS.md.
@@ -255,6 +261,16 @@ class Settings(BaseSettings):
     # nba_stats_enabled (above) separately gates the stats.nba.com daily check.
     nba_derive_enabled: bool = False
     nba_bio_backfill_enabled: bool = False
+    # Phase 31 (ID-04): schedule the nflverse ESPN-id seed (daily plus on NFL week change). Controls
+    # ONLY the scheduled seed job, never public-request writes. It writes provider_id_links rows, so
+    # it stays OFF in production until the owner approves; restart to change.
+    id_map_seed_enabled: bool = False
+    # Phase 31 (WR-04 owner decision 2026-12-09): public-request writes of link and review-queue rows
+    # (provider_id_links auto links and quarantined rows written while translating a fallback body).
+    # OFF in production until the owner approves; independent of the seed job. Takes effect only
+    # with live_fallback_enabled on. With it off, the request path still matches read-only: exact,
+    # unambiguous matches are served with their ESPN id and nothing is written.
+    id_map_request_writes_enabled: bool = False
 
     # Phase 11: scheduler lease and provider job runner tuning
     scheduler_lease_ttl_seconds: int = 60
@@ -438,6 +454,19 @@ class Settings(BaseSettings):
             raise ValueError(f"{info.field_name} must be a number") from None
         if not (math.isfinite(number) and 1.0 <= number <= 60.0):
             raise ValueError(f"{info.field_name} must be between 1 and 60")
+        return number
+
+    @field_validator("espn_refusal_cooldown_seconds", mode="before")
+    @classmethod
+    def _check_espn_refusal_cooldown(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("espn_refusal_cooldown_seconds must be an integer")
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            raise ValueError("espn_refusal_cooldown_seconds must be an integer") from None
+        if not 60 <= number <= 7 * 24 * 3600:
+            raise ValueError("espn_refusal_cooldown_seconds must be between 60 and 604800")
         return number
 
     @field_validator("nba_stats_breaker_failures", mode="before")

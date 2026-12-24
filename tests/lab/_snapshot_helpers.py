@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from sqlalchemy.orm import sessionmaker
 
-from src.models import Game, Player, PlayerStatus
+from src.models import Game, NflverseGame, Player, PlayerStatus
 
 # seed_league's one unplayed pair: 2024 week 3. Home alternates with (season + week) parity, so
 # AAA @ DDD (ESPN id 42024031, home DDD) and BBB @ CCC (42024032, home CCC); kickoff 2024-09-22 17:00 UTC.
@@ -55,6 +55,9 @@ def add_upcoming_games(db, rows):
         db.add(Game(espn_id=espn_id, sport="nfl", season=2024, season_type=2, week=3,
                     game_date=kickoff.replace(tzinfo=None), state="pre", completed=False,
                     home_team_abbr="HHH", away_team_abbr="VVV"))
+        db.add(NflverseGame(game_id=f"2024_03_{espn_id}", season=2024, season_type="REG",
+                            week=3, home_team=f"H{espn_id}"[-4:], away_team=f"V{espn_id}"[-4:], espn=espn_id,
+                            kickoff_utc=kickoff))
     db.commit()
 
 

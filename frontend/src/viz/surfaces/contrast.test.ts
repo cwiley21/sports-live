@@ -137,16 +137,16 @@ const vInk = token(sharedBody, '--viz-ink')
 const R = (name: string, fg: string, bg: string, role: 'text' | 'mark', spec: number): Row => ({ name, fg, bg, role, spec })
 
 const PAGE_ROWS: Row[] = [
-  R('dark text-primary on bg-base', token(dark, '--text-primary'), token(dark, '--bg-base'), 'text', 16.26),
-  R('dark text-primary on bg-surface', token(dark, '--text-primary'), token(dark, '--bg-surface'), 'text', 15.07),
-  R('dark text-primary on bg-card', token(dark, '--text-primary'), token(dark, '--bg-card'), 'text', 13.45),
-  R('light text-primary on bg-base', token(light, '--text-primary'), token(light, '--bg-base'), 'text', 15.46),
-  R('light text-primary on bg-surface', token(light, '--text-primary'), token(light, '--bg-surface'), 'text', 16.41),
-  R('light text-primary on bg-card', token(light, '--text-primary'), token(light, '--bg-card'), 'text', 16.41),
-  R('dark accent-blue on bg-base', token(dark, '--accent-blue'), token(dark, '--bg-base'), 'mark', 5.8),
-  R('light accent-blue on bg-base', token(light, '--accent-blue'), token(light, '--bg-base'), 'mark', 5.41),
-  R('court-line on light page bg-base', line, token(light, '--bg-base'), 'mark', 12.91),
-  R('wood on dark bg-base', wood, token(dark, '--bg-base'), 'mark', 11.18),
+  R('dark text-primary on bg-base', token(dark, '--text-primary'), token(dark, '--bg-base'), 'text', 15.68),
+  R('dark text-primary on bg-surface', token(dark, '--text-primary'), token(dark, '--bg-surface'), 'text', 14.86),
+  R('dark text-primary on bg-card', token(dark, '--text-primary'), token(dark, '--bg-card'), 'text', 14.86),
+  R('light text-primary on bg-base', token(light, '--text-primary'), token(light, '--bg-base'), 'text', 16.97),
+  R('light text-primary on bg-surface', token(light, '--text-primary'), token(light, '--bg-surface'), 'text', 17.72),
+  R('light text-primary on bg-card', token(light, '--text-primary'), token(light, '--bg-card'), 'text', 17.72),
+  R('dark accent-blue on bg-base', token(dark, '--accent-blue'), token(dark, '--bg-base'), 'mark', 9.29),
+  R('light accent-blue on bg-base', token(light, '--accent-blue'), token(light, '--bg-base'), 'mark', 5.68),
+  R('court-line on light page bg-base', line, token(light, '--bg-base'), 'mark', 13.13),
+  R('wood on dark bg-base', wood, token(dark, '--bg-base'), 'mark', 11.55),
 ]
 
 const aFills = [0.12, 0.67].flatMap((a) => [

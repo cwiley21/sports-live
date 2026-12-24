@@ -131,15 +131,22 @@ def _link_players(db: Session, first: Optional[int], now: datetime, report: Iden
 
 
 def _link_games(db: Session, first: Optional[int], now: datetime, report: IdentityReport) -> None:
+    from src.nflverse.duplicates import duplicate_espn_ids
+
+    dup_by_season: dict = {}
     for g in db.execute(select(NflverseGame).order_by(NflverseGame.game_id)).scalars():
         if first is None or g.season < first:
             report.bump("game", "outside_app_history")
             continue
+        if g.season not in dup_by_season:
+            dup_by_season[g.season] = duplicate_espn_ids(db, g.season)
+        # Shared duplicate rule (WR-05): a duplicate ESPN id is quarantined, as in the seed job.
+        duplicate = bool(g.espn) and g.espn in dup_by_season[g.season]
         day = _date(g.gameday)
         rec = ProviderRecord(
             provider=PROVIDER, sport=SPORT, entity_type="game", provider_key=g.game_id,
             name=f"{g.away_team} @ {g.home_team}", team_abbr=g.home_team,
-            crosswalk={"espn": g.espn} if g.espn else {}, as_of_date=day,
+            crosswalk={"espn": g.espn} if g.espn and not duplicate else {}, as_of_date=day,
             extra={"game_date": day.isoformat() if day else None,
                    "home_team_abbr": g.home_team, "away_team_abbr": g.away_team})
         _tally(report, "game", link_record(db, rec, now=now).outcome)

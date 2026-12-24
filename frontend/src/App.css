@@ -1,66 +1,66 @@
 /* ============================================
-   MIDNIGHT ARENA — Design System
+   CRISP SWISS BROADCAST — Design System
    ============================================ */
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Backgrounds */
-  --bg-deep: #060a13;
-  --bg-base: #0a0e1a;
-  --bg-surface: #111728;
-  --bg-elevated: #161d30;
-  --bg-card: #1a2138;
-  --bg-card-hover: #1e2640;
-  --bg-input: #0d1220;
+  /* Backgrounds (matte obsidian-zinc) */
+  --bg-deep: #070709;
+  --bg-base: #09090b;
+  --bg-surface: #111113;
+  --bg-elevated: #18181b;
+  --bg-card: #111113;
+  --bg-card-hover: #18181c;
+  --bg-input: #0e0e11;
 
-  /* Accent Colors */
-  --accent-green: #00e676;
-  --accent-green-dim: #00c853;
-  --accent-green-glow: rgba(0, 230, 118, 0.15);
-  --accent-green-muted: rgba(0, 230, 118, 0.08);
-  --accent-purple: #b388ff;
-  --accent-purple-dim: #9c27b0;
-  --accent-purple-glow: rgba(179, 136, 255, 0.15);
-  --accent-red: #ff5252;
-  --accent-red-glow: rgba(255, 82, 82, 0.25);
-  --accent-amber: #ffab40;
-  --accent-blue: #448aff;
-  --accent-gold: #ffd740;
+  /* Semantic Accent Colors (data deltas & live state only) */
+  --accent-green: #22c55e;
+  --accent-green-dim: #16a34a;
+  --accent-green-glow: rgba(34, 197, 94, 0.12);
+  --accent-green-muted: rgba(34, 197, 94, 0.1);
+  --accent-purple: #e4e4e7;
+  --accent-purple-dim: #27272a;
+  --accent-purple-glow: rgba(255, 255, 255, 0.08);
+  --accent-red: #ef4444;
+  --accent-red-glow: rgba(239, 68, 68, 0.16);
+  --accent-amber: #f59e0b;
+  --accent-blue: #38bdf8;
+  --accent-gold: #eab308;
 
   /* Text */
-  --text-primary: #e8ecf4;
-  --text-secondary: #7a839b;
-  --text-muted: #4a5268;
-  --text-bright: #ffffff;
+  --text-primary: #e4e4e7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-bright: #fafafa;
 
   /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-light: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(0, 230, 118, 0.3);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-light: rgba(255, 255, 255, 0.14);
+  --border-accent: rgba(255, 255, 255, 0.28);
 
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow-green: 0 0 20px rgba(0, 230, 118, 0.15);
-  --shadow-glow-red: 0 0 20px rgba(255, 82, 82, 0.2);
+  /* Flat Swiss elevation */
+  --shadow-sm: none;
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-glow-green: none;
+  --shadow-glow-red: none;
 
   /* Derived surfaces / tints */
-  --surface-glass: rgba(10, 14, 26, 0.85);
+  --surface-glass: rgba(9, 9, 11, 0.94);
   --surface-sheen: rgba(255, 255, 255, 0.02);
-  --accent-green-pressed: #00a152;
-  --accent-purple-pressed: #7b1fa2;
-  --accent-green-tint: rgba(0, 230, 118, 0.1);
-  --accent-purple-tint: rgba(179, 136, 255, 0.1);
-  --accent-purple-border: rgba(179, 136, 255, 0.3);
-  --accent-red-tint: rgba(255, 82, 82, 0.04);
-  --accent-red-border: rgba(255, 82, 82, 0.3);
-  --accent-red-border-strong: rgba(255, 82, 82, 0.5);
-  --accent-red-bg: rgba(255, 82, 82, 0.08);
-  --accent-red-line: rgba(255, 82, 82, 0.2);
-  --accent-amber-tint: rgba(255, 171, 64, 0.12);
+  --accent-green-pressed: #15803d;
+  --accent-purple-pressed: #3f3f46;
+  --accent-green-tint: rgba(34, 197, 94, 0.1);
+  --accent-purple-tint: rgba(255, 255, 255, 0.06);
+  --accent-purple-border: rgba(255, 255, 255, 0.2);
+  --accent-red-tint: rgba(239, 68, 68, 0.06);
+  --accent-red-border: rgba(239, 68, 68, 0.35);
+  --accent-red-border-strong: rgba(239, 68, 68, 0.55);
+  --accent-red-bg: rgba(239, 68, 68, 0.09);
+  --accent-red-line: rgba(239, 68, 68, 0.25);
+  --accent-amber-tint: rgba(245, 158, 11, 0.12);
   --shadow-ink-sm: rgba(0, 0, 0, 0.3);
   --shadow-ink-md: rgba(0, 0, 0, 0.4);
 
@@ -88,11 +88,11 @@
   --space-xl: 32px;
   --space-2xl: 48px;
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* Radii (crisp Swiss geometry) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
   --radius-full: 999px;
 
   /* Transitions */
@@ -103,57 +103,57 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg-deep: #f2f3f7;
-  --bg-base: #f7f8fb;
+  --bg-deep: #f4f4f5;
+  --bg-base: #fafafa;
   --bg-surface: #ffffff;
-  --bg-elevated: #eef0f5;
+  --bg-elevated: #f4f4f5;
   --bg-card: #ffffff;
-  --bg-card-hover: #f3f5fa;
-  --bg-input: #f0f2f7;
+  --bg-card-hover: #f4f4f5;
+  --bg-input: #f4f4f5;
 
-  --accent-green: #00994d;
-  --accent-green-dim: #007a3d;
-  --accent-green-glow: rgba(0, 153, 77, 0.15);
-  --accent-green-muted: rgba(0, 153, 77, 0.08);
-  --accent-purple: #7c4dff;
-  --accent-purple-dim: #6a1b9a;
-  --accent-purple-glow: rgba(124, 77, 255, 0.15);
-  --accent-red: #d32f2f;
-  --accent-red-glow: rgba(211, 47, 47, 0.2);
-  --accent-amber: #e65100;
-  --accent-blue: #1565c0;
-  --accent-gold: #b8860b;
+  --accent-green: #16a34a;
+  --accent-green-dim: #15803d;
+  --accent-green-glow: rgba(22, 163, 74, 0.12);
+  --accent-green-muted: rgba(22, 163, 74, 0.08);
+  --accent-purple: #18181b;
+  --accent-purple-dim: #e4e4e7;
+  --accent-purple-glow: rgba(24, 24, 27, 0.08);
+  --accent-red: #dc2626;
+  --accent-red-glow: rgba(220, 38, 38, 0.14);
+  --accent-amber: #d97706;
+  --accent-blue: #0369a1;
+  --accent-gold: #ca8a04;
 
-  --text-primary: #1a1f2e;
-  --text-secondary: #566074;
-  --text-muted: #8a93a6;
-  --text-bright: #0b0f1a;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --text-bright: #09090b;
 
-  --border-subtle: rgba(0, 0, 0, 0.07);
-  --border-light: rgba(0, 0, 0, 0.12);
-  --border-accent: rgba(0, 153, 77, 0.35);
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-light: rgba(0, 0, 0, 0.14);
+  --border-accent: rgba(0, 0, 0, 0.32);
 
-  --shadow-sm: 0 2px 8px rgba(20, 30, 60, 0.08);
-  --shadow-md: 0 4px 16px rgba(20, 30, 60, 0.1);
-  --shadow-lg: 0 8px 32px rgba(20, 30, 60, 0.14);
-  --shadow-glow-green: 0 0 20px rgba(0, 153, 77, 0.12);
-  --shadow-glow-red: 0 0 20px rgba(211, 47, 47, 0.15);
+  --shadow-sm: none;
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.1);
+  --shadow-glow-green: none;
+  --shadow-glow-red: none;
 
-  --surface-glass: rgba(255, 255, 255, 0.85);
-  --surface-sheen: rgba(0, 0, 0, 0.015);
-  --accent-green-pressed: #007a3d;
-  --accent-purple-pressed: #5e35b1;
-  --accent-green-tint: rgba(0, 153, 77, 0.1);
-  --accent-purple-tint: rgba(124, 77, 255, 0.1);
-  --accent-purple-border: rgba(124, 77, 255, 0.3);
-  --accent-red-tint: rgba(211, 47, 47, 0.04);
-  --accent-red-border: rgba(211, 47, 47, 0.3);
-  --accent-red-border-strong: rgba(211, 47, 47, 0.5);
-  --accent-red-bg: rgba(211, 47, 47, 0.07);
-  --accent-red-line: rgba(211, 47, 47, 0.2);
-  --accent-amber-tint: rgba(230, 81, 0, 0.1);
-  --shadow-ink-sm: rgba(20, 30, 60, 0.12);
-  --shadow-ink-md: rgba(20, 30, 60, 0.18);
+  --surface-glass: rgba(250, 250, 250, 0.94);
+  --surface-sheen: rgba(0, 0, 0, 0.02);
+  --accent-green-pressed: #166534;
+  --accent-purple-pressed: #d4d4d8;
+  --accent-green-tint: rgba(22, 163, 74, 0.08);
+  --accent-purple-tint: rgba(24, 24, 27, 0.06);
+  --accent-purple-border: rgba(24, 24, 27, 0.2);
+  --accent-red-tint: rgba(220, 38, 38, 0.05);
+  --accent-red-border: rgba(220, 38, 38, 0.32);
+  --accent-red-border-strong: rgba(220, 38, 38, 0.5);
+  --accent-red-bg: rgba(220, 38, 38, 0.07);
+  --accent-red-line: rgba(220, 38, 38, 0.2);
+  --accent-amber-tint: rgba(217, 119, 6, 0.1);
+  --shadow-ink-sm: rgba(0, 0, 0, 0.08);
+  --shadow-ink-md: rgba(0, 0, 0, 0.12);
 }
 
 @media (max-width: 768px) {
@@ -316,15 +316,17 @@ h1, h2, h3, h4, h5, h6 {
 
 .logo {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  background: linear-gradient(135deg, var(--accent-green) 0%, var(--accent-blue) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  letter-spacing: -0.025em;
+  color: var(--text-bright);
   margin: 0;
   user-select: none;
+}
+
+.logo a {
+  color: var(--text-bright);
+  text-decoration: none;
 }
 
 .nav-links {
@@ -336,25 +338,23 @@ h1, h2, h3, h4, h5, h6 {
 .nav-links a {
   color: var(--text-secondary);
   text-decoration: none;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  padding: 8px 16px;
-  border-radius: var(--radius-sm);
-  transition: all 0.2s var(--ease-out);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 18px 10px;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
   position: relative;
 }
 
 .nav-links a:hover {
-  color: var(--text-primary);
-  background: var(--bg-elevated);
+  color: var(--text-bright);
 }
 
 .nav-links a.active {
-  color: var(--accent-green);
-  background: var(--accent-green-muted);
+  color: var(--text-bright);
+  font-weight: 700;
+  border-bottom-color: var(--text-bright);
 }
 
 .wallet-badge {
@@ -394,6 +394,78 @@ h1, h2, h3, h4, h5, h6 {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 var(--space-lg);
+}
+
+/* Shared Crisp Swiss state cards (Login / DemoUnavailable) */
+.swiss-state-shell {
+  max-width: 460px;
+  margin: 56px auto;
+  padding: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.swiss-state-shell h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-bright);
+}
+.swiss-state-shell p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.swiss-state-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.swiss-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid var(--text-bright);
+  border-radius: var(--radius-sm);
+  background: var(--text-bright);
+  color: var(--bg-base);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.swiss-btn-primary:disabled {
+  background: var(--bg-elevated);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.swiss-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .loading {

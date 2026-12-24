@@ -4,6 +4,7 @@ import '../styles/GameCard.css';
 import { prefetchGame } from '../hooks/useGamesQuery';
 import { preloadGameDetail } from '../routes/lazyPages';
 import type { Game, Team } from '../api/client';
+import type { ScoreContextEntry } from '../api/gameInsights';
 import { SPORTS, periodBadge, type SportId } from '../config/sports';
 import { pickAccent } from '../utils/teamColor';
 import { TeamLogo, useDataTheme } from './TeamLogo';
@@ -13,6 +14,7 @@ import { TeamLink } from './TeamLink';
 interface GameCardProps {
   game: Game;
   sport: SportId;
+  context?: ScoreContextEntry;
   onSelect: (gameId: string) => void;
   compact?: boolean;
   /** Full-width row with top performers (Scores page). */
@@ -107,7 +109,7 @@ function Performers({ game, sport }: { game: Game; sport: SportId }) {
   );
 }
 
-export function GameCard({ game, sport, onSelect, compact = false, wide = false }: GameCardProps) {
+export function GameCard({ game, sport, context, onSelect, compact = false, wide = false }: GameCardProps) {
   const theme = useDataTheme();
   const queryClient = useQueryClient();
   const warm = () => {
@@ -214,6 +216,24 @@ export function GameCard({ game, sport, onSelect, compact = false, wide = false 
           </>
         )}
         {isSpring && <span className="gc-pill">{cfg.preseasonLabel}</span>}
+        {context && (context.weather || context.rest_edge || (context.spread_move != null && context.spread_move !== 0) || context.roof) && (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 4 }}>
+            {context.weather?.temp_f != null ? (
+              <span className="sw-tag">
+                {Math.round(context.weather.temp_f)}°F
+                {context.weather.wind_mph != null ? ` · ${Math.round(context.weather.wind_mph)} mph` : ''}
+              </span>
+            ) : context.roof ? (
+              <span className="sw-tag">{context.roof}</span>
+            ) : null}
+            {context.rest_edge && <span className="sw-tag pos">{context.rest_edge}</span>}
+            {context.spread_move != null && context.spread_move !== 0 && (
+              <span className="sw-tag warn">
+                Spr {context.spread_move > 0 ? `+${context.spread_move}` : context.spread_move}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {wide && <Performers game={game} sport={sport} />}

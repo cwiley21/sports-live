@@ -34,6 +34,13 @@ def normalise_abbr(code: str) -> str:
     return _DISPLAY_ALIASES.get(c, c)
 
 
+def canonical_abbr(code: str) -> str:
+    """normalise_abbr plus relocated-team codes (SD->LAC, OAK->LV, STL->LAR) for seasons
+    before the move, so a team's history keys on its current display code."""
+    c = (code or "").strip().upper()
+    return normalise_abbr(HISTORICAL_ALIASES.get(c, c))
+
+
 def resolve_team(code: str, *, historical: bool = False) -> str:
     """Return the ESPN team id for an nflverse team code."""
     c = (code or "").strip().upper()

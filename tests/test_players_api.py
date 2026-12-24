@@ -113,19 +113,6 @@ def test_team_vs_team(client):
     assert client.get("/teams/xyz/1/vs/2").status_code in (404, 422)
 
 
-def test_legacy_gamelog_route_not_shadowed(client, monkeypatch):
-    called = {}
-
-    async def fake(player_id, limit=5):
-        called["id"] = player_id
-        return {"playerId": player_id, "player": "Legacy", "labels": [], "games": [], "lastUpdated": "x"}
-
-    monkeypatch.setattr(main.data, "get_player_gamelog", fake)
-    r = client.get("/players/123/gamelog")
-    assert called.get("id") == "123", r.text
-    assert r.status_code == 200 and r.json()["player"] == "Legacy"
-
-
 def test_boxscore_athletes_have_id():
     for fx in ("espn_nfl_summary_final.json", "espn_nba_summary_final.json"):
         data = json.loads((FIX / fx).read_text(encoding="utf-8"))

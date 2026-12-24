@@ -15,6 +15,7 @@ from src.core.resilience import CircuitBreaker
 from src.providers import base, capabilities, registry
 from src.providers.base import (
     CapabilityUnavailable,
+    ProviderRefused,
     FinalScore,
     ProviderSpec,
     ProviderTransientError,
@@ -373,3 +374,112 @@ def test_dropin_provider_is_routed_without_core_changes(tmp_path, monkeypatch):
     finally:
         for name in [n for n in sys.modules if n.startswith("src.providers.zz_")]:
             del sys.modules[name]
+
+
+# ----------------------------------------------------------------------------- tagged dispatch
+
+class _Live:
+    def __init__(self, result=None, error=None):
+        self.result, self.error, self.calls = result, error, []
+
+    async def fetch_live_scoreboard(self, sport, *, request_context):
+        await request_context.before_request(1)
+        self.calls.append(sport)
+        if self.error:
+            raise self.error
+        return self.result
+
+
+def _live_add(key, adapter):
+    registry.register_provider(_spec(key, adapter, capabilities=frozenset({base.LIVE_SCOREBOARD})))
+    capabilities.add_route("nfl", base.LIVE_SCOREBOARD, key)
+
+
+async def test_tagged_falls_through_refused_and_returns_key(synthetic):
+    _live_add("aa", _Live(error=ProviderRefused("HTTP 403")))
+    _live_add("bb", _Live(result={"x": 1}))
+    assert await capabilities.execute_capability_tagged("nfl", base.LIVE_SCOREBOARD) == ("bb", {"x": 1})
+    assert await capabilities.execute_capability("nfl", base.LIVE_SCOREBOARD) == {"x": 1}
+
+
+async def test_tagged_all_fail_raises_with_both_causes(synthetic):
+    _live_add("aa", _Live(error=ProviderRefused("denied apiKey=SECRET123")))
+    _live_add("bb", _Live(error=ProviderTransientError("down")))
+    with pytest.raises(CapabilityUnavailable) as err:
+        await capabilities.execute_capability_tagged("nfl", base.LIVE_SCOREBOARD)
+    text = " ".join(err.value.causes)
+    assert any(c.startswith("aa:") for c in err.value.causes) and any(c.startswith("bb:") for c in err.value.causes)
+    assert "SECRET123" not in text and "http" not in text.lower()
+
+
+async def test_tagged_non_transient_propagates(synthetic):
+    second = _Live(result={"x": 1})
+    _live_add("aa", _Live(error=ValueError("bad")))
+    _live_add("bb", second)
+    with pytest.raises(ValueError):
+        await capabilities.execute_capability_tagged("nfl", base.LIVE_SCOREBOARD)
+    assert second.calls == []
+
+
+# ----------------------------------------------------------------------------- ESPN live ports
+
+LIVE_CAPS = (base.LIVE_SCOREBOARD, base.GAME_SUMMARY, base.LIVE_PLAYS, base.LIVE_BOXSCORE)
+
+
+def test_espn_routes_all_live_capabilities():
+    for sport in SPORTS:
+        for cap in LIVE_CAPS:
+            assert capabilities.route_keys(sport, cap) == ("espn",)
+
+
+@pytest.mark.parametrize("sport", SPORTS)
+async def test_espn_live_scoreboard_tagged(espn, sport):
+    async with upstream.http_pool():
+        key, body = await capabilities.execute_capability_tagged(sport, base.LIVE_SCOREBOARD)
+    assert key == "espn" and isinstance(body, dict) and body.get("games")
+
+
+@pytest.mark.parametrize("sport", SPORTS)
+async def test_espn_live_ports_pass_fresh_only(sport, monkeypatch):
+    mod = {"nfl": nfl, "nba": nba, "mlb": mlb}[sport]
+    seen = {}
+
+    def rec(name):
+        async def fn(*args, **kw):
+            seen[name] = (args, kw)
+            return {"ok": name}
+        return fn
+
+    for name in ("get_scoreboard", "get_game_summary", "get_plays", "get_boxscore"):
+        monkeypatch.setattr(mod, name, rec(name))
+    assert (await capabilities.execute_capability_tagged(sport, base.LIVE_SCOREBOARD))[0] == "espn"
+    await capabilities.execute_capability_tagged(sport, base.GAME_SUMMARY, game_key="G1")
+    await capabilities.execute_capability_tagged(sport, base.LIVE_PLAYS, game_key="G1", limit=7, offset=3)
+    await capabilities.execute_capability_tagged(sport, base.LIVE_BOXSCORE, game_key="G1")
+    assert len(seen) == 4
+    assert all(kw.get("fresh_only") is True for _, kw in seen.values())
+    args, kw = seen["get_plays"]
+    assert args[0] == "G1" and (kw.get("limit", None) == 7 or 7 in args) and (kw.get("offset", None) == 3 or 3 in args)
+
+
+async def test_espn_live_403_falls_to_fake_fallback(espn, monkeypatch):
+    def deny(request):
+        return httpx.Response(403, json={})
+    monkeypatch.setattr(upstream.httpx, "AsyncClient",
+                        lambda **kw: _REAL_CLIENT(transport=httpx.MockTransport(deny), **kw))
+    registry.register_provider(_spec("fake", _Live(result={"games": []}),
+                                     capabilities=frozenset({base.LIVE_SCOREBOARD})))
+    reg, routes = registry.snapshot_state(), capabilities.snapshot_state()
+    try:
+        capabilities.add_route("nfl", base.LIVE_SCOREBOARD, "fake")
+        async with upstream.http_pool():
+            key, body = await capabilities.execute_capability_tagged("nfl", base.LIVE_SCOREBOARD)
+        assert (key, body) == ("fake", {"games": []})
+    finally:
+        registry.restore_state(reg)
+        capabilities.restore_state(routes)
+
+
+async def test_espn_live_ports_require_game_key(espn):
+    with pytest.raises(ValueError):
+        await capabilities.execute_capability_tagged("nfl", base.GAME_SUMMARY, game_key="")

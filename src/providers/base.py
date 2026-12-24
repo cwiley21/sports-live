@@ -13,7 +13,12 @@ BOX_SCORE = "box_score"
 INJURIES = "injuries"
 ROSTER = "roster"
 ANALYTICS = "analytics"
-CAPABILITIES = frozenset({SCORES, BOX_SCORE, INJURIES, ROSTER, ANALYTICS})
+LIVE_SCOREBOARD = "live_scoreboard"
+GAME_SUMMARY = "game_summary"
+LIVE_PLAYS = "live_plays"
+LIVE_BOXSCORE = "live_boxscore"
+CAPABILITIES = frozenset({SCORES, BOX_SCORE, INJURIES, ROSTER, ANALYTICS,
+                          LIVE_SCOREBOARD, GAME_SUMMARY, LIVE_PLAYS, LIVE_BOXSCORE})
 SPORTS = ("nfl", "nba", "mlb")
 
 ACCESS_CLASSES = frozenset({"public", "restricted"})
@@ -27,6 +32,10 @@ OPERATIONS = {
     INJURIES: "fetch_injuries",
     ROSTER: "fetch_roster",
     ANALYTICS: "fetch_analytics",
+    LIVE_SCOREBOARD: "fetch_live_scoreboard",
+    GAME_SUMMARY: "fetch_game_summary",
+    LIVE_PLAYS: "fetch_live_plays",
+    LIVE_BOXSCORE: "fetch_live_boxscore",
 }
 
 
@@ -36,6 +45,10 @@ class ProviderTransientError(Exception):
 
 class ProviderThrottled(ProviderTransientError):
     """The provider asked us to slow down (rate/QPS limit, not quota or auth). Retry after a pause."""
+
+
+class ProviderRefused(ProviderTransientError):
+    """The provider refused this server (401/403): fall back immediately and use the long breaker cooldown."""
 
 
 class CapabilityUnavailable(Exception):
@@ -139,3 +152,24 @@ class RosterAdapter(Protocol):
 class AnalyticsAdapter(Protocol):
     async def fetch_analytics(self, sport: str, *, partition_key: str, cursor: dict,
                               request_context: RequestContext) -> AnalyticsBatch: ...
+
+
+@runtime_checkable
+class LiveScoreboardAdapter(Protocol):
+    async def fetch_live_scoreboard(self, sport: str, *, request_context: RequestContext) -> dict: ...
+
+
+@runtime_checkable
+class GameSummaryAdapter(Protocol):
+    async def fetch_game_summary(self, sport: str, game_key: str, *, request_context: RequestContext) -> dict: ...
+
+
+@runtime_checkable
+class LivePlaysAdapter(Protocol):
+    async def fetch_live_plays(self, sport: str, game_key: str, limit: int = 50, offset: int = 0, *,
+                               request_context: RequestContext) -> dict: ...
+
+
+@runtime_checkable
+class LiveBoxscoreAdapter(Protocol):
+    async def fetch_live_boxscore(self, sport: str, game_key: str, *, request_context: RequestContext) -> dict: ...

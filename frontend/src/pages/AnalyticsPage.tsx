@@ -12,6 +12,7 @@ import { NbaLeagueView } from '../components/analytics/league/NbaLeagueView';
 import { NflLeagueView } from '../components/analytics/league/NflLeagueView';
 import { MatchupView } from '../components/analytics/matchup/MatchupView';
 import { MATCHUP_KEYS } from '../components/analytics/matchup/matchupParams';
+import { ModelLabView } from '../components/analytics/ModelLabView';
 import { LabTab } from '../components/lab/LabTab';
 import { useLabAllowed } from '../hooks/useLab';
 import { useAppStore } from '../store/appStore';
@@ -21,14 +22,15 @@ type PublicSport = 'nfl' | 'nba';
 /** Anything other than 'nba' (including a missing parameter) is NFL, so old links keep working. */
 const parseSport = (v: string | null): PublicSport => (v === 'nba' ? 'nba' : 'nfl');
 
-type Section = 'league' | 'slate' | 'games' | 'matchup';
+type Section = 'league' | 'slate' | 'games' | 'matchup' | 'lab';
 
 /**
- * Whitelist parser. NFL: league | slate | matchup (default slate). NBA: league | games (default league), except
- * that a legacy NBA link carrying season, date or game keeps opening Games.
+ * Whitelist parser. NFL: league | slate | matchup | lab (default slate). NBA: league | games | lab (default league),
+ * except that a legacy NBA link carrying season, date or game keeps opening Games.
  */
 export const parseSection = (sport: PublicSport, p: URLSearchParams): Section => {
   const v = p.get('section');
+  if (v === 'lab') return 'lab';
   if (sport === 'nba') {
     if (v === 'league' || v === 'games') return v;
     return p.has('season') || p.has('date') || p.has('game') ? 'games' : 'league';
@@ -132,11 +134,13 @@ export function AnalyticsPage() {
       ? [
           { id: 'league' as Section, label: 'League' },
           { id: 'games' as Section, label: 'Games' },
+          { id: 'lab' as Section, label: 'Model Lab' },
         ]
       : [
           { id: 'league' as Section, label: 'League' },
           { id: 'slate' as Section, label: 'Model slate' },
           { id: 'matchup' as Section, label: 'Matchups' },
+          { id: 'lab' as Section, label: 'Model Lab' },
         ];
   const idPrefix = `analytics-${sport}`;
   const publicSearch = sport === 'nba' ? '?sport=nba' : '';
@@ -187,7 +191,9 @@ export function AnalyticsPage() {
         <>
           <AxSectionTabs tabs={tabs} active={section} onChange={changeSection} idPrefix={idPrefix} />
           <div role="tabpanel" id={panelId(idPrefix, section)} aria-labelledby={tabId(idPrefix, section)}>
-            {section === 'league' ? (
+            {section === 'lab' ? (
+              <ModelLabView sport={sport} />
+            ) : section === 'league' ? (
               sport === 'nba' ? (
                 <NbaLeagueView />
               ) : (

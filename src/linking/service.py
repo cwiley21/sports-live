@@ -241,7 +241,7 @@ def _insert(db, rec, snap, outcome, now, retry) -> LinkResult:
         if not retry:
             raise IntegrityError("provider link insert", {}, Exception("repeated link-key conflict"))
         return _link(db, rec, now, retry=False)
-    # uq_provider_player_target lost: keep the winner, store this key quarantined
+    # a partial target index (uq_provider_player_target or uq_provider_game_team_target) lost the race: keep the winner, store this key quarantined
     losing = _new_link(rec, snap, outcome, now, force_quarantine=True)
     if not _try_insert(db, losing):
         raise IntegrityError("provider link insert", {}, Exception("unexpected integrity failure"))

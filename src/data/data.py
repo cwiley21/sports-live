@@ -60,9 +60,6 @@ class SportDataProvider(Protocol):
     async def get_team_roster(self, team_id: str) -> list[dict]:
         ...
 
-    async def get_player_gamelog(self, player_id: str, limit: int = 5) -> dict:
-        ...
-
 
 async def get_scoreboard() -> dict:
     raise NotImplementedError("Use a sport-specific module such as data.nfl or data.nba.")
@@ -88,5 +85,3 @@ async def get_team_roster(team_id: str) -> list[dict]:
     raise NotImplementedError("Use a sport-specific module such as data.nfl or data.nba.")
 
 
-async def get_player_gamelog(player_id: str, limit: int = 5) -> dict:
-    raise NotImplementedError("Use a sport-specific module such as data.nfl or data.nba.")

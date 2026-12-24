@@ -153,9 +153,16 @@ def test_game_only_by_crosswalk_and_never_created(db):
     assert wrong_sport.kind == "quarantine"
     provider_only = match_game(db, rec(case("games", "h"), "nfl", "game"))
     assert (provider_only.kind, provider_only.candidates) == ("quarantine", [])
+    # no crosswalk and no schedule fields: quarantine, nothing guessed from abbreviations
     same_day = ProviderRecord("fixture_b", "nfl", "game", "B-G7", team_abbr="AAA", as_of_date=date(2025, 9, 7))
     out = match_game(db, same_day)
-    assert out.kind == "quarantine" and [c.internal_key for c in out.candidates] == ["espn:G1"]
+    assert out.kind == "quarantine" and out.internal_key is None
+    # schedule contract: team keys resolve by ESPN team id; no such game exists -> no guess
+    sched = ProviderRecord("fixture_b", "nfl", "game", "B-G8", extra={
+        "season": 2025, "season_type": "REG", "week": 1, "kickoff_utc": "2025-09-07T17:00:00",
+        "home_team_key": "AAA", "away_team_key": "ZZZ"})
+    out = match_game(db, sched)
+    assert (out.kind, out.reason, out.internal_key) == ("quarantine", "no_team_link", None)
     assert db.scalar(select(func.count()).select_from(Game)) == before
 
 

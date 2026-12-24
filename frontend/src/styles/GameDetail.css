@@ -17,11 +17,11 @@
   gap: var(--space-md);
   min-width: 0;
   padding: var(--space-sm);
-  border-top: 3px solid var(--team-accent);
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--team-accent) 18%, transparent), transparent 70%);
+  border-left: 4px solid var(--team-accent);
+  border-radius: 0;
+  background: transparent;
 }
-.gd-side-home { flex-direction: row-reverse; text-align: right; }
+.gd-side-home { flex-direction: row-reverse; text-align: right; border-left: 0; border-right: 4px solid var(--team-accent); }
 .gd-side-meta { min-width: 0; flex: 1; }
 .gd-team-name {
   font-family: var(--font-display);

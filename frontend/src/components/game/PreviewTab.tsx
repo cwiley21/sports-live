@@ -5,6 +5,7 @@ import { MyPicksPanel } from './MyPicksPanel';
 import { OddsSection } from './OddsSection';
 import { PlayerMatchups } from './PlayerMatchups';
 import { TopPlayers } from './TopPlayers';
+import { GameContextCards } from './GameContextCards';
 import { PlayerLink } from '../PlayerLink';
 import '../../styles/GameDetail.css';
 
@@ -159,6 +160,8 @@ export function PreviewTab({ game, sport }: { game: GameDetailData; sport: Sport
           )}
         </section>
       )}
+
+      <GameContextCards game={game} sport={sport} />
 
       <MyPicksPanel gameId={game.id} compact />
 

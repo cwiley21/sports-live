@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Awaitable, Callable, Optional, Union
+from typing import Any, Awaitable, Callable, Optional, Union
 
 from src.core.resilience import redact_secrets
 from src.providers import registry
@@ -107,21 +107,38 @@ async def execute_operation(
     return await port(request_context=context, **inputs)
 
 
-async def execute_capability(sport: str, capability: str, *, reserve_budget=None, **inputs):
-    """Walk routes_for in order; fall back only on ProviderTransientError.
+async def execute_capability_tagged(sport: str, capability: str, *, reserve_budget=None,
+                                    skip_unresolvable_budgeted: bool = False,
+                                    **inputs) -> tuple[str, Any]:
+    """Walk routes_for in order; fall back only on ProviderTransientError. Returns (provider_key, value).
 
-    BudgetRefused (raised by the injected resolver) and data-shape errors propagate.
+    BudgetRefused (raised by the injected resolver) and data-shape errors propagate. A budgeted
+    route with no resolver fails closed (ValueError) unless `skip_unresolvable_budgeted` is set, in
+    which case it is skipped with a recorded cause (the live gateway's display-only chain).
     """
     _check(sport, capability)
     operation = OPERATIONS[capability]
     causes = []
     for spec in routes_for(sport, capability):
+        if skip_unresolvable_budgeted and spec.budget_kind is not None and reserve_budget is None:
+            # A budgeted route cannot run without a resolver (execute_operation fails closed with
+            # ValueError). Skip it so the rest of the chain and the caller's stale tier still run.
+            logger.warning("provider %s skipped for %s/%s: budgeted, no reserve_budget resolver",
+                           spec.key, sport, capability)
+            causes.append(f"{spec.key}: skipped (budgeted, no reserve_budget resolver)")
+            continue
         try:
-            return await execute_operation(spec, operation, reserve_budget=reserve_budget, sport=sport, **inputs)
+            value = await execute_operation(spec, operation, reserve_budget=reserve_budget, sport=sport, **inputs)
+            return spec.key, value
         except ProviderTransientError as exc:
             logger.warning("provider %s transient failure for %s/%s", spec.key, sport, capability)
             causes.append(f"{spec.key}: {_redact(exc)}")
     raise CapabilityUnavailable(f"no provider available for {sport}/{capability}", tuple(causes))
+
+
+async def execute_capability(sport: str, capability: str, *, reserve_budget=None, **inputs):
+    """Same dispatch as execute_capability_tagged, returning only the value."""
+    return (await execute_capability_tagged(sport, capability, reserve_budget=reserve_budget, **inputs))[1]
 
 
 def snapshot_state() -> dict:

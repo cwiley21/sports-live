@@ -7,6 +7,7 @@ import { AxChip } from '../analytics/AxChip';
 import { AxNumeralStrip, AxNumeralTile } from '../analytics/AxNumeralTile';
 import { AxError, AxSkeleton } from '../analytics/AxStates';
 import { SourceTag } from '../analytics/public/SourceTag';
+import { humanModelName } from '../../utils/modelNames';
 import '../../styles/Analytics.css';
 import '../../styles/GameDetail.css';
 import '../../styles/AnalyticsPage.css';
@@ -175,10 +176,14 @@ function ModelCard({
     resultText = `Final: ${winner} won; the model gave ${winner} ${pct0(given)}.`;
   }
 
+  const friendlyTitle = humanModelName(model.model_key, model.display_name, sport);
+  const labelSuffix = model.label.includes(' - ') ? ` · ${model.label.split(' - ').slice(1).join(' - ')}` : '';
+  const headingText = `${friendlyTitle}${labelSuffix}`;
+
   return (
-    <section className="gd-card analytics-card" aria-label={model.label}>
+    <section className="gd-card analytics-card" aria-label={headingText}>
       <span className="ax-label analytics-variant">{variantLabel(model.variant)}</span>
-      <h3 className="gd-card-title analytics-card__title">{model.label}</h3>
+      <h3 className="gd-card-title analytics-card__title">{headingText}</h3>
 
       {hasPrediction ? (
         <h4 className="ax-label analytics-part__heading">

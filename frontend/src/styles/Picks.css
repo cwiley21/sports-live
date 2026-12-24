@@ -43,9 +43,9 @@
 }
 
 .rail-chip.active {
-  border-color: var(--accent-purple);
-  background: var(--accent-purple-dim);
-  color: white;
+  border-color: var(--text-bright);
+  background: var(--text-bright);
+  color: var(--bg-base);
 }
 
 .rail-chip.is-locked,
@@ -79,9 +79,9 @@
 }
 
 .stat-chip.active {
-  background: var(--accent-purple-dim);
-  color: white;
-  border-color: var(--accent-purple);
+  background: var(--text-bright);
+  color: var(--bg-base);
+  border-color: var(--text-bright);
 }
 
 .prop-search {
@@ -299,41 +299,41 @@
   margin-top: var(--space-xs);
 }
 
-/* My picks */
-.view-switch { margin-bottom: var(--space-md, 12px); }
-.my-picks__summary { color: var(--text-secondary, #888); margin: var(--space-sm, 8px) 0; }
-.my-picks__list { display: flex; flex-direction: column; gap: var(--space-sm, 8px); margin: var(--space-sm, 8px) 0; }
-.pick-card { border: 1px solid var(--border-color, #333); border-radius: 8px; padding: var(--space-sm, 10px) var(--space-md, 12px); }
-.pick-card--live { border-color: var(--accent, #e5484d); }
-.pick-card--won { border-left: 3px solid #2e9e5b; }
-.pick-card--lost { border-left: 3px solid #d64545; }
-.pick-card__row { display: flex; justify-content: space-between; gap: var(--space-md, 12px); }
+/* My picks (Crisp Swiss tokens — no hardcoded hexes or undefined vars) */
+.view-switch { margin-bottom: var(--space-md); }
+.my-picks__summary { color: var(--text-secondary); margin: var(--space-sm) 0; }
+.my-picks__list { display: flex; flex-direction: column; gap: var(--space-sm); margin: var(--space-sm) 0; }
+.pick-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-card); padding: var(--space-sm) var(--space-md); }
+.pick-card--live { border-color: var(--accent-red); }
+.pick-card--won { border-left: 3px solid var(--accent-green); }
+.pick-card--lost { border-left: 3px solid var(--accent-red); }
+.pick-card__row { display: flex; justify-content: space-between; gap: var(--space-md); }
 .pick-card__main, .pick-card__side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pick-card__side { align-items: flex-end; text-align: right; }
-.pick-card__label { font-weight: 600; }
-.pick-card__stake, .pick-card__returns { font-size: 0.85em; color: var(--text-secondary, #888); }
-.pick-card__status--won { color: #2e9e5b; }
-.pick-card__status--lost { color: #d64545; }
+.pick-card__label { font-weight: 600; color: var(--text-bright); }
+.pick-card__stake, .pick-card__returns { font-size: 0.85em; color: var(--text-secondary); }
+.pick-card__status--won { color: var(--accent-green); }
+.pick-card__status--lost { color: var(--accent-red); }
 .pick-card__live { margin: 4px 0; font-size: 0.9em; }
-.pick-card__busted { color: #d64545; font-size: 0.85em; font-weight: 600; }
+.pick-card__busted { color: var(--accent-red); font-size: 0.85em; font-weight: 600; }
 .parlay-legs { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.parlay-leg { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; border-top: 1px solid var(--border-color, #333); }
-.parlay-leg__row { display: flex; justify-content: space-between; gap: var(--space-sm, 8px); }
-.parlay-leg__game { font-size: 0.8em; color: var(--text-secondary, #888); }
+.parlay-leg { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; border-top: 1px solid var(--border-subtle); }
+.parlay-leg__row { display: flex; justify-content: space-between; gap: var(--space-sm); }
+.parlay-leg__game { font-size: 0.8em; color: var(--text-secondary); }
 .parlay-leg__pick { font-weight: 600; }
-.parlay-leg__odds { color: var(--text-secondary, #888); margin-left: 6px; font-weight: 400; }
+.parlay-leg__odds { color: var(--text-secondary); margin-left: 6px; font-weight: 400; }
 .parlay-leg__status { font-size: 0.85em; }
-.parlay-leg__status--won { color: #2e9e5b; }
-.parlay-leg__status--lost { color: #d64545; }
-.parlay-leg__status--live { color: var(--accent, #e5484d); }
-.parlay-leg__status--push, .parlay-leg__status--void, .parlay-leg__status--pending { color: var(--text-secondary, #888); }
+.parlay-leg__status--won { color: var(--accent-green); }
+.parlay-leg__status--lost { color: var(--accent-red); }
+.parlay-leg__status--live { color: var(--accent-red); }
+.parlay-leg__status--push, .parlay-leg__status--void, .parlay-leg__status--pending { color: var(--text-secondary); }
 .parlay-leg__live { font-size: 0.85em; }
-.parlay-leg__hint--covering { color: #2e9e5b; }
-.parlay-leg__hint--not_covering { color: #d64545; }
+.parlay-leg__hint--covering { color: var(--accent-green); }
+.parlay-leg__hint--not_covering { color: var(--accent-red); }
 .sgp-strip { display: inline-flex; gap: 6px; margin: 4px 8px 4px 0; }
-.sgp-strip__mark--hit { color: #2e9e5b; }
-.sgp-strip__mark--miss { color: #d64545; }
-.sgp-strip__mark--pending, .sgp-strip__mark--void { color: var(--text-secondary, #888); }
+.sgp-strip__mark--hit { color: var(--accent-green); }
+.sgp-strip__mark--miss { color: var(--accent-red); }
+.sgp-strip__mark--pending, .sgp-strip__mark--void { color: var(--text-secondary); }
 
 /* ---- Legacy Picks styles ---- */
 .off-season-notice {

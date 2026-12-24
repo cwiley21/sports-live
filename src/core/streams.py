@@ -15,6 +15,8 @@ _END = object()
 _QUEUE_SIZE = 4
 # Errors describe a moment, not state: never replay one to a viewer who joins later.
 _TRANSIENT_EVENTS = ("upstream_error",)
+# Replayed first so a late joiner learns the data's provenance before the snapshot it describes.
+_REPLAY_FIRST = ("provenance",)
 
 
 class SharedStreams:
@@ -26,11 +28,15 @@ class SharedStreams:
         queue = asyncio.Queue(maxsize=_QUEUE_SIZE)
         state = self.active.get(key)
         if state is None:
-            state = {"queues": set(), "latest": None, "task": None}
+            # latest: the newest non-transient event per event name, so a provenance event never
+            # displaces the snapshot (and vice versa) in the replay to a late joiner.
+            state = {"queues": set(), "latest": {}, "task": None}
             self.active[key] = state
         state["queues"].add(queue)
-        if state["latest"] is not None:
-            queue.put_nowait(state["latest"])
+        for event in self._replay(state["latest"]):
+            if queue.full():
+                queue.get_nowait()
+            queue.put_nowait(event)
         if state["task"] is None:
             state["task"] = asyncio.create_task(self._produce(key, state, factory))
         try:
@@ -52,8 +58,10 @@ class SharedStreams:
     async def _produce(self, key, state, factory):
         try:
             async for event in factory():
-                if event.get("event") not in _TRANSIENT_EVENTS:
-                    state["latest"] = event
+                name = event.get("event")
+                if name not in _TRANSIENT_EVENTS:
+                    state["latest"].pop(name, None)  # re-insert so replay keeps arrival order
+                    state["latest"][name] = event
                 self._publish(state, event)
         except Exception:
             logger.exception("shared stream producer failed for %r", key)
@@ -61,6 +69,12 @@ class SharedStreams:
             self._publish(state, _END)
             if self.active.get(key) is state:
                 self.active.pop(key, None)
+
+    @staticmethod
+    def _replay(latest: dict) -> list:
+        """Replay order: provenance first, then every other kept event in arrival order."""
+        events = list(latest.values())
+        return sorted(events, key=lambda ev: ev.get("event") not in _REPLAY_FIRST)
 
     @staticmethod
     def _publish(state, event):

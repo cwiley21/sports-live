@@ -9,7 +9,7 @@ import { ConferenceView } from '../components/leagues/ConferenceView';
 import { PlayoffsView } from '../components/leagues/PlayoffsView';
 import { useDefaultSport, useStandings } from '../hooks/useStandings';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import type { StandingsResponse, StandingsSport } from '../api/standings';
+import type { StandingsResult, StandingsSport } from '../api/standings';
 
 type View = 'divisions' | 'conference' | 'playoffs';
 
@@ -27,6 +27,19 @@ const parseView = (v: string | null): View | null => VIEWS.find((x) => x.id === 
 
 const UNAVAILABLE_NOTE =
   'Regular-season standings are not available for this season; showing the bracket.';
+
+const DB_NOTE = 'Tiebreakers not applied';
+
+function formatDate(iso: string): string | null {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  return new Date(t).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
 
 function relativeTime(iso: string): string {
   const t = Date.parse(iso);
@@ -51,7 +64,7 @@ export default function LeaguesPage() {
   const sportKnown = paramSport !== null || !defaultSport.isPending;
 
   const standings = useStandings(sport);
-  const data: StandingsResponse | undefined = standings.data;
+  const data: StandingsResult | undefined = standings.data;
   const unavailable = data?.regular_season_available === false;
   const view: View = paramView ?? (unavailable ? 'playoffs' : 'divisions');
 
@@ -145,7 +158,15 @@ export default function LeaguesPage() {
       {data && (
         <div className="leagues-page__status">
           <span className="leagues-page__chip">{data.chip}</span>
-          <span className="ax-note">Updated {relativeTime(data.updated_at)}</span>
+          {data.liveSource === 'db' ? (
+            <span className="ax-note">
+              {data.sport === 'nba' && formatDate(data.updated_at)
+                ? `Updated ${formatDate(data.updated_at)} · ${DB_NOTE}`
+                : DB_NOTE}
+            </span>
+          ) : (
+            <span className="ax-note">Updated {relativeTime(data.updated_at)}</span>
+          )}
           {data.phase === 'offseason' && (
             <p className="ax-note">
               Final standings and bracket for the completed {data.season} {sportLabel} season. Next
@@ -170,7 +191,17 @@ export default function LeaguesPage() {
         {loading && <AxSkeleton label="Loading standings" />}
         {standings.isError && !data && (
           <div className="ax-root ax-state" role="alert">
-            <p className="muted">Standings are unavailable right now.</p>
+            {sport === 'mlb' ? (
+              <>
+                <h2 className="lg-h2">MLB standings are unavailable right now.</h2>
+                <p className="muted">
+                  MLB standings come from a live data source that is not reachable right now. Try
+                  again later.
+                </p>
+              </>
+            ) : (
+              <p className="muted">Standings are unavailable right now.</p>
+            )}
             <button type="button" className="back-btn" onClick={() => void standings.refetch()}>
               Retry standings
             </button>

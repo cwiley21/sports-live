@@ -106,7 +106,7 @@ export function TeamGamesSections({
   const upcomingData = forTeam(upcomingQ.data);
   const logRaw = forTeam(logQ.data);
   const logData = logRaw && (logSeason == null || logRaw.season === logSeason) ? logRaw : undefined;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   return (
     <>

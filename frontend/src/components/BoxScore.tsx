@@ -80,7 +80,11 @@ export function BoxScore({ data, isLoading, isError, sport = 'nfl' }: BoxScorePr
     { key: 'home' as const, team: home },
   ].filter((x) => has(x.team));
   if (teams.length === 0) {
-    return <div className="boxscore-empty">Box score available once the game starts.</div>;
+    return (
+      <div className="boxscore-empty">
+        {sport === 'nfl' ? 'Box score not yet available' : 'Box score available once the game starts.'}
+      </div>
+    );
   }
   const current = teams.find((t) => t.key === selected) ?? teams[0];
   return (

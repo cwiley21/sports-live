@@ -117,6 +117,7 @@ async def test_stale_fallback_sets_is_stale(espn):
     assert stale.season == 2026
 
 
+# DB has no finals in this test, so the ESPN path decides.
 async def test_unavailable_without_copy(espn):
     espn.fail = True
     with pytest.raises(svc.StandingsUnavailable):
@@ -242,6 +243,7 @@ def test_stale_route_flag(client, espn):
     assert r.status_code == 200 and r.json()["is_stale"] is True
 
 
+# DB has no finals in this test, so the ESPN path decides.
 def test_unavailable_503_is_generic(client, espn):
     espn.fail = True
     for path in ("/standings/nfl", "/standings/mlb?season=2026", "/standings/mlb/bracket"):
