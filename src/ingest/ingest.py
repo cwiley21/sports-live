@@ -288,4 +288,8 @@ async def ingest_game(
 
     if res.status == "ingested":
         _persist_injuries(db, parser, summary, sport)
+        if sport == "nba":
+            from src.config.settings import settings
+            from src.nba_analytics.espn_shots import persist_game_shots
+            persist_game_shots(db, summary, settings, datetime.utcnow())
     return res

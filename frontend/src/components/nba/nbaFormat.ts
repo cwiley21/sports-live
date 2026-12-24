@@ -73,6 +73,11 @@ export function sourceLine(source: NbaSource, calcVersion?: number | null): stri
   return `Source: our calculation (v${v}) from ESPN box scores.`;
 }
 
+/** Source line of the shot profile. */
+export function shotSourceLine(source: string | null | undefined): string {
+  return source === 'espn' ? 'Source: ESPN play-by-play, zones by our calculation.' : sourceLine('nba_stats');
+}
+
 const NAME_SUFFIXES = new Set(['jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv', 'v']);
 
 /**

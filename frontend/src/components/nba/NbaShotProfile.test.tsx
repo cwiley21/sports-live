@@ -86,6 +86,11 @@ describe('NbaShotProfile', () => {
     }
   });
 
+  it('names ESPN as the source of ESPN shots', () => {
+    render(view({ shots: block({ source: 'espn' }) }));
+    expect(screen.getByText(/^Source: ESPN play-by-play/)).toBeTruthy();
+  });
+
   it('heading, source line and table chrome', () => {
     const { container } = render(view({ takeaway: 'Takeaway text.' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Shot profile' })).toBeTruthy();

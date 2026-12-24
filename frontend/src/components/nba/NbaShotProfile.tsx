@@ -3,7 +3,7 @@ import type { SeasonType, ShotsBlock } from '../../api/nbaAnalytics';
 import { useNbaShots } from '../../hooks/useNbaAnalytics';
 import { formatDelta, formatValue } from '../analytics/axFormat';
 import { MAX_DRAWN_POINTS, bestShotZone, sanitizeId, totalAttempts } from '../../viz';
-import { nbaSampleLine, sourceLine } from './nbaFormat';
+import { nbaSampleLine, shotSourceLine } from './nbaFormat';
 import { NbaShotChart } from './NbaShotChart';
 import type { ShotView } from '../../viz';
 import '../../styles/Analytics.css';
@@ -110,7 +110,7 @@ export function NbaShotProfile({
       <h2 className="ax-section__title" id={titleId}>
         Shot profile
       </h2>
-      <p className="axn-section-source">{sourceLine('nba_stats')}</p>
+      <p className="axn-section-source">{shotSourceLine(shots.source)}</p>
       {line ? (
         <p className="ax-takeaway" id={takeawayId}>
           {line}

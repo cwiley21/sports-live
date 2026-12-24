@@ -94,19 +94,18 @@ def _t3(payload: dict, window: str) -> Optional[str]:
 
 def _shot_attempts(db: Session, espn_id: str, season: int, season_type: str) -> int:
     """Attempts the lazy points view would have to serve (the same count the 2,500 cap uses)."""
-    person = read_extras.nba_person_id(db, espn_id)
-    if person is None:
-        return 0
+    person = read_extras.shot_player_key(db, espn_id)
     s = NbaShot
     return int(db.execute(select(func.count()).select_from(s).where(
         s.season == int(season), s.season_type.in_(season_type_ints(season_type)),
         s.nba_player_id == person)).scalar_one())
 
 
-def _shots_block(zones: list[dict], status: str, points_available: bool) -> Optional[dict]:
+def _shots_block(zones: list[dict], status: str, points_available: bool, source: str) -> Optional[dict]:
     if status != "usable" or not zones:
         return None  # nothing usable: hide the section rather than draw an empty court
-    return {"zones": zones, "status": status, "points_available": points_available, "season_only": True}
+    return {"zones": zones, "status": status, "points_available": points_available, "season_only": True,
+            "source": source}
 
 
 def compose_player(db: Session, payload: dict, window: str) -> dict:
@@ -130,7 +129,8 @@ def compose_player(db: Session, payload: dict, window: str) -> dict:
     if zones:
         status = read_extras.shot_status(db, "player", espn_id, season, st)
         attempts = _shot_attempts(db, espn_id, season, st)
-        payload["shots"] = _shots_block(zones, status, attempts <= read_extras.MAX_SHOT_POINTS)
+        payload["shots"] = _shots_block(zones, status, attempts <= read_extras.MAX_SHOT_POINTS,
+                                        read_extras.shot_source(db, "player", espn_id, season, st))
     best = takeaways.pick_best_zone(zones)
     if best is not None and payload["shots"] is not None:
         payload["takeaways"]["ts1"] = takeaways.ts1(best["zone"], best["pct"], best["delta"])
@@ -183,7 +183,8 @@ def compose_team(db: Session, payload: dict, window: str) -> dict:
     zones = read_extras.team_shot_zones(db, team_id, season, st)
     if zones:
         status = read_extras.shot_status(db, "team", team_id, season, st)
-        payload["shots"] = _shots_block(zones, status, False)  # a team has zones only, never points
+        payload["shots"] = _shots_block(zones, status, False,  # a team has zones only, never points
+                                        read_extras.shot_source(db, "team", team_id, season, st))
     best = takeaways.pick_best_zone(zones, team=True)
     if best is not None and payload["shots"] is not None:
         payload["takeaways"]["ts1"] = takeaways.ts1(best["zone"], best["pct"], best["delta"],

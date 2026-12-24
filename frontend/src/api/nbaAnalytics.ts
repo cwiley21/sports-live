@@ -144,6 +144,8 @@ export interface ShotsBlock {
   status: string;
   points_available: boolean;
   season_only: boolean;
+  /** Feed the shots came from. Missing on older API versions, which only had stats.nba.com. */
+  source?: string;
 }
 
 export interface LineupPlayer {

@@ -136,6 +136,7 @@ class ShotsBlock(BaseModel):
     status: str
     points_available: bool = False
     season_only: bool = True
+    source: str = "nba_stats"  # or "espn": which feed the shots came from
 
 
 class LineupPlayer(BaseModel):

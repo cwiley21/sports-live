@@ -83,6 +83,28 @@ def nba_person_id(db: Session, espn_id) -> Optional[str]:
     ).scalars().first()
 
 
+def shot_player_key(db: Session, espn_id) -> str:
+    """Key for nba_shot.nba_player_id: the linked NBA.com id, else the ESPN-sourced 'espn:<id>' key."""
+    return nba_person_id(db, espn_id) or f"espn:{espn_id}"
+
+
+def team_shot_source(db: Session, nba_team: str, season: int, season_type: str) -> str:
+    """'nba_stats' when the team has stats.nba.com shots, else 'espn'. Never both: the same shot
+    stored by both feeds would be counted twice."""
+    s = NbaShot
+    found = db.execute(select(s.season).where(
+        s.season == season, s.season_type.in_(season_type_ints(season_type)), s.nba_team_id == nba_team,
+        ~s.nba_player_id.startswith("espn:")).limit(1)).first()
+    return PROVIDER if found else "espn"
+
+
+def shot_source(db: Session, entity_type: str, entity_id, season, season_type: str = "REG") -> str:
+    """Which feed the entity's shots come from ('nba_stats' or 'espn'), for the source line."""
+    if entity_type == "team":
+        return team_shot_source(db, _nba_team_id(entity_id), _check_season(season), season_type)
+    return "espn" if shot_player_key(db, entity_id).startswith("espn:") else PROVIDER
+
+
 def _nba_team_id(espn_team_id) -> Optional[str]:
     if espn_team_id is None or not is_current_team(str(espn_team_id)):
         return None
@@ -224,7 +246,9 @@ def _zone_rows(db: Session, season: int, season_type: str, *, nba_player: Option
     if nba_player is not None:
         mine = mine.where(s.nba_player_id == nba_player)
     if nba_team is not None:
-        mine = mine.where(s.nba_team_id == nba_team)
+        is_espn = s.nba_player_id.startswith("espn:")
+        mine = mine.where(s.nba_team_id == nba_team,
+                          is_espn if team_shot_source(db, nba_team, season, season_type) == "espn" else ~is_espn)
     mine = mine.group_by(s.zone_basic).subquery()
     league = (select(lg.zone_basic.label("zone"), func.sum(lg.fga).label("lfga"), func.sum(lg.fgm).label("lfgm"))
               .where(lg.season == season, lg.season_type.in_(types)).group_by(lg.zone_basic).subquery())
@@ -247,10 +271,7 @@ def player_shot_zones(db: Session, espn_id, season, season_type: str = "REG") ->
     """Zone aggregates for a player with the league comparison; [] when no shots or no link."""
     season = _check_season(season)
     season_type_ints(season_type)
-    person = nba_person_id(db, espn_id)
-    if person is None:
-        return []
-    return _zone_rows(db, season, season_type, nba_player=person)
+    return _zone_rows(db, season, season_type, nba_player=shot_player_key(db, espn_id))
 
 
 def team_shot_zones(db: Session, espn_team_id, season, season_type: str = "REG") -> list[dict]:
@@ -271,9 +292,7 @@ def player_shot_points(db: Session, espn_id, season, season_type: str = "REG") -
     """
     season = _check_season(season)
     types = season_type_ints(season_type)
-    person = nba_person_id(db, espn_id)
-    if person is None:
-        return []
+    person = shot_player_key(db, espn_id)
     s = NbaShot
     base = (s.season == season, s.season_type.in_(types), s.nba_player_id == person)
     attempts = db.execute(select(func.count()).select_from(s).where(*base)).scalar_one()
@@ -289,7 +308,7 @@ def shot_status(db: Session, entity_type: str, entity_id, season, season_type: s
     season = _check_season(season)
     types = season_type_ints(season_type)
     if entity_type == "player":
-        key, col = nba_person_id(db, entity_id), NbaShot.nba_player_id
+        key, col = shot_player_key(db, entity_id), NbaShot.nba_player_id
     elif entity_type == "team":
         key, col = _nba_team_id(entity_id), NbaShot.nba_team_id
     else:

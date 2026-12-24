@@ -233,6 +233,9 @@ class Settings(BaseSettings):
     sportradar_min_interval_seconds: float = 2.0
     sportradar_trial_ends_on: Optional[date] = None
     nba_stats_enabled: bool = False
+    # ESPN play-by-play shots into nba_shot after each NBA box score; off until the owner opts in.
+    # Older games: python -m src.nba_analytics.espn_shots --season <end year>.
+    nba_espn_shots_enabled: bool = False
     # --- Phase 14: NBA stats.nba.com ---
     # nba_stats_enabled (above) stays False until an operator opts in. There is deliberately NO
     # base-URL setting: the host is a constant in src/providers/stats_nba/http.py (SSRF, D-01).

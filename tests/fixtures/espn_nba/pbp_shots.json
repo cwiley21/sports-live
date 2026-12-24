@@ -1,0 +1,812 @@
+{
+ "header": {
+  "id": "401810791",
+  "season": {
+   "year": 2026,
+   "current": false,
+   "type": 2
+  },
+  "competitions": [
+   {
+    "date": "2026-03-10T23:00Z",
+    "competitors": [
+     {
+      "id": "20",
+      "homeAway": "home"
+     },
+     {
+      "id": "29",
+      "homeAway": "away"
+     }
+    ]
+   }
+  ]
+ },
+ "plays": [
+  {
+   "id": "4018107917",
+   "sequenceNumber": "7",
+   "type": {
+    "id": "131",
+    "text": "Pullup Jump Shot"
+   },
+   "text": "Kelly Oubre Jr. makes 25-foot three pointer (Adem Bona assists)",
+   "awayScore": 0,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:45"
+   },
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "3133603"
+     }
+    },
+    {
+     "athlete": {
+      "id": "5105637"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:10:45Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 22,
+    "y": 25
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "+3 Points"
+  },
+  {
+   "id": "40181079111",
+   "sequenceNumber": "11",
+   "type": {
+    "id": "98",
+    "text": "Free Throw - 1 of 2"
+   },
+   "text": "Cedric Coward makes free throw 1 of 2",
+   "awayScore": 1,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:32"
+   },
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4903027"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:11:32Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": -214748340,
+    "y": -214748365
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "+1 Point"
+  },
+  {
+   "id": "40181079112",
+   "sequenceNumber": "12",
+   "type": {
+    "id": "99",
+    "text": "Free Throw - 2 of 2"
+   },
+   "text": "Cedric Coward misses free throw 2 of 2",
+   "awayScore": 1,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:32"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4903027"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:11:32Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": -214748340,
+    "y": -214748365
+   },
+   "pointsAttempted": 1,
+   "shortDescription": "Missed FT"
+  },
+  {
+   "id": "40181079113",
+   "sequenceNumber": "13",
+   "type": {
+    "id": "155",
+    "text": "Defensive Rebound"
+   },
+   "text": "Kelly Oubre Jr. defensive rebound",
+   "awayScore": 1,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:29"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "3133603"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:11:35Z",
+   "shootingPlay": false,
+   "coordinate": {
+    "x": -214748340,
+    "y": -214748365
+   },
+   "pointsAttempted": 0,
+   "shortDescription": "Rebound"
+  },
+  {
+   "id": "40181079114",
+   "sequenceNumber": "14",
+   "type": {
+    "id": "131",
+    "text": "Pullup Jump Shot"
+   },
+   "text": "Quentin Grimes misses 25-foot three point pullup jump shot",
+   "awayScore": 1,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:15"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4397014"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:12:03Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 12,
+    "y": 23
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "40181079116",
+   "sequenceNumber": "16",
+   "type": {
+    "id": "125",
+    "text": "Layup Shot Putback"
+   },
+   "text": "Olivier-Maxence Prosper blocks Dominick Barlow's two point shot",
+   "awayScore": 1,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:09"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4870562"
+     }
+    },
+    {
+     "athlete": {
+      "id": "4595400"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:12:09Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "40181079119",
+   "sequenceNumber": "19",
+   "type": {
+    "id": "92",
+    "text": "Jump Shot"
+   },
+   "text": "Cedric Coward makes 28-foot three point jumper (Ty Jerome assists)",
+   "awayScore": 4,
+   "homeScore": 3,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "11:00"
+   },
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4903027"
+     }
+    },
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:12:18Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 9,
+    "y": 23
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "+3 Points"
+  },
+  {
+   "id": "40181079125",
+   "sequenceNumber": "25",
+   "type": {
+    "id": "92",
+    "text": "Jump Shot"
+   },
+   "text": "Ty Jerome misses 27-foot three point jumper",
+   "awayScore": 4,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "10:30"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:13:31Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 38,
+    "y": 24
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "40181079127",
+   "sequenceNumber": "27",
+   "type": {
+    "id": "92",
+    "text": "Jump Shot"
+   },
+   "text": "VJ Edgecombe misses 25-foot three point jumper",
+   "awayScore": 4,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "10:17"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5124612"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:13:44Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 13,
+    "y": 23
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "40181079129",
+   "sequenceNumber": "29",
+   "type": {
+    "id": "144",
+    "text": "Driving Floating Jump Shot"
+   },
+   "text": "Taylor Hendricks misses driving floating jump shot",
+   "awayScore": 4,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "10:06"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4684806"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:13:54Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 30,
+    "y": 8
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "40181079131",
+   "sequenceNumber": "31",
+   "type": {
+    "id": "109",
+    "text": "Running Layup Shot"
+   },
+   "text": "Adem Bona misses running layup",
+   "awayScore": 4,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "10:01"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5105637"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:14:01Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 1
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "40181079134",
+   "sequenceNumber": "34",
+   "type": {
+    "id": "92",
+    "text": "Jump Shot"
+   },
+   "text": "Olivier-Maxence Prosper makes 27-foot three point jumper (Ty Jerome assists)",
+   "awayScore": 7,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "9:42"
+   },
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4595400"
+     }
+    },
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:14:38Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 29,
+    "y": 27
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "+3 Points"
+  },
+  {
+   "id": "40181079136",
+   "sequenceNumber": "36",
+   "type": {
+    "id": "131",
+    "text": "Pullup Jump Shot"
+   },
+   "text": "Kelly Oubre Jr. misses 26-foot three point pullup jump shot",
+   "awayScore": 7,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "9:25"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "3133603"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:14:56Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 41,
+    "y": 22
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  },
+  {
+   "id": "40181079138",
+   "sequenceNumber": "38",
+   "type": {
+    "id": "144",
+    "text": "Driving Floating Jump Shot"
+   },
+   "text": "Ty Jerome misses driving floating jump shot",
+   "awayScore": 7,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "9:14"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:15:06Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 23,
+    "y": 11
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "Missed FG"
+  },
+  {
+   "id": "40181079140",
+   "sequenceNumber": "40",
+   "type": {
+    "id": "125",
+    "text": "Layup Shot Putback"
+   },
+   "text": "Ty Jerome makes two point shot",
+   "awayScore": 9,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "9:10"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:15:10Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 0
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "40181079143",
+   "sequenceNumber": "43",
+   "type": {
+    "id": "131",
+    "text": "Pullup Jump Shot"
+   },
+   "text": "Jaylen Wells makes 11-foot pullup jump shot (Ty Jerome assists)",
+   "awayScore": 11,
+   "homeScore": 5,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "8:41"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "5112087"
+     }
+    },
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:15:40Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 17,
+    "y": 9
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "40181079149",
+   "sequenceNumber": "49",
+   "type": {
+    "id": "131",
+    "text": "Pullup Jump Shot"
+   },
+   "text": "Cedric Coward makes 28-foot three pointer",
+   "awayScore": 14,
+   "homeScore": 7,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "8:17"
+   },
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4903027"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:16:52Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 30,
+    "y": 28
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "+3 Points"
+  },
+  {
+   "id": "40181079152",
+   "sequenceNumber": "52",
+   "type": {
+    "id": "144",
+    "text": "Driving Floating Jump Shot"
+   },
+   "text": "Ty Jerome makes 10-foot driving floating jump shot",
+   "awayScore": 16,
+   "homeScore": 7,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "7:55"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4065733"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:17:17Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 25,
+    "y": 10
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "40181079158",
+   "sequenceNumber": "58",
+   "type": {
+    "id": "110",
+    "text": "Driving Layup Shot"
+   },
+   "text": "Kelly Oubre Jr. makes driving layup",
+   "awayScore": 17,
+   "homeScore": 9,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "7:48"
+   },
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "team": {
+    "id": "20"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "3133603"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:18:00Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 26,
+    "y": 1
+   },
+   "pointsAttempted": 2,
+   "shortDescription": "+2 Points"
+  },
+  {
+   "id": "401810791176",
+   "sequenceNumber": "176",
+   "type": {
+    "id": "282",
+    "text": "Heave Jump Shot"
+   },
+   "text": "Olivier-Maxence Prosper misses heave jump shot",
+   "awayScore": 32,
+   "homeScore": 32,
+   "period": {
+    "number": 1,
+    "displayValue": "1st Quarter"
+   },
+   "clock": {
+    "displayValue": "0.3"
+   },
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "team": {
+    "id": "29"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "4595400"
+     }
+    }
+   ],
+   "wallclock": "2026-03-10T23:38:51Z",
+   "shootingPlay": true,
+   "coordinate": {
+    "x": 26,
+    "y": 61
+   },
+   "pointsAttempted": 3,
+   "shortDescription": "Missed 3PT"
+  }
+ ]
+}
