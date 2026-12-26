@@ -27,6 +27,7 @@ import { FieldViewTeamSection } from '../components/analytics/fieldViews/FieldVi
 import { parseGsn, parseZsn, writeGsn, writeZsn } from '../components/analytics/fieldViews/fieldViewParam';
 import { TeamRoster } from '../components/analytics/TeamRoster';
 import { TeamGamesSections, earlyTeamName } from '../components/team/TeamGamesSections';
+import { TeamRatingTrajectory } from '../components/team/TeamRatingTrajectory';
 import { NbaTeamAnalytics } from '../components/nba/NbaTeamAnalytics';
 import { formatDelta, formatValue, rankLine, sampleLine } from '../components/analytics/axFormat';
 import '../styles/Analytics.css';
@@ -421,6 +422,11 @@ function buildSections(c: Ctx): Section[] {
             />
           </>
         ) : null,
+    },
+    {
+      id: 'rating-trajectory',
+      title: null,
+      render: () => <TeamRatingTrajectory teamAbbr={data.team.abbr} season={season} />,
     },
     {
       id: 'roster',

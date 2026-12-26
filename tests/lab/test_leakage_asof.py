@@ -39,7 +39,9 @@ def seeded(db):
     return ns
 
 
-def test_provenance_is_before_as_of_and_as_of_before_kickoff_for_every_game_and_feature(lab_db):
+def test_provenance_is_before_as_of_and_as_of_before_kickoff_for_every_game_and_feature(lab_db, monkeypatch):
+    from src.lab.ratings import points_total
+    monkeypatch.setattr(points_total, "MIN_GAMES", 5)
     ns = seeded(lab_db)
     features, prov = build_pregame_features(lab_db, include_market=True, fit_missing=True, rating_min_plays=100)
     keys = [k for k, d in CATALOG.items() if d.sport == "nfl"]

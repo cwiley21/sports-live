@@ -1,12 +1,36 @@
 import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { gameInsightsAPI } from '../../api/gameInsights';
+import { gameInsightsAPI, type TeamTrendsSide, type TrendBucket } from '../../api/gameInsights';
 import { teamsAPI, type GameDetailData } from '../../api/client';
 import type { SportId } from '../../config/sports';
 import '../../styles/Swiss.css';
 
 const fmtMl = (v?: number | null) => (v == null ? '—' : v > 0 ? `+${v}` : `${v}`);
 const fmtSpr = (v?: number | null) => (v == null ? '—' : v > 0 ? `+${v}` : `${v}`);
+
+const fmtAts = (b: TrendBucket) => {
+  const { w, l, p } = b.ats;
+  if (w + l + p === 0) return '—';
+  return p > 0 ? `${w}-${l}-${p}` : `${w}-${l}`;
+};
+
+const fmtOu = (b: TrendBucket) => {
+  const { o, u, p } = b.ou;
+  if (o + u + p === 0) return '—';
+  return p > 0 ? `${o}-${u}-${p}` : `${o}-${u}`;
+};
+
+const atsTone = (b: TrendBucket) => {
+  const { w, l } = b.ats;
+  if (w + l < 3) return '';
+  return w > l ? 'sw-pos' : l > w ? 'sw-neg' : '';
+};
+
+const ouTone = (b: TrendBucket) => {
+  const { o, u } = b.ou;
+  if (o + u < 3) return '';
+  return o > u ? 'sw-pos' : u > o ? 'sw-neg' : '';
+};
 
 const badgeClass = (s: string) => {
   const v = s.toLowerCase();
@@ -49,6 +73,7 @@ export function GameContextCards({ game, sport }: { game: GameDetailData; sport:
   const injuries = ctx?.injuries ?? [];
   const h2hNfl = ctx?.h2h ?? [];
   const h2hGeneric = vsQ.data?.games ?? [];
+  const trends = ctx?.team_trends;
 
   const restEdge =
     venue?.home_rest != null && venue?.away_rest != null && venue.home_rest !== venue.away_rest
@@ -60,8 +85,70 @@ export function GameContextCards({ game, sport }: { game: GameDetailData; sport:
   const hasStrip = !!(venue || wx || oddsSum);
   const hasLineChart = oddsHist.some((p) => p.home_implied != null) && oddsHist.length >= 2;
   const hasH2h = h2hNfl.length > 0 || h2hGeneric.length > 0;
+  const hasTrends = !!(trends && (trends.away || trends.home));
 
-  if (!hasStrip && !injuries.length && !hasH2h && !hasLineChart) return null;
+  if (!hasStrip && !injuries.length && !hasH2h && !hasLineChart && !hasTrends) return null;
+
+  const roofNorm = (venue?.roof ?? '').toLowerCase();
+  const isDomeGame = roofNorm === 'dome' || roofNorm === 'closed';
+  const isOutdoorGame = roofNorm === 'outdoors' || roofNorm === 'open';
+  const currSpread = oddsSum?.curr_spread ?? null;
+
+  const renderTrendsPanel = (side: TeamTrendsSide, role: 'away' | 'home') => {
+    const isFav = currSpread != null && currSpread !== 0 && (role === 'home' ? currSpread < 0 : currSpread > 0);
+    const isDog = currSpread != null && currSpread !== 0 && (role === 'home' ? currSpread > 0 : currSpread < 0);
+    const teamRest = role === 'home' ? venue?.home_rest : venue?.away_rest;
+    const oppRest = role === 'home' ? venue?.away_rest : venue?.home_rest;
+    const hasRestEdge = teamRest != null && oppRest != null && teamRest > oppRest;
+    const hasShortRest = teamRest != null && teamRest <= 6;
+
+    const rows: { key: string; label: string; bucket: TrendBucket; active?: boolean }[] = [
+      { key: 'overall', label: 'Overall', bucket: side.overall },
+      { key: 'home', label: 'Home', bucket: side.splits.home, active: role === 'home' },
+      { key: 'away', label: 'Away', bucket: side.splits.away, active: role === 'away' },
+      { key: 'favorite', label: 'Favorite', bucket: side.splits.favorite, active: isFav },
+      { key: 'underdog', label: 'Underdog', bucket: side.splits.underdog, active: isDog },
+      { key: 'dome', label: 'Dome', bucket: side.splits.dome, active: isDomeGame },
+      { key: 'outdoors', label: 'Outdoors', bucket: side.splits.outdoors, active: isOutdoorGame },
+      { key: 'rest_edge', label: 'Rest Edge', bucket: side.splits.rest_edge, active: hasRestEdge },
+      { key: 'short_rest', label: 'Short Rest', bucket: side.splits.short_rest, active: hasShortRest },
+    ];
+
+    return (
+      <div className="sw-trends-panel" key={role}>
+        <div className="sw-trends-head">
+          <span className="sw-trends-team">
+            {side.team} ({role === 'away' ? 'Away' : 'Home'})
+          </span>
+          <span className="sw-trends-span">
+            {side.season_span} · {side.games}g
+          </span>
+        </div>
+        <table className="sw-table">
+          <thead>
+            <tr>
+              <th>Situation</th>
+              <th className="r">ATS</th>
+              <th className="r">O/U</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className={r.active ? 'sw-split-active' : undefined}>
+                <td>{r.label}</td>
+                <td className={`r ${atsTone(r.bucket) || (r.bucket.games === 0 ? 'sw-dim' : '')}`}>
+                  {fmtAts(r.bucket)}
+                </td>
+                <td className={`r ${ouTone(r.bucket) || (r.bucket.games === 0 ? 'sw-dim' : '')}`}>
+                  {fmtOu(r.bucket)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -279,6 +366,19 @@ export function GameContextCards({ game, sport }: { game: GameDetailData; sport:
               </tbody>
             </table>
           )}
+        </section>
+      )}
+
+      {hasTrends && trends && (
+        <section className="sw-card" aria-label="Situational trends">
+          <div className="sw-card-head">
+            <h3 className="sw-card-title">Situational Trends (ATS &amp; O/U)</h3>
+            <span className="sw-card-sub">Completed games · active splits highlighted</span>
+          </div>
+          <div className={trends.away && trends.home ? 'sw-grid-2-eq' : undefined}>
+            {trends.away && renderTrendsPanel(trends.away, 'away')}
+            {trends.home && renderTrendsPanel(trends.home, 'home')}
+          </div>
         </section>
       )}
     </>

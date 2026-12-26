@@ -142,12 +142,21 @@ def _plays_for(fx: dict) -> tuple[list[dict], list[dict]]:
     team_rows = []
     for (team, side), total in sorted(sums.items()):
         opp = fx["away"] if team == fx["home"] else fx["home"]
+        n_plays = PASS_PLAYS + RUSH_PLAYS
+        team_bias = TEAMS.index(team) + 1
         team_rows.append({
             "game_id": fx["game_id"], "team": team, "side": side,
             "season": fx["season"], "season_type": "REG", "week": fx["week"],
             "game_date": naive_date, "opp": opp,
-            "plays": PASS_PLAYS + RUSH_PLAYS, "sum_epa": round(total, 6),
-            "n_epa": PASS_PLAYS + RUSH_PLAYS, "pass_att": PASS_PLAYS, "rush_att": RUSH_PLAYS,
+            "plays": n_plays, "sum_epa": round(total, 6),
+            "n_epa": n_plays, "pass_att": PASS_PLAYS, "rush_att": RUSH_PLAYS,
+            "sum_succ": float(28 + team_bias), "n_succ": n_plays,
+            "sum_pass_oe": float(team_bias - 2), "n_pass_oe": PASS_PLAYS,
+            "expl": 4 + team_bias, "rz_trips": 4, "rz_td": min(4, 1 + team_bias % 3),
+            "pace_sec": float(n_plays * (26 + team_bias)), "pace_n": n_plays,
+            "npace_sec": float(40 * (27 + team_bias)), "npace_n": 40,
+            "sacks": 1 + team_bias % 3, "sack_d": PASS_PLAYS,
+            "turnovers": 1 if (team_bias + fx["week"]) % 2 == 0 else 2,
         })
     return plays, team_rows
 

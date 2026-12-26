@@ -35,6 +35,21 @@ export function PropRow({ sport, prop, disabled = false, showPlayer = true, onTa
   const insight = insightsQ.data?.insights[key];
   const l5Hits = insight?.l5_hits;
   const l5Sum = l5Hits ? l5Hits.reduce((a, b) => a + b, 0) : 0;
+  const hasOppRank = insight?.opp_rank != null && insight?.opp_rank_of != null && insight.opp_rank_of > 0;
+  const hasH2h = insight?.h2h_games != null && insight.h2h_games > 0 && insight?.h2h_avg != null;
+  const hasMeta = !!(
+    insight &&
+    (insight.line_delta || l5Hits?.length || insight.season_games || hasOppRank || hasH2h)
+  );
+
+  const oppTone =
+    hasOppRank && insight?.opp_rank != null && insight?.opp_rank_of != null
+      ? insight.opp_rank >= Math.ceil(insight.opp_rank_of * 0.68)
+        ? 'pos'
+        : insight.opp_rank <= Math.floor(insight.opp_rank_of * 0.32)
+          ? 'warn'
+          : ''
+      : '';
 
   const press = (pick: 'more' | 'less') => {
     if (disabled) return;
@@ -45,11 +60,28 @@ export function PropRow({ sport, prop, disabled = false, showPlayer = true, onTa
     <div className={`pick-row${disabled ? ' is-locked' : ''}`} data-selected={!!selectedLeg} data-pick={pickType}>
       <div className="pick-row-player">
         {showPlayer && <PlayerLink sport={sport} id={prop.player_espn_id} name={prop.player_name} />}
-        {insight && (insight.line_delta || l5Hits?.length || insight.season_games) ? (
+        {hasMeta ? (
           <div className="sw-prop-meta">
-            {insight.line_delta != null && insight.line_delta !== 0 && (
+            {insight!.line_delta != null && insight!.line_delta !== 0 && (
               <span className="sw-tag warn">
-                {insight.open_line} → {insight.curr_line} {insight.line_delta > 0 ? '↑' : '↓'}
+                {insight!.open_line} → {insight!.curr_line} {insight!.line_delta > 0 ? '↑' : '↓'}
+              </span>
+            )}
+            {hasOppRank && (
+              <span
+                className={`sw-tag ${oppTone}`.trim()}
+                title={
+                  insight!.opp_avg_allowed != null
+                    ? `Allows ${insight!.opp_avg_allowed}/g${insight!.opp_pos ? ` vs ${insight!.opp_pos}` : ''}`
+                    : undefined
+                }
+              >
+                {insight!.opp_abbr ? `vs ${insight!.opp_abbr}: ` : ''}#{insight!.opp_rank} of {insight!.opp_rank_of} allowed
+              </span>
+            )}
+            {hasH2h && (
+              <span>
+                H2H <strong className="sw-strong">{insight!.h2h_avg}</strong> ({insight!.h2h_games}g)
               </span>
             )}
             {l5Hits && l5Hits.length > 0 && (
@@ -62,9 +94,9 @@ export function PropRow({ sport, prop, disabled = false, showPlayer = true, onTa
                 </span>
               </span>
             )}
-            {insight.season_games != null && insight.season_games > 0 && (
+            {insight!.season_games != null && insight!.season_games > 0 && (
               <span>
-                Ssn {insight.season_hits}/{insight.season_games}
+                Ssn {insight!.season_hits}/{insight!.season_games}
               </span>
             )}
           </div>

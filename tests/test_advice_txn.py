@@ -42,6 +42,6 @@ def test_advice_route_holds_no_transaction_across_network_awaits(pg_session, mon
     resp = asyncio.run(main._get_advice_for_game("g-advice", "nba", body, game_fn, db))
 
     assert resp.advice == "analysis"
-    assert set(flags) == {"game", "odds", "form", "roster", "llm"}
+    assert set(flags) == {"game", "form", "roster", "llm"}
     for name, seen in flags.items():
         assert seen and not any(seen), f"transaction open across {name} await"

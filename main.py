@@ -9,6 +9,7 @@ from sse_starlette.sse import EventSourceResponse
 from cachetools import TTLCache
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import asyncio
+import inspect
 import json
 import copy
 import logging
@@ -20,7 +21,7 @@ from src.data import live_gateway
 from src.providers.base import CapabilityUnavailable
 from src.data import odds as odds_data
 from src.data.features import fetch_team_form, fetch_team_roster_summary, build_matchup_payload
-from src.llm.advice import get_advice
+from src.llm.advice import get_advice, generate_legacy_advice, resolve_provider
 from src.config import settings
 from src.core import sgp
 from src.core import live_odds
@@ -2180,6 +2181,8 @@ from src.api.standings import router as standings_router  # noqa: E402
 app.include_router(standings_router)  # Phase 18: public Leagues page standings, bracket, default sport
 from src.api.game_insights import router as game_insights_router  # noqa: E402
 app.include_router(game_insights_router)  # Public read-only insights & Model Lab
+from src.api.analyst import router as analyst_router  # noqa: E402
+app.include_router(analyst_router)  # Embedded Gemini Analyst endpoints
 
 
 def _sgp_multiplier(play_type: str, picks_count: int) -> Optional[float]:
@@ -4006,10 +4009,9 @@ async def _get_advice_for_game(
     body: AdviceRequest,
     game_fn,
     db: Session,
+    user_id: Optional[int] = None,
 ) -> AdviceResponse:
-    """Shared logic for NFL and NBA advice endpoints."""
-    # Ollama is always available if running locally; no key check needed
-
+    """Shared logic for NFL and NBA advice endpoints (DB/cache-only, zero external odds/ESPN spend)."""
     from src.models import GameOdds, LLMAdviceCache
 
     pick_key = body.pick.upper()
@@ -4052,10 +4054,10 @@ async def _get_advice_for_game(
         )
 
     # The engine kills sessions idle in a transaction for 60s: end the read transaction
-    # before each network await below instead of holding it across them.
+    # before each await below instead of holding it across them.
     db.rollback()
 
-    # Fetch live game data (gracefully degrade if ESPN summary unavailable)
+    # Read DB/cached game summary (never triggers live ESPN or Odds API calls)
     try:
         game = await game_fn(game_id)
     except Exception:
@@ -4063,7 +4065,7 @@ async def _get_advice_for_game(
     if not game:
         game = {"id": game_id}
 
-    # Fetch stored odds — prefer odds passed from the UI, then DB, then live refresh
+    # Fetch stored odds — prefer odds passed from the UI, then DB. Never spend Odds API credits here.
     if body.odds:
         from types import SimpleNamespace
         odds_record = SimpleNamespace(**body.odds)
@@ -4076,19 +4078,7 @@ async def _get_advice_for_game(
     odds_stale_cutoff = now - timedelta(seconds=settings.advice_odds_stale_seconds)
     odds_stale = odds_fetched_at is not None and odds_fetched_at < odds_stale_cutoff
 
-    # Phase 30 (no spend): NFL advice never refreshes odds, to save Odds API credits. The NFL
-    # refresh path makes no ESPN call (nflverse names, Odds API prices); skipping it here is a cost
-    # choice. The stored row (lab odds snapshot job or a user refresh) is used as is (stale rows
-    # stay flagged via odds_stale) or advice proceeds without odds.
-    if sport != "nfl" and (not odds_record or odds_stale):
-        db.rollback()  # no transaction open across the odds fetch
-        try:
-            odds_record = await _refresh_game_odds(game_id, sport, db, explicit=False)
-            odds_fetched_at = _parse_iso_datetime(getattr(odds_record, "fetched_at", None))
-        except Exception:
-            odds_record = odds_record if not odds_stale else None
-
-    # Fetch team form concurrently
+    # Fetch team form concurrently (DB/cache-only: never trigger live ESPN fetches on advice)
     home_team = game.get("homeTeam") or {}
     away_team = game.get("awayTeam") or {}
     home_id = home_team.get("id")
@@ -4097,12 +4087,17 @@ async def _get_advice_for_game(
     async def _empty_form_coro():
         return {}
 
-    db.rollback()  # no transaction open across the form/roster fetches
+    def _call_cache_only(fn, tid: str):
+        if "cache_only" in inspect.signature(fn).parameters:
+            return fn(tid, sport, cache_only=True)
+        return fn(tid, sport)
+
+    db.rollback()  # no transaction open across the form/roster reads
     home_form, away_form, home_roster, away_roster = await asyncio.gather(
-        fetch_team_form(home_id, sport) if home_id else _empty_form_coro(),
-        fetch_team_form(away_id, sport) if away_id else _empty_form_coro(),
-        fetch_team_roster_summary(home_id, sport) if home_id else _empty_form_coro(),
-        fetch_team_roster_summary(away_id, sport) if away_id else _empty_form_coro(),
+        _call_cache_only(fetch_team_form, home_id) if home_id else _empty_form_coro(),
+        _call_cache_only(fetch_team_form, away_id) if away_id else _empty_form_coro(),
+        _call_cache_only(fetch_team_roster_summary, home_id) if home_id else _empty_form_coro(),
+        _call_cache_only(fetch_team_roster_summary, away_id) if away_id else _empty_form_coro(),
     )
 
     if isinstance(home_roster, dict):
@@ -4148,6 +4143,8 @@ async def _get_advice_for_game(
         has_availability=has_availability,
         has_odds=has_odds,
     )
+    if odds_stale:
+        data_status["odds_stale"] = True
 
     # Build compact payload
     payload = build_matchup_payload(
@@ -4168,12 +4165,22 @@ async def _get_advice_for_game(
     payload["payload_size_bytes"] = len(payload_json.encode("utf-8"))
     payload_json = json.dumps(payload, separators=(",", ":"))
 
-    # Call Ollama in thread pool (synchronous httpx, up to 60s). Release the connection's
-    # transaction first; the cache write below starts a fresh, short one.
+    if user_id is not None:
+        from src.api.analyst import reserve_llm_budget
+        await reserve_llm_budget(user_id)
+
+    # Release the connection's transaction first; the cache write below starts a fresh, short one.
     db.rollback()
-    advice_text = await asyncio.to_thread(
-        get_advice, payload, settings.ollama_base_url, settings.ollama_model
-    )
+    if resolve_provider() == "gemini":
+        try:
+            advice_text, _ = await generate_legacy_advice(payload)
+        except Exception as exc:
+            from src.api.analyst import _translate_llm_error
+            raise _translate_llm_error(exc) from None
+    else:
+        advice_text = await asyncio.to_thread(
+            get_advice, payload, settings.ollama_base_url, settings.ollama_model
+        )
 
     # Only cache when odds are present so stale null-odds responses aren't served
     if payload.get("odds") is None:
@@ -4215,29 +4222,95 @@ async def _get_advice_for_game(
     )
 
 
+async def _db_only_advice_game(sport: str, game_id: str) -> Optional[dict]:
+    """Read game header strictly from DB or stale memory cache (never live ESPN)."""
+    if sport == "nfl":
+        def _read_nfl():
+            from src.core.database import SessionLocal
+            from src.data import db_substitutes
+            session = SessionLocal()
+            try:
+                return db_substitutes.nfl_summary(session, game_id, datetime.utcnow())
+            finally:
+                session.close()
+        try:
+            found = await asyncio.to_thread(_read_nfl)
+            if found is not None:
+                return found
+        except Exception as exc:
+            logger.warning("NFL DB advice read failed: %s", type(exc).__name__)
+    else:
+        def _read_game_row():
+            from src.core.database import SessionLocal
+            from src.models import Game
+            from src.nba_analytics.teams import TEAM_INFO as NBA_TEAM_INFO
+            session = SessionLocal()
+            try:
+                row = session.query(Game).filter(Game.espn_id == game_id, Game.sport == sport).first()
+                if row is None:
+                    return None
+                h_info = NBA_TEAM_INFO.get(str(row.home_team_id)) if sport == "nba" and row.home_team_id else None
+                a_info = NBA_TEAM_INFO.get(str(row.away_team_id)) if sport == "nba" and row.away_team_id else None
+                return {
+                    "id": game_id,
+                    "startTime": row.game_date.isoformat() if row.game_date else None,
+                    "status": {"state": row.state or ("post" if row.completed else "pre")},
+                    "homeTeam": {
+                        "id": row.home_team_id,
+                        "abbreviation": h_info.abbr if h_info else row.home_team_abbr,
+                        "name": h_info.name if h_info else row.home_team_abbr,
+                    },
+                    "awayTeam": {
+                        "id": row.away_team_id,
+                        "abbreviation": a_info.abbr if a_info else row.away_team_abbr,
+                        "name": a_info.name if a_info else row.away_team_abbr,
+                    },
+                }
+            finally:
+                session.close()
+        try:
+            found = await asyncio.to_thread(_read_game_row)
+            if found is not None:
+                return found
+        except Exception as exc:
+            logger.warning("DB advice game read failed: %s", type(exc).__name__)
+
+    try:
+        return await _source_for(sport).get_game_summary(game_id, stale_only=True)
+    except Exception:
+        return None
+
+
 @app.post("/games/{game_id}/advice", response_model=AdviceResponse)
 async def get_nfl_advice(
+    request: Request,
     game_id: str,
     body: AdviceRequest,
     db: Session = Depends(get_db),
 ):
     """Get AI betting analysis for an NFL game pick."""
+    user = resolve_request_user(db, request)
     game_id = validate_game_id_or_raise(game_id)
     async def _nfl_advice_game(gid):
-        return await _placement_game("nfl", gid)
+        return await _db_only_advice_game("nfl", gid)
 
-    return await _get_advice_for_game(game_id, "nfl", body, _nfl_advice_game, db)
+    return await _get_advice_for_game(game_id, "nfl", body, _nfl_advice_game, db, user_id=user.id)
 
 
 @app.post("/nba/games/{game_id}/advice", response_model=AdviceResponse)
 async def get_nba_advice(
+    request: Request,
     game_id: str,
     body: AdviceRequest,
     db: Session = Depends(get_db),
 ):
     """Get AI betting analysis for an NBA game pick."""
+    user = resolve_request_user(db, request)
     game_id = validate_game_id_or_raise(game_id)
-    return await _get_advice_for_game(game_id, "nba", body, nba_data.get_game_summary, db)
+    async def _nba_advice_game(gid):
+        return await _db_only_advice_game("nba", gid)
+
+    return await _get_advice_for_game(game_id, "nba", body, _nba_advice_game, db, user_id=user.id)
 
 
 @app.get("/leaderboard", response_model=LeaderboardResponse)

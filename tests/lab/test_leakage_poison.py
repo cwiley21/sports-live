@@ -26,6 +26,12 @@ STADIUM = {"AAA": "SEA00", "BBB": "NYC01", "CCC": "DEN00", "DDD": "MIA00"}
 BUILD = dict(include_market=True, fit_missing=True, rating_min_plays=100)
 
 
+@pytest.fixture(autouse=True)
+def _low_points_min_games(monkeypatch):
+    from src.lab.ratings import points_total
+    monkeypatch.setattr(points_total, "MIN_GAMES", 5)
+
+
 def setup(db):
     ns = seed_league(db)
     for team, stadium in STADIUM.items():  # real venues so travel and time-zone features are not NaN
@@ -71,8 +77,9 @@ def poison_everything_after(db, ns, kickoff, as_of):
                     "WHERE kickoff_utc >= :k"), k)
     db.execute(text("UPDATE nflverse_plays SET epa = 999.0 WHERE game_id IN "
                     "(SELECT game_id FROM nflverse_games WHERE kickoff_utc >= :k)"), k)
-    db.execute(text("UPDATE nflverse_team_game SET sum_epa = 9999.0 WHERE game_id IN "
-                    "(SELECT game_id FROM nflverse_games WHERE kickoff_utc >= :k)"), k)
+    db.execute(text("UPDATE nflverse_team_game SET sum_epa = 9999.0, sum_succ = 999.0, sum_pass_oe = 999.0, "
+                    "expl = 99, rz_td = 99, pace_sec = 9999.0, npace_sec = 9999.0, sacks = 99, turnovers = 99 "
+                    "WHERE game_id IN (SELECT game_id FROM nflverse_games WHERE kickoff_utc >= :k)"), k)
     for gid in ns.unplayed_ids:  # week 3 gets garbage results and stats too
         fx = next(f for f in ns.fixtures if f["game_id"] == gid)
         for team, opp in ((fx["home"], fx["away"]), (fx["away"], fx["home"])):

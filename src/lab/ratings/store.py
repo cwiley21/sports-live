@@ -234,6 +234,7 @@ def load_fit(db, fit_id: int) -> RatingFitResult:
         n_pass_pg=params["n_pass_pg"], n_rush_pg=params["n_rush_pg"],
         n_plays={"pass": row.n_plays_pass, "rush": row.n_plays_rush}, n_games=row.n_games,
         n_train_games=params.get("n_train_games", 0), alpha_grid_mse=params.get("alpha_grid_mse"),
+        total_points=params.get("total_points"),
     )
 
 

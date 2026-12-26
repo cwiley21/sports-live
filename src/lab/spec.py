@@ -147,10 +147,10 @@ def allowed_model_types(target: str) -> tuple:
 
 
 _FAMILY_PREFIXES = (
-    ("Ratings", ("elo", "matchup", "nba_elo")),
-    ("Form", ("roll_", "nba_net_rtg", "pl_stat", "pl_vol", "pl_opp")),
+    ("Ratings", ("elo", "matchup", "nba_elo", "points_total")),
+    ("Form", ("roll_", "nba_net_rtg", "pl_stat", "pl_vol", "pl_opp", "pl_min", "pl_rate", "pl_usg")),
     ("Schedule", ("rest", "div", "travel", "tz_shift", "streak", "nba_rest", "nba_b2b",
-                  "home_streak", "away_streak", "pl_home", "pl_rest")),
+                  "home_streak", "away_streak", "pl_home", "pl_rest", "pl_b2b")),
     ("Weather", ("wx_",)),
     ("Market", ("opening", "pl_prop")),
     ("Availability", ("avail_",)),

@@ -31,6 +31,43 @@ export interface InjuryTrendItem {
   history: { status: string; detail: string; pos: string; date: string }[];
 }
 
+export interface TrendRecordAts {
+  w: number;
+  l: number;
+  p: number;
+  pct: number | null;
+}
+
+export interface TrendRecordOu {
+  o: number;
+  u: number;
+  p: number;
+  over_pct: number | null;
+}
+
+export interface TrendBucket {
+  games: number;
+  ats: TrendRecordAts;
+  ou: TrendRecordOu;
+}
+
+export interface TeamTrendsSide {
+  team: string;
+  season_span: string;
+  games: number;
+  overall: TrendBucket;
+  splits: {
+    home: TrendBucket;
+    away: TrendBucket;
+    favorite: TrendBucket;
+    underdog: TrendBucket;
+    dome: TrendBucket;
+    outdoors: TrendBucket;
+    rest_edge: TrendBucket;
+    short_rest: TrendBucket;
+  };
+}
+
 export interface NflGameContext {
   venue: {
     roof: string | null;
@@ -72,6 +109,40 @@ export interface NflGameContext {
     away_score: number;
     home_score: number;
   }[];
+  team_trends?: {
+    away: TeamTrendsSide | null;
+    home: TeamTrendsSide | null;
+  } | null;
+}
+
+export interface RatingTrajectoryPoint {
+  week: number;
+  label: string;
+  pass_off: number | null;
+  pass_def: number | null;
+  rush_off: number | null;
+  rush_def: number | null;
+  net_epa: number;
+  net_rank: number;
+  rank_of: number;
+}
+
+export interface RatingTrajectorySummary {
+  current_week: number;
+  current_net_epa: number;
+  current_rank: number;
+  rank_of: number;
+  compare_week: number | null;
+  net_delta_4w: number | null;
+  rank_delta_4w: number | null;
+}
+
+export interface NflTeamRatingTrajectory {
+  team: string;
+  season: number | null;
+  seasons: number[];
+  points: RatingTrajectoryPoint[];
+  summary: RatingTrajectorySummary | null;
 }
 
 export interface WinProbPlay {
@@ -115,6 +186,13 @@ export interface PropInsight {
   l5_count?: number;
   season_hits?: number;
   season_games?: number;
+  opp_abbr?: string | null;
+  opp_rank?: number;
+  opp_rank_of?: number;
+  opp_avg_allowed?: number;
+  opp_pos?: string | null;
+  h2h_avg?: number;
+  h2h_games?: number;
 }
 
 export interface BaselineMetric {
@@ -166,6 +244,13 @@ export const gameInsightsAPI = {
   },
   nflWinProb: async (espnGameId: string): Promise<NflWinProb> => {
     const { data } = await apiClient.get<NflWinProb>(`/analytics/nfl/games/${encodeURIComponent(espnGameId)}/win-prob`);
+    return data;
+  },
+  nflTeamRatingTrajectory: async (teamAbbr: string, season?: number | null): Promise<NflTeamRatingTrajectory> => {
+    const { data } = await apiClient.get<NflTeamRatingTrajectory>(
+      `/analytics/nfl/teams/${encodeURIComponent(teamAbbr)}/rating-trajectory`,
+      { params: season != null ? { season } : undefined },
+    );
     return data;
   },
   propsInsights: async (sport: 'nfl' | 'nba' | 'mlb', gameId?: string): Promise<{ insights: Record<string, PropInsight> }> => {

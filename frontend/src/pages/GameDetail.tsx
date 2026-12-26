@@ -11,6 +11,7 @@ import { LiveTab } from '../components/game/LiveTab';
 import { RecapTab } from '../components/game/RecapTab';
 import { GameOutlook } from '../components/game/GameOutlook';
 import { NbaGameOutlook } from '../components/game/NbaGameOutlook';
+import { AnalystPanel } from '../components/game/AnalystPanel';
 import { PageSkeleton } from '../components/PageSkeleton';
 import { SPORTS, type SportId } from '../config/sports';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -92,6 +93,8 @@ export function GameDetail({ gameId, onBack, sport = 'nfl' }: GameDetailProps) {
       {sport === 'nfl' && game.status?.state === 'pre' && <GameOutlook gameId={game.id} />}
 
       {sport === 'nba' && game.status?.state === 'pre' && <NbaGameOutlook gameId={game.id} awayTeam={game.awayTeam} homeTeam={game.homeTeam} />}
+
+      <AnalystPanel sport={sport} gameId={game.id} />
 
       {tabs.length > 1 && (
         <div className="tabs" role="tablist">

@@ -38,7 +38,12 @@ _GAMES_SQL = text(
     "home_score, away_score, espn, roof, stadium_id, div_game "
     "FROM nflverse_games WHERE season_type IN ('REG', 'POST')"
 )
-_TEAM_GAME_SQL = text("SELECT game_id, team, side, sum_epa, n_epa FROM nflverse_team_game")
+_TEAM_GAME_COLUMNS = [
+    "game_id", "team", "side", "sum_epa", "n_epa", "sum_succ", "n_succ", "sum_pass_oe", "n_pass_oe",
+    "expl", "rz_trips", "rz_td", "pace_sec", "pace_n", "npace_sec", "npace_n", "sacks", "sack_d",
+    "plays", "turnovers",
+]
+_TEAM_GAME_SQL = text(f"SELECT {', '.join(_TEAM_GAME_COLUMNS)} FROM nflverse_team_game")
 _WEATHER_SQL = text(
     "SELECT game_id, lead_label, available_at, temp_f, wind_mph, precip_prob FROM weather_forecasts"
 )
@@ -158,11 +163,11 @@ def build_pregame_features(
     targets = _select_targets(games, game_ids, seasons)
 
     fits: dict = {}
-    if wanted & set(nfl.RATING_KEYS):
+    if wanted & (set(nfl.RATING_KEYS) | set(nfl.POINTS_RATING_KEYS)):
         fits = _load_fits(db, targets, fit_missing, rating_min_plays)
-    team_game = pd.DataFrame(columns=["game_id", "team", "side", "sum_epa", "n_epa"])
+    team_game = pd.DataFrame(columns=_TEAM_GAME_COLUMNS)
     if wanted & set(nfl.ROLLING_KEYS):
-        team_game = _frame(db, _TEAM_GAME_SQL, ["game_id", "team", "side", "sum_epa", "n_epa"])
+        team_game = _frame(db, _TEAM_GAME_SQL, _TEAM_GAME_COLUMNS)
     forecasts = pd.DataFrame(columns=["game_id", "lead_label", "available_at", "temp_f", "wind_mph", "precip_prob"])
     if wanted & set(nfl.WEATHER_KEYS):
         forecasts = _frame(db, _WEATHER_SQL, list(forecasts.columns))
@@ -193,8 +198,10 @@ def build_pregame_features(
         add(nfl.elo_family(games, targets))
     if wanted & set(nfl.RATING_KEYS):
         add(nfl.ratings_family(games, targets, fits))
+    if wanted & set(nfl.POINTS_RATING_KEYS):
+        add(nfl.points_total_family(games, targets, fits))
     if wanted & set(nfl.ROLLING_KEYS):
-        add(nfl.rolling_family(games, team_game, targets))
+        add(nfl.rolling_family(games, team_game, targets, wanted=wanted))
     if wanted & set(nfl.SCHEDULE_KEYS):
         add(nfl.schedule_family(games, targets))
     if wanted & set(nfl.WEATHER_KEYS):

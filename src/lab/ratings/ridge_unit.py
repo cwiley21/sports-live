@@ -167,6 +167,7 @@ class RatingFitResult:
     n_games: int                                 # games with usable plays before the cutoff
     n_train_games: int                           # of those, games with a final score used by the maps
     alpha_grid_mse: Optional[Mapping[str, Any]] = None
+    total_points: Optional[Mapping[str, Any]] = None
 
     @property
     def win_map(self) -> tuple[float, float]:

@@ -18,8 +18,8 @@ NBA = {k: d for k, d in CATALOG.items() if d.sport == "nba"}
 
 
 def test_catalog_has_the_agreed_features_plus_availability():
-    assert len(NFL) == 20
-    assert set(NFL) == {
+    from src.lab.pregame import nfl
+    base = {
         "elo_diff", "matchup_margin_pred", "matchup_pass_epa_diff", "matchup_rush_epa_diff",
         "roll_off_epa_l5_diff", "roll_def_epa_l5_diff",
         "rest_diff", "div_game", "travel_miles_away", "tz_shift_away_hours",
@@ -28,6 +28,9 @@ def test_catalog_has_the_agreed_features_plus_availability():
         "opening_home_no_vig",
         "avail_out_diff", "avail_dq_diff", "avail_qb_out_diff",
     }
+    expected = base | {"points_total_pred", "rest_sum"} | set(nfl.ROLLING_KEYS)
+    assert base <= set(NFL)
+    assert set(NFL) == expected
 
 
 def test_every_entry_is_complete_and_snake_case():
@@ -71,8 +74,8 @@ def test_exactly_one_market_feature_and_it_reads_only_odds_history():
 def test_features_for_excludes_the_market_feature_from_the_performance_variant():
     performance = features_for("nfl", "performance")
     blended = features_for("nfl", "blended")
-    assert "opening_home_no_vig" not in performance and len(performance) == 19
-    assert "opening_home_no_vig" in blended and len(blended) == 20
+    assert "opening_home_no_vig" not in performance and len(performance) == len(NFL) - 1
+    assert "opening_home_no_vig" in blended and len(blended) == len(NFL)
     assert features_for("nba", "performance") == list(NBA)
     assert features_for("nba", "blended") == list(NBA)
     assert features_for("nfl", "performance") == [k for k in NFL if not NFL[k].uses_market]

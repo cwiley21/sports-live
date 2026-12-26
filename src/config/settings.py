@@ -99,6 +99,14 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2"
     llm_advice_cache_ttl_seconds: int = 3600  # 1 hour
 
+    # Embedded Gemini Analyst
+    llm_provider: Literal["auto", "gemini", "ollama"] = "auto"
+    gemini_api_key: Optional[SecretStr] = Field(default=None, exclude=True, repr=False)
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_daily_call_cap: int = 250
+    gemini_user_daily_cap: int = 15
+    gemini_timeout_seconds: float = 20.0
+
     # Advice data freshness (seconds)
     advice_form_cache_ttl_seconds: int = 14400  # 4h - bumped in Phase 03.1 (team form/roster is a slow-changing read)
     advice_roster_cache_ttl_seconds: int = 14400  # 4h - bumped in Phase 03.1
@@ -364,12 +372,45 @@ class Settings(BaseSettings):
         env_file_encoding = "utf-8"
         case_sensitive = False
 
-    @field_validator("sportradar_api_key", "sportradar_trial_ends_on", mode="before")
+    @field_validator("sportradar_api_key", "sportradar_trial_ends_on", "gemini_api_key", mode="before")
     @classmethod
     def _blank_sportradar_to_none(cls, value):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @field_validator("llm_provider", mode="before")
+    @classmethod
+    def _normalize_llm_provider(cls, value):
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+    @field_validator("gemini_daily_call_cap", "gemini_user_daily_cap", mode="before")
+    @classmethod
+    def _check_gemini_caps(cls, value, info):
+        if isinstance(value, bool):
+            raise ValueError(f"{info.field_name} must be an integer")
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            raise ValueError(f"{info.field_name} must be an integer") from None
+        if number < 0:
+            raise ValueError(f"{info.field_name} must be non-negative")
+        return number
+
+    @field_validator("gemini_timeout_seconds", mode="before")
+    @classmethod
+    def _check_gemini_timeout(cls, value):
+        if isinstance(value, bool):
+            raise ValueError("gemini_timeout_seconds must be a number")
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            raise ValueError("gemini_timeout_seconds must be a number") from None
+        if not (math.isfinite(number) and 1.0 <= number <= 120.0):
+            raise ValueError("gemini_timeout_seconds must be between 1 and 120")
+        return number
 
     @field_validator("sportradar_access_level", mode="before")
     @classmethod

@@ -12,7 +12,7 @@ Learner notes
 """
 from __future__ import annotations
 
-from src.lab.pregame.catalog import FeatureDef
+from src.lab.pregame.catalog import SPORT_NBA, FeatureDef
 
 SPORT_ANY = "any"
 
@@ -37,12 +37,17 @@ PROP_STAT_TYPES = {
 
 PLAYER_FEATURE_KEYS = ("pl_stat_l5", "pl_stat_l10", "pl_stat_season", "pl_vol_l5", "pl_opp_allowed_l10",
                        "pl_home", "pl_rest_days")
+NBA_PLAYER_FEATURE_KEYS = ("pl_min_l5", "pl_min_l10", "pl_rate_per_min_l10", "pl_usg_l10",
+                           "pl_opp_pace_l10", "pl_opp_allowed_per100_l10", "pl_b2b")
 MARKET_FEATURE_KEYS = ("pl_prop_line",)
 _PGS = "player_game_stats"
+_NPG = "nba_player_game"
+_NTG = "nba_team_game"
 
 
-def _d(key: str, label: str, sources: tuple, rule: str, uses_market: bool = False) -> FeatureDef:
-    return FeatureDef(key=key, sport=SPORT_ANY, label=label, sources=sources, available_rule=rule,
+def _d(key: str, label: str, sources: tuple, rule: str, *, sport: str = SPORT_ANY,
+       uses_market: bool = False) -> FeatureDef:
+    return FeatureDef(key=key, sport=sport, label=label, sources=sources, available_rule=rule,
                       uses_market=uses_market, min_season=None)
 
 
@@ -62,6 +67,32 @@ PLAYER_CATALOG = {d.key: d for d in (
     _d("pl_home", "Player is at home", (f"{_PGS}.home_away",), "a schedule fact known before tip-off"),
     _d("pl_rest_days", "Days since the player's previous game", ("games.game_date",),
        "days since the previous known game, capped at 14"),
+    _d("pl_min_l5", "Player minutes, mean of last 5 games",
+       (f"{_NPG}.minutes", f"{_PGS}.min", "games.game_date"),
+       "mean minutes over the last 5 known prior games; needs 3 games", sport=SPORT_NBA),
+    _d("pl_min_l10", "Player minutes, mean of last 10 games",
+       (f"{_NPG}.minutes", f"{_PGS}.min", "games.game_date"),
+       "mean minutes over the last 10 known prior games; needs 5 games", sport=SPORT_NBA),
+    _d("pl_rate_per_min_l10", "Player stat per minute, pooled over last 10 games",
+       (f"{_PGS}.<stat>", f"{_NPG}.minutes", f"{_PGS}.min", "games.game_date"),
+       "sum of stat over sum of minutes across the last 10 known prior games; needs 5 games", sport=SPORT_NBA),
+    _d("pl_usg_l10", "Player usage share, pooled over last 10 games",
+       (f"{_NPG}.fga", f"{_NPG}.fta", f"{_NPG}.tov", f"{_NPG}.minutes",
+        f"{_NPG}.team_min", f"{_NPG}.team_fga", f"{_NPG}.team_fta", f"{_NPG}.team_tov", "games.game_date"),
+       "pooled usage share over the last 10 known prior games from nba_player_game; needs 5 games",
+       sport=SPORT_NBA),
+    _d("pl_opp_pace_l10", "Opponent pace (possessions per 48 minutes), last 10 games",
+       (f"{_NTG}.poss_game", f"{_NTG}.team_min", "games.game_date"),
+       "pooled opponent possessions per 48 minutes over the last 10 known prior games; needs 5 games",
+       sport=SPORT_NBA),
+    _d("pl_opp_allowed_per100_l10", "Opponent stat allowed per 100 possessions, last 10 games",
+       (f"{_PGS}.<stat>", f"{_NTG}.poss_game", f"{_PGS}.opponent_team_id", "games.game_date"),
+       "opponent stat allowed per 100 possessions over the last 10 known prior games; needs 5 games",
+       sport=SPORT_NBA),
+    _d("pl_b2b", "Player's team is on the second night of a back-to-back (1 or 0)",
+       (f"{_PGS}.team_id", "games.game_date"),
+       "1 if the team's previous known game was 1 US Eastern calendar day earlier, else 0",
+       sport=SPORT_NBA),
     _d("pl_prop_line", "Newest prop line before the prediction time", ("player_prop_history.line",),
        "the newest stored line strictly before as_of, never the closing-window capture", uses_market=True),
 )}

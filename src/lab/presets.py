@@ -27,6 +27,49 @@ PRESETS = {
                               "wx_wind_mph"],
                  "model_type": "ridge", "params": {"alpha": 10.0}, "first_test_season": 2022},
     },
+    "nfl_game_total_v2": {
+        "name": "NFL game total v2",
+        "description": "Predict the combined score of an NFL game from opponent-adjusted points ratings, "
+                       "rolling offensive and defensive sums, neutral pace, indoor status and combined rest.",
+        "spec": {"sport": "nfl", "target": "total_points", "variant": "performance",
+                 "features": ["points_total_pred", "roll_off_epa_l10_sum", "roll_def_epa_l10_sum",
+                              "roll_off_succ_l10_sum", "roll_def_succ_l10_sum",
+                              "roll_off_expl_l10_sum", "roll_def_expl_l10_sum",
+                              "roll_off_npace_l10_sum", "roll_off_plays_l10_sum",
+                              "roll_off_rz_td_l10_sum", "roll_def_rz_td_l10_sum",
+                              "roll_off_pass_oe_l10_sum", "roll_off_sack_rate_l10_sum",
+                              "wx_indoor", "rest_sum"],
+                 "model_type": "ridge", "params": {"alpha": 400.0}, "first_test_season": 2022},
+    },
+    "nfl_game_margin_v1": {
+        "name": "NFL game margin v1",
+        "description": "Predict NFL home margin from Elo, opponent-adjusted matchup ratings, rolling "
+                       "efficiency and turnover differentials, travel, rest and indoor context.",
+        "spec": {"sport": "nfl", "target": "home_margin", "variant": "performance",
+                 "features": ["elo_diff", "matchup_margin_pred", "matchup_pass_epa_diff",
+                              "matchup_rush_epa_diff", "roll_off_epa_l10_diff", "roll_def_epa_l10_diff",
+                              "roll_off_succ_l10_diff", "roll_def_succ_l10_diff",
+                              "roll_off_expl_l10_diff", "roll_def_expl_l10_diff",
+                              "roll_off_rz_td_l10_diff", "roll_def_rz_td_l10_diff",
+                              "roll_off_pass_oe_l10_diff", "roll_off_sack_rate_l10_diff",
+                              "roll_def_sack_rate_l10_diff", "roll_to_margin_l10_diff",
+                              "rest_diff", "div_game", "travel_miles_away", "tz_shift_away_hours",
+                              "wx_indoor"],
+                 "model_type": "ridge", "params": {"alpha": 100.0}, "first_test_season": 2022},
+    },
+    "nba_player_props_lgbm": {
+        "name": "NBA player points (LightGBM)",
+        "description": "Predict an NBA player's points with LightGBM using recent form, minutes, per-minute "
+                       "scoring rate, usage, opponent pace and defense per 100 possessions, and back-to-back rest.",
+        "spec": {"sport": "nba", "target": "player_stat", "stat": "pts", "variant": "performance",
+                 "features": ["pl_stat_l5", "pl_stat_l10", "pl_stat_season", "pl_min_l5", "pl_min_l10",
+                              "pl_rate_per_min_l10", "pl_usg_l10", "pl_opp_pace_l10", "pl_opp_allowed_l10",
+                              "pl_opp_allowed_per100_l10", "pl_home", "pl_rest_days", "pl_b2b"],
+                 "model_type": "lightgbm",
+                 "params": {"n_estimators": 150, "learning_rate": 0.05, "num_leaves": 15,
+                            "max_depth": 4, "min_child_samples": 30},
+                 "first_test_season": 2024},
+    },
 }
 
 

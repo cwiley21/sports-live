@@ -69,8 +69,9 @@ def test_nfl_advice_with_missing_row_runs_without_odds(pg_session, calls):
     assert calls == []
 
 
-def test_nba_advice_with_stale_row_still_refreshes(pg_session, calls):
+def test_nba_advice_with_stale_row_makes_no_odds_or_espn_call(pg_session, calls):
     _seed_stale(pg_session, "nba-stale", "nba")
     resp = _advice(pg_session, "nba-stale", "nba")
     assert resp.advice == "analysis"
-    assert calls == [("refresh", "nba")]
+    assert calls == []
+    assert resp.data_status["odds_stale"] is True

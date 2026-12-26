@@ -39,17 +39,12 @@ async def fetch_team_form(
     team_id: str,
     sport: str,
     limit: int = 5,
+    *,
+    cache_only: bool = False,
 ) -> dict:
-    """Return last-N form metrics for a team from ESPN schedule.
+    """Return last-N form metrics for a team from DB/cache or ESPN schedule.
 
-    Returns:
-        {
-            "last5": "3-2",
-            "avg_pts_for": 24.4,
-            "avg_pts_against": 18.6,
-            "differential": 5.8,
-            "streak": "W2",
-        }
+    When `cache_only=True`, never performs live ESPN requests; uses DB/cache only.
     """
     cache_key = f"{sport}:{team_id}:{limit}"
     cached = _form_cache.get(cache_key)
@@ -62,6 +57,15 @@ async def fetch_team_form(
         result = await _nfl_form_from_db(team_id, limit)
         _form_cache[cache_key] = result
         return result
+
+    if cache_only:
+        if sport == "nba":
+            result = await _nba_form_from_db(team_id, limit)
+            if result.get("last5") not in ("N/A", None):
+                _form_cache[cache_key] = result
+                return result
+        stale = _form_last_known.get_stale(cache_key)
+        return stale if stale is not None else _empty_form()
 
     url_template = getattr(settings, _SCHEDULE_URLS.get(sport, _SCHEDULE_URLS["nfl"]))
 
@@ -292,6 +296,67 @@ async def _nfl_form_from_db(team_id: str, limit: int) -> dict:
         return _empty_form()
 
 
+async def _nba_form_from_db(team_id: str, limit: int) -> dict:
+    """DB form for an NBA ESPN team id from stored completed Game rows; empty form on failure."""
+    try:
+        from sqlalchemy import or_, select
+        from src.core.database import SessionLocal
+        from src.models import Game
+
+        tid = str(team_id)
+
+        def _read() -> dict:
+            db = SessionLocal()
+            try:
+                rows = db.execute(
+                    select(Game)
+                    .where(
+                        Game.sport == "nba",
+                        Game.completed.is_(True),
+                        Game.home_score.is_not(None),
+                        Game.away_score.is_not(None),
+                        or_(Game.home_team_id == tid, Game.away_team_id == tid),
+                    )
+                    .order_by(Game.game_date.desc())
+                    .limit(limit)
+                ).scalars().all()
+                if not rows:
+                    return _empty_form()
+                games = []
+                for g in rows:
+                    is_home = str(g.home_team_id) == tid
+                    pf = int(g.home_score if is_home else g.away_score)
+                    pa = int(g.away_score if is_home else g.home_score)
+                    games.append({"won": pf > pa, "pts_for": pf, "pts_against": pa})
+                wins = sum(1 for g in games if g["won"])
+                losses = len(games) - wins
+                avg_for = sum(g["pts_for"] for g in games) / len(games)
+                avg_against = sum(g["pts_against"] for g in games) / len(games)
+                streak_char = "W" if games[0]["won"] else "L"
+                streak_count = 0
+                for g in games:
+                    if g["won"] == games[0]["won"]:
+                        streak_count += 1
+                    else:
+                        break
+                return {
+                    "last5": f"{wins}-{losses}",
+                    "avg_pts_for": round(avg_for, 1),
+                    "avg_pts_against": round(avg_against, 1),
+                    "differential": round(avg_for - avg_against, 1),
+                    "streak": f"{streak_char}{streak_count}",
+                    "last_updated": datetime.now(timezone.utc).isoformat(),
+                    "is_stale": False,
+                }
+            finally:
+                db.close()
+
+        return await asyncio.to_thread(_read)
+    except Exception as exc:
+        logger.warning("NBA DB team form failed for %s (%s)", team_id, type(exc).__name__)
+        return _empty_form()
+
+
 def _empty_form() -> dict:
     return {
         "last5": "N/A",
@@ -304,7 +369,13 @@ def _empty_form() -> dict:
 
 
 @coalesce
-async def fetch_team_roster_summary(team_id: str, sport: str, limit: int = 8) -> dict:
+async def fetch_team_roster_summary(
+    team_id: str,
+    sport: str,
+    limit: int = 8,
+    *,
+    cache_only: bool = False,
+) -> dict:
     """Fetch a lightweight roster summary for advice context."""
     cache_key = f"{sport}:{team_id}:{limit}"
     cached = _roster_cache.get(cache_key)
@@ -315,6 +386,10 @@ async def fetch_team_roster_summary(team_id: str, sport: str, limit: int = 8) ->
         # Phase 30: no ESPN roster call for NFL advice; the empty summary is the degraded shape
         # the advice prompt already tolerates.
         return _empty_roster(team_id)
+
+    if cache_only:
+        stale = _roster_last_known.get_stale(cache_key)
+        return stale if stale is not None else _empty_roster(team_id)
 
     url_template = getattr(settings, _ROSTER_URLS.get(sport, _ROSTER_URLS["nfl"]))
 

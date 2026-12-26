@@ -363,11 +363,13 @@ def test_catalog_player_target_lists_the_player_features_and_both_presets(env):
     assert body["features"] == lab_spec.catalog_for("nba", "player_stat", "performance")
     assert {f["key"] for f in body["features"]} == {
         "pl_stat_l5", "pl_stat_l10", "pl_stat_season", "pl_vol_l5", "pl_opp_allowed_l10", "pl_home",
-        "pl_rest_days"}
+        "pl_rest_days", "pl_min_l5", "pl_min_l10", "pl_rate_per_min_l10", "pl_usg_l10",
+        "pl_opp_pace_l10", "pl_opp_allowed_per100_l10", "pl_b2b"}
     blended = client.get("/lab/catalog?sport=nfl&target=player_stat&variant=blended", headers=auth["analyst"])
     assert "pl_prop_line" in {f["key"] for f in blended.json()["features"]}
     ids = [p["id"] for p in body["presets"]]
-    assert ids == ["nba_points_vs_prop_line", "nfl_game_total"]
+    assert ids == ["nba_points_vs_prop_line", "nfl_game_total",
+                   "nfl_game_total_v2", "nfl_game_margin_v1", "nba_player_props_lgbm"]
     for p in body["presets"]:
         assert set(p) == {"id", "name", "description", "spec"} and p["name"] and p["description"]
         lab_spec.validate_spec(p["spec"])

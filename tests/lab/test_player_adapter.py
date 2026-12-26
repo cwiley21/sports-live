@@ -182,14 +182,23 @@ def test_lines_are_reported_as_a_share_of_rows(lab_db):
 def test_every_preset_validates_and_the_nba_one_is_the_player_points_model():
     from src.lab.presets import PRESETS, list_presets
     listed = list_presets()
-    assert [p["id"] for p in listed] == list(PRESETS) == ["nba_points_vs_prop_line", "nfl_game_total"]
+    assert [p["id"] for p in listed] == list(PRESETS) == [
+        "nba_points_vs_prop_line", "nfl_game_total",
+        "nfl_game_total_v2", "nfl_game_margin_v1", "nba_player_props_lgbm",
+    ]
     for p in listed:
         spec = validate_spec(p["spec"])
         assert p["name"] and p["description"].endswith(".")
-        assert spec.model_type == "ridge"
+        assert spec.model_type in ("ridge", "lightgbm")
     nba = validate_spec(PRESETS["nba_points_vs_prop_line"]["spec"])
     assert nba.target == "player_stat" and nba.stat == "pts" and nba.params == {"alpha": 10.0}
     assert nba.first_test_season == 2023 and len(nba.features) == 7
+    lgbm = validate_spec(PRESETS["nba_player_props_lgbm"]["spec"])
+    assert lgbm.target == "player_stat" and lgbm.model_type == "lightgbm" and lgbm.first_test_season == 2024
+    tot2 = validate_spec(PRESETS["nfl_game_total_v2"]["spec"])
+    assert tot2.target == "total_points" and "points_total_pred" in tot2.features and "rest_sum" in tot2.features
+    mgn1 = validate_spec(PRESETS["nfl_game_margin_v1"]["spec"])
+    assert mgn1.target == "home_margin" and "matchup_margin_pred" in mgn1.features
 
 
 def test_a_preset_that_fails_validation_raises_instead_of_being_dropped(monkeypatch):

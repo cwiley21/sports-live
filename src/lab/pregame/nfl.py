@@ -33,6 +33,7 @@ from src.lab.availability import RESULT_LAG, training_bound
 from src.lab.baselines.elo import ELO_HFA, compute_elo
 from src.lab.baselines.market import no_vig_home
 from src.lab.pregame.catalog import CATALOG
+from src.lab.ratings.points_total import project_total
 from src.lab.ratings.ridge_unit import expected_epa, project_game
 from src.lab.venues import get_venue, haversine_miles, is_weather_exposed, tz_shift_hours
 from src.nflverse.teams import HISTORICAL_ALIASES, normalise_abbr
@@ -45,8 +46,73 @@ WEATHER_LABEL_RANK = {"T-3h": 0, "T-24h": 1}
 
 ELO_KEYS = ("elo_diff",)
 RATING_KEYS = ("matchup_margin_pred", "matchup_pass_epa_diff", "matchup_rush_epa_diff")
-ROLLING_KEYS = ("roll_off_epa_l5_diff", "roll_def_epa_l5_diff")
-SCHEDULE_KEYS = ("rest_diff", "div_game", "travel_miles_away", "tz_shift_away_hours",
+POINTS_RATING_KEYS = ("points_total_pred",)
+# (key, side, num_col, den_col, window, agg)
+_ROLLING_SPECS: tuple[tuple[str, str, str, str, int, str], ...] = (
+    ("roll_off_epa_l5_diff", "off", "sum_epa", "n_epa", 5, "diff"),
+    ("roll_def_epa_l5_diff", "def", "sum_epa", "n_epa", 5, "diff"),
+    ("roll_off_epa_l10_diff", "off", "sum_epa", "n_epa", 10, "diff"),
+    ("roll_def_epa_l10_diff", "def", "sum_epa", "n_epa", 10, "diff"),
+    ("roll_off_epa_l5_sum", "off", "sum_epa", "n_epa", 5, "sum"),
+    ("roll_def_epa_l5_sum", "def", "sum_epa", "n_epa", 5, "sum"),
+    ("roll_off_epa_l10_sum", "off", "sum_epa", "n_epa", 10, "sum"),
+    ("roll_def_epa_l10_sum", "def", "sum_epa", "n_epa", 10, "sum"),
+    ("roll_off_succ_l5_diff", "off", "sum_succ", "n_succ", 5, "diff"),
+    ("roll_def_succ_l5_diff", "def", "sum_succ", "n_succ", 5, "diff"),
+    ("roll_off_succ_l10_diff", "off", "sum_succ", "n_succ", 10, "diff"),
+    ("roll_def_succ_l10_diff", "def", "sum_succ", "n_succ", 10, "diff"),
+    ("roll_off_succ_l5_sum", "off", "sum_succ", "n_succ", 5, "sum"),
+    ("roll_def_succ_l5_sum", "def", "sum_succ", "n_succ", 5, "sum"),
+    ("roll_off_succ_l10_sum", "off", "sum_succ", "n_succ", 10, "sum"),
+    ("roll_def_succ_l10_sum", "def", "sum_succ", "n_succ", 10, "sum"),
+    ("roll_off_npace_l5_diff", "off", "npace_sec", "npace_n", 5, "diff"),
+    ("roll_off_npace_l10_diff", "off", "npace_sec", "npace_n", 10, "diff"),
+    ("roll_off_npace_l5_sum", "off", "npace_sec", "npace_n", 5, "sum"),
+    ("roll_off_npace_l10_sum", "off", "npace_sec", "npace_n", 10, "sum"),
+    ("roll_off_pace_l5_sum", "off", "pace_sec", "pace_n", 5, "sum"),
+    ("roll_off_pace_l10_sum", "off", "pace_sec", "pace_n", 10, "sum"),
+    ("roll_off_plays_l5_diff", "off", "plays", "_one", 5, "diff"),
+    ("roll_off_plays_l5_sum", "off", "plays", "_one", 5, "sum"),
+    ("roll_off_plays_l10_sum", "off", "plays", "_one", 10, "sum"),
+    ("roll_def_plays_l5_sum", "def", "plays", "_one", 5, "sum"),
+    ("roll_def_plays_l10_sum", "def", "plays", "_one", 10, "sum"),
+    ("roll_off_expl_l5_diff", "off", "expl", "plays", 5, "diff"),
+    ("roll_def_expl_l5_diff", "def", "expl", "plays", 5, "diff"),
+    ("roll_off_expl_l10_diff", "off", "expl", "plays", 10, "diff"),
+    ("roll_def_expl_l10_diff", "def", "expl", "plays", 10, "diff"),
+    ("roll_off_expl_l5_sum", "off", "expl", "plays", 5, "sum"),
+    ("roll_def_expl_l5_sum", "def", "expl", "plays", 5, "sum"),
+    ("roll_off_expl_l10_sum", "off", "expl", "plays", 10, "sum"),
+    ("roll_def_expl_l10_sum", "def", "expl", "plays", 10, "sum"),
+    ("roll_off_rz_td_l5_diff", "off", "rz_td", "rz_trips", 5, "diff"),
+    ("roll_def_rz_td_l5_diff", "def", "rz_td", "rz_trips", 5, "diff"),
+    ("roll_off_rz_td_l10_diff", "off", "rz_td", "rz_trips", 10, "diff"),
+    ("roll_def_rz_td_l10_diff", "def", "rz_td", "rz_trips", 10, "diff"),
+    ("roll_off_rz_td_l5_sum", "off", "rz_td", "rz_trips", 5, "sum"),
+    ("roll_def_rz_td_l5_sum", "def", "rz_td", "rz_trips", 5, "sum"),
+    ("roll_off_rz_td_l10_sum", "off", "rz_td", "rz_trips", 10, "sum"),
+    ("roll_def_rz_td_l10_sum", "def", "rz_td", "rz_trips", 10, "sum"),
+    ("roll_off_pass_oe_l5_diff", "off", "sum_pass_oe", "n_pass_oe", 5, "diff"),
+    ("roll_off_pass_oe_l10_diff", "off", "sum_pass_oe", "n_pass_oe", 10, "diff"),
+    ("roll_off_pass_oe_l5_sum", "off", "sum_pass_oe", "n_pass_oe", 5, "sum"),
+    ("roll_off_pass_oe_l10_sum", "off", "sum_pass_oe", "n_pass_oe", 10, "sum"),
+    ("roll_off_sack_rate_l5_diff", "off", "sacks", "sack_d", 5, "diff"),
+    ("roll_def_sack_rate_l5_diff", "def", "sacks", "sack_d", 5, "diff"),
+    ("roll_off_sack_rate_l10_diff", "off", "sacks", "sack_d", 10, "diff"),
+    ("roll_def_sack_rate_l10_diff", "def", "sacks", "sack_d", 10, "diff"),
+    ("roll_off_sack_rate_l5_sum", "off", "sacks", "sack_d", 5, "sum"),
+    ("roll_def_sack_rate_l5_sum", "def", "sacks", "sack_d", 5, "sum"),
+    ("roll_off_sack_rate_l10_sum", "off", "sacks", "sack_d", 10, "sum"),
+    ("roll_def_sack_rate_l10_sum", "def", "sacks", "sack_d", 10, "sum"),
+    ("roll_to_margin_l5_diff", "off", "_to_margin", "_one", 5, "diff"),
+    ("roll_to_margin_l10_diff", "off", "_to_margin", "_one", 10, "diff"),
+    ("roll_off_to_rate_l5_sum", "off", "turnovers", "plays", 5, "sum"),
+    ("roll_def_to_rate_l5_sum", "def", "turnovers", "plays", 5, "sum"),
+    ("roll_off_to_rate_l10_sum", "off", "turnovers", "plays", 10, "sum"),
+    ("roll_def_to_rate_l10_sum", "def", "turnovers", "plays", 10, "sum"),
+)
+ROLLING_KEYS = tuple(spec[0] for spec in _ROLLING_SPECS)
+SCHEDULE_KEYS = ("rest_diff", "rest_sum", "div_game", "travel_miles_away", "tz_shift_away_hours",
                  "home_streak_home", "away_streak_road")
 WEATHER_KEYS = ("wx_temp_f", "wx_wind_mph", "wx_precip_prob", "wx_indoor")
 MARKET_KEYS = ("opening_home_no_vig",)
@@ -200,6 +266,21 @@ def elo_family(games: pd.DataFrame, targets: pd.DataFrame) -> tuple[pd.DataFrame
 # Ratings family
 # ---------------------------------------------------------------------------
 
+def _newest_before_lookup(games: pd.DataFrame):
+    done = games.loc[games["completed"] & games["kick"].notna(), "kick"].sort_values().reset_index(drop=True)
+    done_np = done.dt.tz_convert(None).to_numpy() if len(done) else np.array([], dtype="datetime64[us]")
+    cache: dict[tuple[int, int], Optional[pd.Timestamp]] = {}
+
+    def newest_before(key, fit) -> Optional[pd.Timestamp]:
+        if key not in cache:
+            cutoff = np.datetime64(training_bound(pd.Timestamp(fit.cutoff_utc)).tz_convert(None), "us")
+            pos = int(np.searchsorted(done_np, cutoff, side="left"))
+            cache[key] = done.iloc[pos - 1] if pos > 0 else None
+        return cache[key]
+
+    return newest_before
+
+
 def ratings_family(games: pd.DataFrame, targets: pd.DataFrame, fits: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Matchup features from the stored weekly fit of each game's own (season, week).
 
@@ -214,17 +295,7 @@ def ratings_family(games: pd.DataFrame, targets: pd.DataFrame, fits: dict) -> tu
     """
     values = _floats(targets.index, RATING_KEYS)
     stamps = _stamps(targets.index, RATING_KEYS)
-    done = games.loc[games["completed"] & games["kick"].notna(), "kick"].sort_values().reset_index(drop=True)
-    done_np = done.dt.tz_convert(None).to_numpy() if len(done) else np.array([], dtype="datetime64[us]")
-
-    newest_cache: dict[tuple[int, int], Optional[pd.Timestamp]] = {}
-
-    def newest_before(key, fit) -> Optional[pd.Timestamp]:
-        if key not in newest_cache:
-            cutoff = np.datetime64(training_bound(pd.Timestamp(fit.cutoff_utc)).tz_convert(None), "us")
-            pos = int(np.searchsorted(done_np, cutoff, side="left"))
-            newest_cache[key] = done.iloc[pos - 1] if pos > 0 else None
-        return newest_cache[key]
+    newest_before = _newest_before_lookup(games)
 
     for t in targets.itertuples():
         key = (int(t.season), int(t.week)) if not pd.isna(t.week) else None
@@ -246,26 +317,51 @@ def ratings_family(games: pd.DataFrame, targets: pd.DataFrame, fits: dict) -> tu
     return values, stamps
 
 
+def points_total_family(games: pd.DataFrame, targets: pd.DataFrame, fits: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Projected combined total points from `rating_fits.params_json['total_points']` (NaN if unpopulated)."""
+    values = _floats(targets.index, POINTS_RATING_KEYS)
+    stamps = _stamps(targets.index, POINTS_RATING_KEYS)
+    newest_before = _newest_before_lookup(games)
+
+    for t in targets.itertuples():
+        key = (int(t.season), int(t.week)) if not pd.isna(t.week) else None
+        fit = fits.get(key) if key else None
+        if fit is None or not getattr(fit, "total_points", None):
+            continue
+        proj = project_total(fit.total_points, t.home_team, t.away_team)
+        if proj is None:
+            continue
+        values.at[t.Index, "points_total_pred"] = proj["total"]
+        newest = newest_before(key, fit)
+        if newest is not None:
+            stamps.at[t.Index, "points_total_pred"] = newest
+    return values, stamps
+
+
 # ---------------------------------------------------------------------------
 # Rolling family
 # ---------------------------------------------------------------------------
 
-def _rolling_side(tg: pd.DataFrame, sides: pd.DataFrame, side: str) -> tuple[pd.Series, pd.Series]:
-    """Plays-weighted EPA/play over a team's previous 5 completed games, for one side (off or def)."""
-    part = tg[tg["side"] == side].sort_values(["team", "kick"], kind="stable")
+def _rolling_side(
+    tg: pd.DataFrame, sides: pd.DataFrame, side: str, num_col: str, den_col: str, window: int,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Denominator-weighted ratio over a team's previous `window` completed games, for one side (off or def)."""
+    part = tg[tg["side"] == side].sort_values(["team", "kick", "game_id"], kind="stable")
+    num = pd.to_numeric(part[num_col], errors="coerce")
+    den = pd.to_numeric(part[den_col], errors="coerce")
+    valid = num.notna() & den.notna()
+    part = part.assign(_num=num.where(valid), _den=den.where(valid))
     grouped = part.groupby("team", sort=False)
-    # Window of at most 5 games that ENDS at each completed game (inclusive); fewer than 3 gives NaN.
-    # Equivalent to groupby(team).shift(1).rolling(5, min_periods=3) read at the NEXT game, and to the SQL
-    # frame `ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING`: the current game is never in its own window. We read
-    # the window that ends at the last game strictly before as_of (an as-of join below), so a target game
-    # cannot see itself even when it has no team-game row yet (the live writer's future game).
-    roll_sum = grouped["sum_epa"].rolling(ROLL_WINDOW, min_periods=ROLL_MIN_GAMES).sum()
-    roll_n = grouped["n_epa"].rolling(ROLL_WINDOW, min_periods=ROLL_MIN_GAMES).sum()
+    # Window of at most `window` games that ENDS at each completed game (inclusive); fewer than ROLL_MIN_GAMES
+    # valid rows gives NaN. The current game is never in its own window because the as-of join reads the last
+    # completed game strictly before as_of (with kick + RESULT_LAG < as_of).
+    roll_sum = grouped["_num"].rolling(window, min_periods=ROLL_MIN_GAMES).sum()
+    roll_n = grouped["_den"].rolling(window, min_periods=ROLL_MIN_GAMES).sum()
     part = part.assign(
         roll_sum=roll_sum.reset_index(level=0, drop=True),
         roll_n=roll_n.reset_index(level=0, drop=True),
     )
-    part["ratio"] = np.where(part["roll_n"] > 0, part["roll_sum"] / part["roll_n"], np.nan)
+    part["ratio"] = np.where((part["roll_n"] > 0) & part["roll_sum"].notna(), part["roll_sum"] / part["roll_n"], np.nan)
     right = part[["team", "kick", "ratio"]].rename(columns={"kick": "src_kick"})
     # a source game counts once its result is known (kickoff + RESULT_LAG), not merely once it has kicked off
     right["avail"] = (right["src_kick"] + RESULT_LAG).astype(TS_DTYPE)
@@ -276,27 +372,39 @@ def _rolling_side(tg: pd.DataFrame, sides: pd.DataFrame, side: str) -> tuple[pd.
     return ratio, stamp
 
 
-def rolling_family(games: pd.DataFrame, team_game: pd.DataFrame, targets: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """`roll_off_epa_l5_diff` and `roll_def_epa_l5_diff`: home minus away, last five completed games.
+def rolling_family(
+    games: pd.DataFrame, team_game: pd.DataFrame, targets: pd.DataFrame, *, wanted: Optional[set[str]] = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Rolling team-game efficiency, pace, volume, sack, red-zone and turnover features (diffs and sums).
 
     Source games for a target are that team's COMPLETED games (both scores stored, team-game rows present)
     whose result is known at as_of (`kick + RESULT_LAG < as_of`, so a game still in progress at as_of is
-    excluded), ordered by kick, carried across seasons. At least three are required, else NaN.
+    excluded), ordered by kick, carried across seasons. At least three prior games are required, else NaN.
     The target game's own row is never read, and a target without a team-game row still gets values.
     """
-    values = _floats(targets.index, ROLLING_KEYS)
-    stamps = _stamps(targets.index, ROLLING_KEYS)
-    if team_game.empty or targets.empty:
+    specs = _ROLLING_SPECS if wanted is None else tuple(s for s in _ROLLING_SPECS if s[0] in wanted)
+    keys = [s[0] for s in specs]
+    values = _floats(targets.index, keys)
+    stamps = _stamps(targets.index, keys)
+    if team_game.empty or targets.empty or not specs:
         return values, stamps
 
     info = games.set_index("game_id")[["kick", "completed"]]
     tg = team_game.copy()
     tg["team"] = tg["team"].map(canon_team)  # team-game codes meet game codes through the same helper
     tg = tg.join(info, on="game_id")
-    tg = tg[tg["completed"].fillna(False).astype(bool)].dropna(subset=["kick", "sum_epa", "n_epa", "team"])
+    tg = tg[tg["completed"].fillna(False).astype(bool)].dropna(subset=["kick", "team"])
     tg = tg.drop_duplicates(["game_id", "team", "side"])
     if tg.empty:
         return values, stamps
+    tg["_one"] = 1.0
+    if any(num_col == "_to_margin" for _, _, num_col, _, _, _ in specs):
+        def_to = (tg[tg["side"] == "def"][["game_id", "team", "turnovers"]]
+                  .rename(columns={"turnovers": "_def_turnovers"}))
+        tg = tg.merge(def_to, on=["game_id", "team"], how="left")
+        off_to = pd.to_numeric(tg["turnovers"], errors="coerce")
+        d_to = pd.to_numeric(tg["_def_turnovers"], errors="coerce")
+        tg["_to_margin"] = np.where((tg["side"] == "off") & off_to.notna() & d_to.notna(), d_to - off_to, np.nan)
 
     home = pd.DataFrame({"game_id": targets.index, "team": targets["home_team"].to_numpy(),
                          "as_of": targets["as_of"].to_numpy(), "role": "home"})
@@ -305,12 +413,16 @@ def rolling_family(games: pd.DataFrame, team_game: pd.DataFrame, targets: pd.Dat
     sides = pd.concat([home, away], ignore_index=True)
     sides["as_of"] = as_utc(sides["as_of"])
 
-    for side, key in (("off", "roll_off_epa_l5_diff"), ("def", "roll_def_epa_l5_diff")):
-        ratio, stamp = _rolling_side(tg, sides, side)
-        diff = (ratio["home"] - ratio["away"]).reindex(targets.index)
-        values[key] = diff
+    cache: dict[tuple[str, str, str, int], tuple[pd.DataFrame, pd.DataFrame]] = {}
+    for key, side, num_col, den_col, window, agg in specs:
+        ckey = (side, num_col, den_col, window)
+        if ckey not in cache:
+            cache[ckey] = _rolling_side(tg, sides, side, num_col, den_col, window)
+        ratio, stamp = cache[ckey]
+        val = (ratio["home"] - ratio["away"] if agg == "diff" else ratio["home"] + ratio["away"]).reindex(targets.index)
+        values[key] = val
         latest = _latest(stamp["home"].astype(TS_DTYPE), stamp["away"].astype(TS_DTYPE)).reindex(targets.index)
-        stamps[key] = latest.where(diff.notna())
+        stamps[key] = latest.where(val.notna())
     return values, stamps
 
 
@@ -369,8 +481,12 @@ def schedule_family(games: pd.DataFrame, targets: pd.DataFrame) -> tuple[pd.Data
         return gap.where(prev["prev_season"] == targets["season"], OFFSEASON_REST_DAYS).where(
             prev["prev_kick"].notna())
 
-    values["rest_diff"] = rest(prev_home) - rest(prev_away)
-    stamps["rest_diff"] = _latest(prev_home["prev_kick"], prev_away["prev_kick"]).where(values["rest_diff"].notna())
+    rest_home, rest_away = rest(prev_home), rest(prev_away)
+    rest_stamp = _latest(prev_home["prev_kick"], prev_away["prev_kick"])
+    values["rest_diff"] = rest_home - rest_away
+    stamps["rest_diff"] = rest_stamp.where(values["rest_diff"].notna())
+    values["rest_sum"] = rest_home + rest_away
+    stamps["rest_sum"] = rest_stamp.where(values["rest_sum"].notna())
 
     same_home = (prev_home["prev_season"] == targets["season"]) & prev_home["prev_kick"].notna()
     same_away = (prev_away["prev_season"] == targets["season"]) & prev_away["prev_kick"].notna()
