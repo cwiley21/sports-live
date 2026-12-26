@@ -578,16 +578,48 @@ def get_public_model_lab(
     """
     response.headers["Cache-Control"] = CACHE_MED
 
-    # Backtest predictions aggregate (currently NFL backtests stored in backtest_predictions)
-    brows = db.execute(
+    # Pick the newest finished backtest run for this sport (preferring the active published model_key)
+    # so NFL and NBA runs are never mixed together in metrics or calibration bins.
+    run_row = db.execute(
         text(
             """
-            SELECT p_home, y_home_win, p_market, p_elo, p_const, season
-            FROM backtest_predictions
-            WHERE p_home IS NOT NULL AND y_home_win IS NOT NULL
+            SELECT lr.id
+            FROM lab_runs lr
+            WHERE lr.kind = 'backtest'
+              AND lr.status = 'done'
+              AND (lr.model_key LIKE :prefix OR lr.spec_json->>'sport' = :sport)
+              AND EXISTS (
+                SELECT 1 FROM backtest_predictions bp
+                WHERE bp.run_id = lr.id AND bp.p_home IS NOT NULL AND bp.y_home_win IS NOT NULL
+              )
+            ORDER BY
+              EXISTS (
+                SELECT 1
+                FROM model_versions mv
+                JOIN model_publications mp ON mp.model_version_id = mv.id AND mp.retired_at IS NULL
+                WHERE mv.model_key = lr.model_key AND mv.sport = :sport
+              ) DESC,
+              lr.id DESC
+            LIMIT 1
             """
-        )
-    ).fetchall() if sport == "nfl" else []
+        ),
+        {"sport": sport, "prefix": f"{sport}_%"},
+    ).mappings().first()
+
+    brows = (
+        db.execute(
+            text(
+                """
+                SELECT p_home, y_home_win, p_market, p_elo, p_const, season
+                FROM backtest_predictions
+                WHERE run_id = :rid AND p_home IS NOT NULL AND y_home_win IS NOT NULL
+                """
+            ),
+            {"rid": run_row["id"]},
+        ).fetchall()
+        if run_row
+        else []
+    )
 
     def _metrics(col_idx: int) -> Optional[dict]:
         pairs = [(float(r[col_idx]), int(r[1])) for r in brows if r[col_idx] is not None]
