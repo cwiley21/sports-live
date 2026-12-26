@@ -17,10 +17,15 @@ export function ModelLabView({ sport }: { sport: 'nfl' | 'nba' }) {
   }
 
   const lab = q.data;
-  const brierDelta =
-    lab.model && lab.elo ? (lab.model.brier - lab.elo.brier).toFixed(4) : null;
-  const llDelta =
-    lab.model && lab.elo ? (lab.model.logloss - lab.elo.logloss).toFixed(4) : null;
+  const brierRaw = lab.model && lab.elo ? Math.round((lab.model.brier - lab.elo.brier) * 10000) / 10000 : null;
+  const llRaw = lab.model && lab.elo ? Math.round((lab.model.logloss - lab.elo.logloss) * 10000) / 10000 : null;
+  const accRaw = lab.model && lab.elo ? Math.round((lab.model.accuracy - lab.elo.accuracy) * 10000) / 10000 : null;
+  const fmtDelta = (d: number) => `${d > 0 ? '+' : ''}${d.toFixed(4)}`;
+  const toneClass = (better: boolean | null, prefix = '') =>
+    better === null ? '' : better ? `${prefix}pos` : `${prefix}neg`;
+  const brierBetter = brierRaw === null || brierRaw === 0 ? null : brierRaw < 0;
+  const llBetter = llRaw === null || llRaw === 0 ? null : llRaw < 0;
+  const accBetter = accRaw === null || accRaw === 0 ? null : accRaw > 0;
 
   return (
     <div className="sw-model-lab" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -34,16 +39,20 @@ export function ModelLabView({ sport }: { sport: 'nfl' | 'nba' }) {
         </div>
         <div className="sw-kpi">
           <div className="sw-kpi-label">Model Brier score</div>
-          <div className="sw-kpi-value pos">{lab.model ? lab.model.brier.toFixed(4) : '—'}</div>
+          <div className={`sw-kpi-value ${toneClass(brierBetter)}`.trim()}>
+            {lab.model ? lab.model.brier.toFixed(4) : '—'}
+          </div>
           <div className="sw-kpi-sub">
-            {brierDelta ? `${brierDelta} vs Elo baseline (lower is better)` : 'No backtest rows yet'}
+            {brierRaw !== null ? `${fmtDelta(brierRaw)} vs Elo baseline (lower is better)` : 'No backtest rows yet'}
           </div>
         </div>
         <div className="sw-kpi">
           <div className="sw-kpi-label">Log loss</div>
-          <div className="sw-kpi-value pos">{lab.model ? lab.model.logloss.toFixed(4) : '—'}</div>
+          <div className={`sw-kpi-value ${toneClass(llBetter)}`.trim()}>
+            {lab.model ? lab.model.logloss.toFixed(4) : '—'}
+          </div>
           <div className="sw-kpi-sub">
-            {llDelta ? `${llDelta} vs Elo baseline` : 'No backtest rows yet'}
+            {llRaw !== null ? `${fmtDelta(llRaw)} vs Elo baseline` : 'No backtest rows yet'}
           </div>
         </div>
         <div className="sw-kpi">
@@ -82,9 +91,9 @@ export function ModelLabView({ sport }: { sport: 'nfl' | 'nba' }) {
                 <tbody>
                   <tr>
                     <td className="sw-strong">{sport.toUpperCase()} Win Probability</td>
-                    <td className="r sw-pos">{lab.model.brier.toFixed(4)}</td>
-                    <td className="r sw-pos">{lab.model.logloss.toFixed(4)}</td>
-                    <td className="r sw-pos">{(lab.model.accuracy * 100).toFixed(1)}%</td>
+                    <td className={`r ${toneClass(brierBetter, 'sw-')}`.trim()}>{lab.model.brier.toFixed(4)}</td>
+                    <td className={`r ${toneClass(llBetter, 'sw-')}`.trim()}>{lab.model.logloss.toFixed(4)}</td>
+                    <td className={`r ${toneClass(accBetter, 'sw-')}`.trim()}>{(lab.model.accuracy * 100).toFixed(1)}%</td>
                   </tr>
                   {lab.elo && (
                     <tr>
